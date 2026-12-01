@@ -55,10 +55,10 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 **M6: Courier trips** (section M6 below; 3 stops: Stop 1 backend, Stop 2 UI & controller, Stop 3 browser tests & release `0.6.0`).
 
-**Handoff** (M6 stop 1, 2026-12-01):
+**Handoff** (M6 stop 2, 2026-12-01):
 
-- Done, M6 stop 1: shop `lat`/`lng` in `StoreInfoSetting` (D116), `orders` trip columns + `orders_one_active_trip_per_queue_unique` partial unique index, `order_photos` migration & `OrderPhoto` model, `ProofPhotoService` & `ProofPhotosController` (`/foto-bukti/:id`, `PHOTO-1`/`PHOTO-2`), `OsrmGateway`, `TripService` (`STAFF-2`..`STAFF-7`, in-memory plan cache D117), `MSG-1.2` (`courierOnTheWayText`), `OrderService.transitionOrder` clearing trip state on `CANCELLED` (`OWN-3`), unit & functional tests, `npm run check` + `npm run knip` passing. Evidence: `docs/evidence/M6/EVIDENCE.md`.
-- Next: M6 stop 2 (staff home `/staf`, pickup/delivery queues `/staf/jemput`, `/staf/antar`, active trip pages `/staf/jemput/tugas`, `/staf/antar/tugas`, `trips_controller`, navigation links, 360/1440 px screenshots).
+- Done, M6 stop 1 & stop 2: `trips_controller`, `trip_validator.ts`, staff trip routes, `Jemput`/`Antar` nav links, `/staf` (`STAFF-2`), `/staf/jemput` & `/staf/antar` (`STAFF-3`, `STAFF-6`), `/staf/jemput/tugas` & `/staf/antar/tugas` (`STAFF-4`, `STAFF-5`, `STAFF-7`, `PHOTO-1`), `TripRouteMap` + `drawTripRoute`, functional trip/auth tests (`trips.spec.ts`), Playwright 360/1440 px + axe + GPS-denied/OSRM-off screenshots (`staff_trips_flow.spec.ts`), `npm run check` + `npm run knip` passing. Evidence: `docs/evidence/M6/EVIDENCE.md`.
+- Next: M6 stop 3 (end-to-end finish/skip browser journeys, `CHANGELOG.md`, version `0.6.0` release).
 
 ## M0: Spikes and plan
 

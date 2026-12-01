@@ -8,6 +8,32 @@ Date: 2026-12-01. Base commit: `5be6ba6` (+ M6 Stop 1 changes listed below).
 | --- | --- | --- | --- |
 | STAFF-2..STAFF-7, PHOTO-1, PHOTO-2, MSG-1.2, OWN-3 (lint, typecheck, all unit/functional/browser tests, knip) | PASS | `node scripts/evidence_run.ts M6 stop1-check-5 -- sh -c 'npm run check && npm run knip'` | see below |
 
+## Checklist (Stop 2: Controller, Routes, Staff UI, Functional & Browser Tests)
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| STAFF-2..STAFF-7, PHOTO-1, MSG-1.2 (trips_controller, staff home/queues/active UI, functional + browser tests, lint, typecheck, knip) | PASS | `node scripts/evidence_run.ts M6 stop2-check-3 -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt (`tmp/evidence/M6/logs/stop2-check-3.log`):
+
+```text
+> umimaclean@0.5.0 check
+> node scripts/check.ts
+
+ok   lint (35s)
+ok   typecheck (13s)
+ok   test (446s)
+
+> umimaclean@0.5.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
 Excerpt (`tmp/evidence/M6/logs/stop1-check-5.log`):
 
 ```text
@@ -40,7 +66,18 @@ To test OSRM routing locally, start the Podman OSRM service (`compose.yaml` + `O
 
 ## Screens
 
-Stop 1 is backend-only (no new UI pages). Staff UI pages and 360/1440 px screenshots will be added in Stop 2 and Stop 3.
+Stop 2 screenshots (captured with GPS denied and OSRM unconfigured, zero axe violations):
+
+- `/staf` at 360 px: mobile staff home with queue counts (Jemput 2, Proses 0, Antar 1), "Tugas Berikutnya" card, and bottom nav (`tmp/evidence/M6-stop2/screenshots/staff-home-360.png`)
+- `/staf` at 1440 px: desktop staff home with sidebar (`Beranda`, `Jemput`, `Antar`) and 3-column queue count grid (`tmp/evidence/M6-stop2/screenshots/staff-home-1440.png`)
+- `/staf/jemput` at 360 px: mobile pickup queue showing shop fallback origin (`Toko (tanpa GPS)`), `"Urutan belum dioptimasi"` banner, and slot block with `"Mulai"` buttons (`tmp/evidence/M6-stop2/screenshots/staff-pickup-queue-360.png`)
+- `/staf/jemput` at 1440 px: desktop pickup queue with `"Perbarui lokasi"` button and two waiting pickup cards (`tmp/evidence/M6-stop2/screenshots/staff-pickup-queue-1440.png`)
+- `/staf/jemput/tugas` at 360 px: mobile active pickup task with `"±8,6 km · ±21 mnt"` estimate, route map, Google Maps/Waze toggle, contact buttons, item list, and camera upload (`tmp/evidence/M6-stop2/screenshots/staff-pickup-active-360.png`)
+- `/staf/jemput/tugas` at 1440 px: desktop active pickup task with route map, straight-line estimate notice, recipient & items cards, and field actions (`tmp/evidence/M6-stop2/screenshots/staff-pickup-active-1440.png`)
+- `/staf/antar` at 360 px: mobile delivery queue with `"Toko (tanpa GPS)"`, `"Urutan belum dioptimasi"` notice, and `"Siap Diantar"` card (`tmp/evidence/M6-stop2/screenshots/staff-delivery-queue-360.png`)
+- `/staf/antar` at 1440 px: desktop delivery queue with `"Antar"` sidebar item active and `"Mulai"` button (`tmp/evidence/M6-stop2/screenshots/staff-delivery-queue-1440.png`)
+- `/staf/antar/tugas` at 360 px: mobile active delivery task with route map, navigation switcher, camera upload, and required `"Nama penerima"` field (`tmp/evidence/M6-stop2/screenshots/staff-delivery-active-360.png`)
+- `/staf/antar/tugas` at 1440 px: desktop active delivery task with `"Selesai Antar"` form (`tmp/evidence/M6-stop2/screenshots/staff-delivery-active-1440.png`)
 
 ## How it works
 
@@ -59,7 +96,11 @@ Stop 1 is backend-only (no new UI pages). Staff UI pages and 360/1440 px screens
 - `app/services/proof_photo_service.ts`, `app/controllers/proof_photos_controller.ts`, `start/routes.ts`, `.adonisjs/server/controllers.ts`: proof photo storage and `/foto-bukti/:id` authorized serving.
 - `app/helpers/geo.ts`, `app/helpers/order_messages.ts`, `app/services/whatsapp_service.ts`, `app/services/osrm_gateway.ts`: Haversine fallback, `MSG-1.2` message helper, and OSRM `/table` + `/route` gateway.
 - `app/services/order_service.ts`, `app/services/trip_service.ts`, `start/validator.ts`: trip-state clearing on cancel, `TripService`, and validation message.
-- `tests/unit/proof_photo_service.spec.ts`, `tests/unit/trip_service.spec.ts`, `tests/unit/order_messages.spec.ts`, `tests/unit/order_status.spec.ts`, `tests/functional/proof_photos.spec.ts`: unit and functional test coverage.
+- `tests/unit/proof_photo_service.spec.ts`, `tests/unit/trip_service.spec.ts`, `tests/unit/order_messages.spec.ts`, `tests/unit/order_status.spec.ts`, `tests/functional/proof_photos.spec.ts`: Stop 1 unit and functional test coverage.
+- `app/validators/trip_validator.ts`, `app/controllers/trips_controller.ts`, `start/routes.ts`, `.adonisjs/`: Stop 2 staff trip routes, controller, and VineJS validators.
+- `inertia/lib/navigation/staff_links.ts`, `inertia/components/molecules/stat_card.tsx`, `inertia/lib/map/area_map.ts`, `inertia/components/organisms/trip_route_map.tsx`: Stop 2 staff nav links (`Jemput`, `Antar`) and MapLibre trip route map.
+- `inertia/pages/staff/dashboard.tsx`, `inertia/pages/staff/trips/queue.tsx`, `inertia/pages/staff/trips/active.tsx`: Stop 2 mobile-first staff home, pickup/delivery queue, and active trip pages.
+- `tests/functional/trips.spec.ts`, `tests/browser/staff_trips_flow.spec.ts`: Stop 2 functional trip/authorization tests and Playwright browser + axe + screenshot flow.
 
 ## Decisions & deviations
 
@@ -68,5 +109,4 @@ Stop 1 is backend-only (no new UI pages). Staff UI pages and 360/1440 px screens
 
 ## Known limitations / deferred
 
-- Staff UI pages (`/staf`, `/staf/jemput`, `/staf/jemput/tugas`, `/staf/antar`, `/staf/antar/tugas`) and `trips_controller` are deferred to Stop 2.
-- Browser tests and 360/1440 px screenshots for M6 are deferred to Stop 2 / Stop 3.
+- Stop 3: full end-to-end browser journeys (finish with photo upload, skip with reason, OSRM-enabled check if applicable), `CHANGELOG.md` + version `0.6.0` release bump.
