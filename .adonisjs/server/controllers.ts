@@ -23,4 +23,5 @@ export const controllers = {
   Services: () => import('#controllers/services_controller'),
   Session: () => import('#controllers/session_controller'),
   StoreSettings: () => import('#controllers/store_settings_controller'),
+  Trips: () => import('#controllers/trips_controller'),
 }

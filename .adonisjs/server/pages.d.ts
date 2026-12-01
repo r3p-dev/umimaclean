@@ -51,5 +51,7 @@ declare module '@adonisjs/inertia/types' {
     'staff/profile_phone': ExtractProps<(typeof import('../../inertia/pages/staff/profile_phone.tsx'))['default']>
     'staff/profile': ExtractProps<(typeof import('../../inertia/pages/staff/profile.tsx'))['default']>
     'staff/template_preview': ExtractProps<(typeof import('../../inertia/pages/staff/template_preview.tsx'))['default']>
+    'staff/trips/active': ExtractProps<(typeof import('../../inertia/pages/staff/trips/active.tsx'))['default']>
+    'staff/trips/queue': ExtractProps<(typeof import('../../inertia/pages/staff/trips/queue.tsx'))['default']>
   }
 }

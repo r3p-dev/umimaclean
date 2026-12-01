@@ -29,6 +29,7 @@ export type ScannedRoutes = {
     'account_security.update_password': { paramsTuple?: []; params?: {} }
     'area.check_point': { paramsTuple?: []; params?: {} }
     'places.index': { paramsTuple?: []; params?: {} }
+    'proof_photos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.home': { paramsTuple?: []; params?: {} }
     'customer.orders.create': { paramsTuple?: []; params?: {} }
     'customer.orders.draft': { paramsTuple?: []; params?: {} }
@@ -49,6 +50,18 @@ export type ScannedRoutes = {
     'customer.addresses.primary': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.addresses.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.home': { paramsTuple?: []; params?: {} }
+    'staff.pickup.index': { paramsTuple?: []; params?: {} }
+    'staff.pickup.active': { paramsTuple?: []; params?: {} }
+    'staff.pickup.start': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.pickup.arrived': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.pickup.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.pickup.skip': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.delivery.index': { paramsTuple?: []; params?: {} }
+    'staff.delivery.active': { paramsTuple?: []; params?: {} }
+    'staff.delivery.start': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.delivery.arrived': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.delivery.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.delivery.skip': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.profile.update': { paramsTuple?: []; params?: {} }
@@ -92,6 +105,7 @@ export type ScannedRoutes = {
     'otp.show': { paramsTuple?: []; params?: {} }
     'area.check_point': { paramsTuple?: []; params?: {} }
     'places.index': { paramsTuple?: []; params?: {} }
+    'proof_photos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.home': { paramsTuple?: []; params?: {} }
     'customer.orders.create': { paramsTuple?: []; params?: {} }
     'customer.orders.confirm': { paramsTuple?: []; params?: {} }
@@ -103,6 +117,10 @@ export type ScannedRoutes = {
     'customer.addresses.create': { paramsTuple?: []; params?: {} }
     'customer.addresses.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.home': { paramsTuple?: []; params?: {} }
+    'staff.pickup.index': { paramsTuple?: []; params?: {} }
+    'staff.pickup.active': { paramsTuple?: []; params?: {} }
+    'staff.delivery.index': { paramsTuple?: []; params?: {} }
+    'staff.delivery.active': { paramsTuple?: []; params?: {} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -132,6 +150,7 @@ export type ScannedRoutes = {
     'otp.show': { paramsTuple?: []; params?: {} }
     'area.check_point': { paramsTuple?: []; params?: {} }
     'places.index': { paramsTuple?: []; params?: {} }
+    'proof_photos.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.home': { paramsTuple?: []; params?: {} }
     'customer.orders.create': { paramsTuple?: []; params?: {} }
     'customer.orders.confirm': { paramsTuple?: []; params?: {} }
@@ -143,6 +162,10 @@ export type ScannedRoutes = {
     'customer.addresses.create': { paramsTuple?: []; params?: {} }
     'customer.addresses.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.home': { paramsTuple?: []; params?: {} }
+    'staff.pickup.index': { paramsTuple?: []; params?: {} }
+    'staff.pickup.active': { paramsTuple?: []; params?: {} }
+    'staff.delivery.index': { paramsTuple?: []; params?: {} }
+    'staff.delivery.active': { paramsTuple?: []; params?: {} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -172,6 +195,14 @@ export type ScannedRoutes = {
     'customer.phone.store': { paramsTuple?: []; params?: {} }
     'customer.addresses.store': { paramsTuple?: []; params?: {} }
     'customer.addresses.primary': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.pickup.start': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.pickup.arrived': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.pickup.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.pickup.skip': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.delivery.start': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.delivery.arrived': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.delivery.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.delivery.skip': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }
     'admin.services.store': { paramsTuple?: []; params?: {} }

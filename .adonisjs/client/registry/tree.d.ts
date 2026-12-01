@@ -74,8 +74,27 @@ export interface ApiDefinition {
   places: {
     index: typeof routes['places.index']
   }
+  proofPhotos: {
+    show: typeof routes['proof_photos.show']
+  }
   staff: {
     home: typeof routes['staff.home']
+    pickup: {
+      index: typeof routes['staff.pickup.index']
+      active: typeof routes['staff.pickup.active']
+      start: typeof routes['staff.pickup.start']
+      arrived: typeof routes['staff.pickup.arrived']
+      finish: typeof routes['staff.pickup.finish']
+      skip: typeof routes['staff.pickup.skip']
+    }
+    delivery: {
+      index: typeof routes['staff.delivery.index']
+      active: typeof routes['staff.delivery.active']
+      start: typeof routes['staff.delivery.start']
+      arrived: typeof routes['staff.delivery.arrived']
+      finish: typeof routes['staff.delivery.finish']
+      skip: typeof routes['staff.delivery.skip']
+    }
     profile: typeof routes['staff.profile'] & {
       edit: typeof routes['staff.profile.edit']
       update: typeof routes['staff.profile.update']

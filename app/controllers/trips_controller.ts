@@ -1,0 +1,272 @@
+import { inject } from '@adonisjs/core'
+import type { HttpContext } from '@adonisjs/core/http'
+import { ItemKindLabel } from '#enums/item_kind_enum'
+import { Role } from '#enums/role_enum'
+import { SkipReasonLabel } from '#enums/skip_reason_enum'
+import type { GeoPoint } from '#helpers/geo'
+import { mapTiles } from '#helpers/map'
+import { ZONE, displayTime } from '#helpers/opening_hours'
+import { fieldError } from '#helpers/validation'
+import type Order from '#models/order'
+import TripService, { type TripQueue } from '#services/trip_service'
+import {
+  finishDeliveryValidator,
+  queueLocationQueryValidator,
+  skipTripValidator,
+} from '#validators/trip_validator'
+
+function itemSummary(order: Order): string {
+  const counts = new Map<string, number>()
+  for (const item of order.items) {
+    const label = ItemKindLabel[item.itemKind]
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+  }
+  return Array.from(counts.entries())
+    .map(([label, count]) => `${count} ${label.toLowerCase()}`)
+    .join(', ')
+}
+
+@inject()
+export default class TripsController {
+  constructor(protected trips: TripService) {}
+
+  async home({ auth, inertia }: HttpContext) {
+    const summary = await this.trips.getStaffHomeSummary(auth.user!)
+    return inertia.render('staff/dashboard', {
+      counts: summary.counts,
+      activePickup: summary.activePickup
+        ? {
+            orderId: summary.activePickup.id,
+            orderNumber: summary.activePickup.number(),
+            holderName: summary.activePickup.tripStaff?.fullName ?? 'Staf',
+            isHeldByMe: summary.activePickup.tripStaffId === auth.user!.id,
+          }
+        : null,
+      activeDelivery: summary.activeDelivery
+        ? {
+            orderId: summary.activeDelivery.id,
+            orderNumber: summary.activeDelivery.number(),
+            holderName: summary.activeDelivery.tripStaff?.fullName ?? 'Staf',
+            isHeldByMe: summary.activeDelivery.tripStaffId === auth.user!.id,
+          }
+        : null,
+      nextAction: summary.nextAction,
+    })
+  }
+
+  async pickupIndex(ctx: HttpContext) {
+    return this.#renderQueue(ctx, 'pickup')
+  }
+
+  async deliveryIndex(ctx: HttpContext) {
+    return this.#renderQueue(ctx, 'delivery')
+  }
+
+  async pickupActive(ctx: HttpContext) {
+    return this.#renderActive(ctx, 'pickup')
+  }
+
+  async deliveryActive(ctx: HttpContext) {
+    return this.#renderActive(ctx, 'delivery')
+  }
+
+  async startPickup(ctx: HttpContext) {
+    return this.#start(ctx, 'pickup')
+  }
+
+  async startDelivery(ctx: HttpContext) {
+    return this.#start(ctx, 'delivery')
+  }
+
+  async arrivedPickup(ctx: HttpContext) {
+    return this.#arrived(ctx, 'pickup')
+  }
+
+  async arrivedDelivery(ctx: HttpContext) {
+    return this.#arrived(ctx, 'delivery')
+  }
+
+  async finishPickup(ctx: HttpContext) {
+    return this.#finish(ctx, 'pickup')
+  }
+
+  async finishDelivery(ctx: HttpContext) {
+    return this.#finish(ctx, 'delivery')
+  }
+
+  async skipPickup(ctx: HttpContext) {
+    return this.#skip(ctx, 'pickup')
+  }
+
+  async skipDelivery(ctx: HttpContext) {
+    return this.#skip(ctx, 'delivery')
+  }
+
+  async #parseLocation(request: HttpContext['request']): Promise<{
+    staffPosition: GeoPoint | null
+    forceRefresh: boolean
+  }> {
+    try {
+      const qs = await queueLocationQueryValidator.validate(request.qs())
+      const staffPosition =
+        typeof qs.lat === 'number' && typeof qs.lng === 'number'
+          ? { lat: qs.lat, lng: qs.lng }
+          : null
+      return { staffPosition, forceRefresh: qs.refresh === true }
+    } catch {
+      return { staffPosition: null, forceRefresh: false }
+    }
+  }
+
+  async #renderQueue({ auth, request, inertia }: HttpContext, queue: TripQueue) {
+    const user = auth.user!
+    const { staffPosition, forceRefresh } = await this.#parseLocation(request)
+    const plan = await this.trips.listQueue(user, queue, { staffPosition, forceRefresh })
+
+    return inertia.render('staff/trips/queue', {
+      queue,
+      origin: plan.origin,
+      originSource: plan.originSource,
+      isOptimized: plan.isOptimized,
+      activeTrip: plan.activeTrip
+        ? {
+            orderId: plan.activeTrip.id,
+            orderNumber: plan.activeTrip.number(),
+            holderName: plan.activeTrip.tripStaff?.fullName ?? 'Staf',
+            isHeldByMe: plan.activeTrip.tripStaffId === user.id,
+            canAct: plan.activeTrip.tripStaffId === user.id || user.role === Role.ADMIN,
+          }
+        : null,
+      blocks: plan.blocks.map((block) => ({
+        key: block.key,
+        label: block.label,
+        isOverdue: block.isOverdue,
+        stops: block.stops.map((stop) => ({
+          orderId: stop.order.id,
+          orderNumber: stop.order.number(),
+          pickupDateLabel: stop.order.pickupDate
+            .setZone(ZONE)
+            .setLocale('id')
+            .toFormat('d LLL yyyy'),
+          pickupSlotLabel: `${displayTime(stop.order.pickupStartsAt)}–${displayTime(stop.order.pickupEndsAt)}`,
+          recipientName: stop.address.recipientName,
+          addressText: stop.address.addressText,
+          kecamatan: stop.address.kecamatan,
+          city: stop.address.city,
+          itemSummary: itemSummary(stop.order),
+          isSkippedToday: stop.isSkippedToday,
+          estimatedMinutes:
+            stop.estimatedSecondsFromPrevious !== null
+              ? Math.max(1, Math.round(stop.estimatedSecondsFromPrevious / 60))
+              : null,
+        })),
+      })),
+    })
+  }
+
+  async #renderActive({ auth, request, inertia }: HttpContext, queue: TripQueue) {
+    const user = auth.user!
+    const { staffPosition } = await this.#parseLocation(request)
+    const active = await this.trips.getActiveTrip(user, queue, { staffPosition })
+    const { tilesUrl, devWarning } = mapTiles()
+
+    return inertia.render('staff/trips/active', {
+      queue,
+      tilesUrl,
+      devWarning,
+      skipReasons: Object.entries(SkipReasonLabel).map(([value, label]) => ({ value, label })),
+      trip: active
+        ? {
+            orderId: active.order.id,
+            orderNumber: active.order.number(),
+            pickupDateLabel: active.order.pickupDate
+              .setZone(ZONE)
+              .setLocale('id')
+              .toFormat('cccc, d LLL yyyy'),
+            pickupSlotLabel: `${displayTime(active.order.pickupStartsAt)}–${displayTime(active.order.pickupEndsAt)}`,
+            note: active.order.note,
+            holderName: active.order.tripStaff?.fullName ?? 'Staf',
+            isHeldByMe: active.order.tripStaffId === user.id,
+            canAct: active.canAct,
+            hasArrived: active.hasArrived,
+            recipientName: active.address.recipientName,
+            recipientPhone: active.address.recipientPhone,
+            addressLabel: active.address.label,
+            addressText: active.address.addressText,
+            details: active.address.details,
+            kecamatan: active.address.kecamatan,
+            city: active.address.city,
+            items: active.order.items.map((item) => ({
+              id: item.id,
+              itemKind: item.itemKind,
+              itemKindLabel: ItemKindLabel[item.itemKind],
+              brand: item.brand,
+              type: item.type,
+              size: item.size,
+            })),
+            origin: active.origin,
+            originSource: active.originSource,
+            destination: active.destination,
+            route: active.route,
+          }
+        : null,
+    })
+  }
+
+  async #start({ auth, params, response, session }: HttpContext, queue: TripQueue) {
+    const orderId = Number(params.id)
+    await this.trips.startTrip(auth.user!, queue, orderId)
+    session.flash(
+      'success',
+      queue === 'pickup' ? 'Tugas penjemputan dimulai.' : 'Tugas pengantaran dimulai.'
+    )
+    return response
+      .redirect()
+      .toRoute(queue === 'pickup' ? 'staff.pickup.active' : 'staff.delivery.active')
+  }
+
+  async #arrived({ auth, params, response, session }: HttpContext, queue: TripQueue) {
+    const orderId = Number(params.id)
+    await this.trips.markArrived(auth.user!, queue, orderId)
+    session.flash('success', 'Kedatangan dicatat.')
+    return response
+      .redirect()
+      .toRoute(queue === 'pickup' ? 'staff.pickup.active' : 'staff.delivery.active')
+  }
+
+  async #finish({ auth, params, request, response, session }: HttpContext, queue: TripQueue) {
+    const orderId = Number(params.id)
+    let receiverName: string | undefined
+    if (queue === 'delivery') {
+      const payload = await request.validateUsing(finishDeliveryValidator)
+      receiverName = payload.receiverName
+    }
+
+    const photo = request.file('photo', {
+      size: '8mb',
+      extnames: ['jpg', 'jpeg', 'png', 'webp'],
+    })
+    if (!photo) {
+      fieldError('photo', 'Foto bukti wajib diambil.', 'photo.required')
+    }
+    if (photo.hasErrors) {
+      fieldError('photo', photo.errors[0]?.message ?? 'Foto bukti tidak valid.', 'photo.invalid')
+    }
+
+    await this.trips.finishTrip(auth.user!, queue, orderId, photo, receiverName)
+    session.flash('success', queue === 'pickup' ? 'Penjemputan selesai.' : 'Pengantaran selesai.')
+    return response
+      .redirect()
+      .toRoute(queue === 'pickup' ? 'staff.pickup.index' : 'staff.delivery.index')
+  }
+
+  async #skip({ auth, params, request, response, session }: HttpContext, queue: TripQueue) {
+    const orderId = Number(params.id)
+    const payload = await request.validateUsing(skipTripValidator)
+    await this.trips.skipTrip(auth.user!, queue, orderId, payload.reason, payload.note)
+    session.flash('success', queue === 'pickup' ? 'Penjemputan dilewati.' : 'Pengantaran dilewati.')
+    return response
+      .redirect()
+      .toRoute(queue === 'pickup' ? 'staff.pickup.index' : 'staff.delivery.index')
+  }
+}

@@ -110,7 +110,45 @@ router
 
 router
   .group(() => {
-    router.on('/staf').renderInertia('staff/dashboard', {}).as('staff.home')
+    router.get('/staf', [controllers.Trips, 'home']).as('staff.home')
+    router.get('/staf/jemput', [controllers.Trips, 'pickupIndex']).as('staff.pickup.index')
+    router.get('/staf/jemput/tugas', [controllers.Trips, 'pickupActive']).as('staff.pickup.active')
+    router
+      .post('/staf/jemput/:id/mulai', [controllers.Trips, 'startPickup'])
+      .where('id', router.matchers.number())
+      .as('staff.pickup.start')
+    router
+      .post('/staf/jemput/:id/tiba', [controllers.Trips, 'arrivedPickup'])
+      .where('id', router.matchers.number())
+      .as('staff.pickup.arrived')
+    router
+      .post('/staf/jemput/:id/selesai', [controllers.Trips, 'finishPickup'])
+      .where('id', router.matchers.number())
+      .as('staff.pickup.finish')
+    router
+      .post('/staf/jemput/:id/lewati', [controllers.Trips, 'skipPickup'])
+      .where('id', router.matchers.number())
+      .as('staff.pickup.skip')
+    router.get('/staf/antar', [controllers.Trips, 'deliveryIndex']).as('staff.delivery.index')
+    router
+      .get('/staf/antar/tugas', [controllers.Trips, 'deliveryActive'])
+      .as('staff.delivery.active')
+    router
+      .post('/staf/antar/:id/mulai', [controllers.Trips, 'startDelivery'])
+      .where('id', router.matchers.number())
+      .as('staff.delivery.start')
+    router
+      .post('/staf/antar/:id/tiba', [controllers.Trips, 'arrivedDelivery'])
+      .where('id', router.matchers.number())
+      .as('staff.delivery.arrived')
+    router
+      .post('/staf/antar/:id/selesai', [controllers.Trips, 'finishDelivery'])
+      .where('id', router.matchers.number())
+      .as('staff.delivery.finish')
+    router
+      .post('/staf/antar/:id/lewati', [controllers.Trips, 'skipDelivery'])
+      .where('id', router.matchers.number())
+      .as('staff.delivery.skip')
     router.get('/staf/profil', [controllers.Profile, 'show']).as('staff.profile')
     router.get('/staf/profil/ubah', [controllers.Profile, 'edit']).as('staff.profile.edit')
     router.put('/staf/profil', [controllers.Profile, 'update']).as('staff.profile.update')

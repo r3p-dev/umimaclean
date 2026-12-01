@@ -333,6 +333,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/places_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'proof_photos.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/foto-bukti/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/proof_photos_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/proof_photos_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/proof_photos_controller').default['show']>>>
+    }
+  }
   'customer.home': {
     methods: ["GET","HEAD"]
     pattern: '/beranda'
@@ -588,9 +601,165 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: unknown
-      errorResponse: unknown
-      rawResponse: ExtractRawResponse<unknown>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['home']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['home']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['home']>>>
+    }
+  }
+  'staff.pickup.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/jemput'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['pickupIndex']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['pickupIndex']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['pickupIndex']>>>
+    }
+  }
+  'staff.pickup.active': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/jemput/tugas'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['pickupActive']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['pickupActive']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['pickupActive']>>>
+    }
+  }
+  'staff.pickup.start': {
+    methods: ["POST"]
+    pattern: '/staf/jemput/:id/mulai'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['startPickup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['startPickup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['startPickup']>>>
+    }
+  }
+  'staff.pickup.arrived': {
+    methods: ["POST"]
+    pattern: '/staf/jemput/:id/tiba'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['arrivedPickup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['arrivedPickup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['arrivedPickup']>>>
+    }
+  }
+  'staff.pickup.finish': {
+    methods: ["POST"]
+    pattern: '/staf/jemput/:id/selesai'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['finishPickup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['finishPickup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['finishPickup']>>>
+    }
+  }
+  'staff.pickup.skip': {
+    methods: ["POST"]
+    pattern: '/staf/jemput/:id/lewati'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['skipPickup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['skipPickup']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['skipPickup']>>>
+    }
+  }
+  'staff.delivery.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/antar'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['deliveryIndex']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['deliveryIndex']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['deliveryIndex']>>>
+    }
+  }
+  'staff.delivery.active': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/antar/tugas'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['deliveryActive']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['deliveryActive']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['deliveryActive']>>>
+    }
+  }
+  'staff.delivery.start': {
+    methods: ["POST"]
+    pattern: '/staf/antar/:id/mulai'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['startDelivery']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['startDelivery']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['startDelivery']>>>
+    }
+  }
+  'staff.delivery.arrived': {
+    methods: ["POST"]
+    pattern: '/staf/antar/:id/tiba'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['arrivedDelivery']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['arrivedDelivery']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['arrivedDelivery']>>>
+    }
+  }
+  'staff.delivery.finish': {
+    methods: ["POST"]
+    pattern: '/staf/antar/:id/selesai'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['finishDelivery']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['finishDelivery']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['finishDelivery']>>>
+    }
+  }
+  'staff.delivery.skip': {
+    methods: ["POST"]
+    pattern: '/staf/antar/:id/lewati'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['skipDelivery']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['skipDelivery']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['skipDelivery']>>>
     }
   }
   'staff.profile': {
