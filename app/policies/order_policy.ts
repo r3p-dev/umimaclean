@@ -4,7 +4,7 @@ import type User from '#models/user'
 
 export default class OrderPolicy extends BasePolicy {
   view(user: User, order: Order) {
-    return order.userId === user.id
+    return user.canAccessStaff() || order.userId === user.id
   }
 
   cancel(user: User, order: Order) {

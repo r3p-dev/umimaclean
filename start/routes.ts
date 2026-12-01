@@ -60,6 +60,10 @@ router
       .as('area.check_point')
       .use(areaCheckThrottle)
     router.get('/tempat', [controllers.Places, 'index']).as('places.index').use(placeThrottle)
+    router
+      .get('/foto-bukti/:id', [controllers.ProofPhotos, 'show'])
+      .where('id', router.matchers.number())
+      .as('proof_photos.show')
   })
   .use(middleware.auth())
 
