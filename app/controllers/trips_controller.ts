@@ -6,9 +6,11 @@ import { SkipReasonLabel } from '#enums/skip_reason_enum'
 import type { GeoPoint } from '#helpers/geo'
 import { mapTiles } from '#helpers/map'
 import { ZONE, displayTime } from '#helpers/opening_hours'
+import { courierOnTheWayText, orderReceivedText, whatsappMessageUrl } from '#helpers/order_messages'
 import { fieldError } from '#helpers/validation'
 import type Order from '#models/order'
 import TripService, { type TripQueue } from '#services/trip_service'
+import WhatsAppService from '#services/whatsapp_service'
 import {
   finishDeliveryValidator,
   queueLocationQueryValidator,
@@ -28,7 +30,10 @@ function itemSummary(order: Order): string {
 
 @inject()
 export default class TripsController {
-  constructor(protected trips: TripService) {}
+  constructor(
+    protected trips: TripService,
+    protected whatsapp: WhatsAppService
+  ) {}
 
   async home({ auth, inertia }: HttpContext) {
     const summary = await this.trips.getStaffHomeSummary(auth.user!)
@@ -159,6 +164,19 @@ export default class TripsController {
             stop.estimatedSecondsFromPrevious !== null
               ? Math.max(1, Math.round(stop.estimatedSecondsFromPrevious / 60))
               : null,
+          whatsappUrl:
+            queue === 'pickup' && !this.whatsapp.isEnabled()
+              ? whatsappMessageUrl(
+                  stop.address.recipientPhone,
+                  orderReceivedText(stop.address.recipientName, {
+                    id: stop.order.id,
+                    number: stop.order.number(),
+                    pickupDate: stop.order.pickupDate,
+                    pickupStartsAt: stop.order.pickupStartsAt,
+                    pickupEndsAt: stop.order.pickupEndsAt,
+                  })
+                )
+              : null,
         })),
       })),
     })
@@ -191,6 +209,13 @@ export default class TripsController {
             hasArrived: active.hasArrived,
             recipientName: active.address.recipientName,
             recipientPhone: active.address.recipientPhone,
+            whatsappUrl:
+              queue === 'pickup' && !this.whatsapp.isEnabled()
+                ? whatsappMessageUrl(
+                    active.address.recipientPhone,
+                    courierOnTheWayText({ id: active.order.id, number: active.order.number() })
+                  )
+                : null,
             addressLabel: active.address.label,
             addressText: active.address.addressText,
             details: active.address.details,

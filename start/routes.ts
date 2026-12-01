@@ -160,6 +160,9 @@ router
 router
   .group(() => {
     router.on('/admin').renderInertia('admin/dashboard', {}).as('admin.home')
+    router
+      .post('/admin/pelanggan/reset-kata-sandi', [controllers.AdminCustomerPassword, 'store'])
+      .as('admin.customers.reset_password')
     router.get('/admin/profil', [controllers.Profile, 'show']).as('admin.profile')
     router.get('/admin/profil/ubah', [controllers.Profile, 'edit']).as('admin.profile.edit')
     router.put('/admin/profil', [controllers.Profile, 'update']).as('admin.profile.update')

@@ -106,6 +106,9 @@ export interface ApiDefinition {
   }
   admin: {
     home: typeof routes['admin.home']
+    customers: {
+      resetPassword: typeof routes['admin.customers.reset_password']
+    }
     profile: typeof routes['admin.profile'] & {
       edit: typeof routes['admin.profile.edit']
       update: typeof routes['admin.profile.update']

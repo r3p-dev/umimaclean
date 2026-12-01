@@ -52,6 +52,7 @@ type ActiveTrip = {
   hasArrived: boolean
   recipientName: string
   recipientPhone: string
+  whatsappUrl: string | null
   addressLabel: string
   addressText: string
   details: string | null
@@ -355,7 +356,7 @@ export default function StaffActiveTrip({ queue, tilesUrl, devWarning, skipReaso
                   Telepon
                 </a>
                 <a
-                  href={`https://wa.me/${trip.recipientPhone}`}
+                  href={trip.whatsappUrl ?? `https://wa.me/${trip.recipientPhone}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={buttonVariants({

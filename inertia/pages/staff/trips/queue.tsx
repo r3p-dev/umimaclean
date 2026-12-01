@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import {
   IconArrowRight,
+  IconBrandWhatsapp,
   IconClock,
   IconCurrentLocation,
   IconMapPin,
@@ -30,6 +31,7 @@ type QueueStop = {
   itemSummary: string
   isSkippedToday: boolean
   estimatedMinutes: number | null
+  whatsappUrl: string | null
 }
 
 type QueueBlock = {
@@ -256,15 +258,31 @@ export default function StaffTripQueue({
                             </p>
                           </div>
 
-                          <Button
-                            type="button"
-                            className="min-h-11 shrink-0 gap-2"
-                            isDisabled={activeTrip !== null || startingOrderId === stop.orderId}
-                            onPress={() => handleStart(stop.orderId)}
-                          >
-                            <IconPlayerPlay className="size-4" />
-                            {startingOrderId === stop.orderId ? 'Memulai...' : 'Mulai'}
-                          </Button>
+                          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                            {stop.whatsappUrl && (
+                              <a
+                                href={stop.whatsappUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={buttonVariants({
+                                  variant: 'outline',
+                                  className: 'min-h-11 gap-2',
+                                })}
+                              >
+                                <IconBrandWhatsapp className="size-4" />
+                                Kirim via WhatsApp
+                              </a>
+                            )}
+                            <Button
+                              type="button"
+                              className="min-h-11 shrink-0 gap-2"
+                              isDisabled={activeTrip !== null || startingOrderId === stop.orderId}
+                              onPress={() => handleStart(stop.orderId)}
+                            >
+                              <IconPlayerPlay className="size-4" />
+                              {startingOrderId === stop.orderId ? 'Memulai...' : 'Mulai'}
+                            </Button>
+                          </div>
                         </CardContent>
                       </Card>
                     </li>

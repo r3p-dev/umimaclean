@@ -840,6 +840,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<unknown>
     }
   }
+  'admin.customers.reset_password': {
+    methods: ["POST"]
+    pattern: '/admin/pelanggan/reset-kata-sandi'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_password_reset_validator').adminResetCustomerPasswordValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_password_reset_validator').adminResetCustomerPasswordValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_customer_password_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_customer_password_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin_customer_password_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.profile': {
     methods: ["GET","HEAD"]
     pattern: '/admin/profil'

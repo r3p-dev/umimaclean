@@ -6,6 +6,7 @@
 export const controllers = {
   AccountSecurity: () => import('#controllers/account_security_controller'),
   Addresses: () => import('#controllers/addresses_controller'),
+  AdminCustomerPassword: () => import('#controllers/admin_customer_password_controller'),
   AreaCheck: () => import('#controllers/area_check_controller'),
   Home: () => import('#controllers/home_controller'),
   OrderTracking: () => import('#controllers/order_tracking_controller'),

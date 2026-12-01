@@ -1,6 +1,7 @@
 import type { DateTime } from 'luxon'
 import env from '#start/env'
 import { displayTime } from '#helpers/opening_hours'
+import { normalizePhone } from '#helpers/phone'
 
 type ReceivedOrder = {
   id: number
@@ -8,6 +9,11 @@ type ReceivedOrder = {
   pickupDate: DateTime
   pickupStartsAt: string
   pickupEndsAt: string
+}
+
+// Reusable wa.me click-to-chat builder for MSG-1.* when automated WhatsApp sending is disabled.
+export function whatsappMessageUrl(phone: string, text: string): string {
+  return `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(text)}`
 }
 
 // MSG-1.1, the online version (M5a decision 4 + M5b order link).

@@ -68,6 +68,7 @@ export type ScannedRoutes = {
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
+    'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.profile.update': { paramsTuple?: []; params?: {} }
@@ -204,6 +205,7 @@ export type ScannedRoutes = {
     'staff.delivery.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.delivery.skip': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
+    'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }
     'admin.services.store': { paramsTuple?: []; params?: {} }
     'admin.services.bulk_toggle': { paramsTuple?: []; params?: {} }
