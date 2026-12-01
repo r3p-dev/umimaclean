@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M6: Courier trips** (section M6 below). M5b is done (release `0.5.0`, 2026-12-01).
+**M6: Courier trips** (section M6 below; 3 stops: Stop 1 backend, Stop 2 UI & controller, Stop 3 browser tests & release `0.6.0`).
 
-**Handoff** (M5b stop 3, 2026-12-01):
+**Handoff** (M6 stop 1, 2026-12-01):
 
-- Done, M5b: stop 1 (order pages & cancel, CUST-7/8/9, ORD-4), UI pass (role redirects, archive look, unified customer layout, D115), stop 2 (guest 4-digit unlock GUEST-4/5/6, MSG-1.1 link), and stop 3 (`knip` audit & `knip.json`, unused phone helper & internal export cleanup, `.adonisjs` kept tracked per D12, version `0.5.0`). Evidence: `docs/evidence/M5b/EVIDENCE.md`.
-- Next: M6 (`STAFF-2`…`STAFF-7`, `PHOTO-1`, `PHOTO-2`, `MSG-1.2`).
+- Done, M6 stop 1: shop `lat`/`lng` in `StoreInfoSetting` (D116), `orders` trip columns + `orders_one_active_trip_per_queue_unique` partial unique index, `order_photos` migration & `OrderPhoto` model, `ProofPhotoService` & `ProofPhotosController` (`/foto-bukti/:id`, `PHOTO-1`/`PHOTO-2`), `OsrmGateway`, `TripService` (`STAFF-2`..`STAFF-7`, in-memory plan cache D117), `MSG-1.2` (`courierOnTheWayText`), `OrderService.transitionOrder` clearing trip state on `CANCELLED` (`OWN-3`), unit & functional tests, `npm run check` + `npm run knip` passing. Evidence: `docs/evidence/M6/EVIDENCE.md`.
+- Next: M6 stop 2 (staff home `/staf`, pickup/delivery queues `/staf/jemput`, `/staf/antar`, active trip pages `/staf/jemput/tugas`, `/staf/antar/tugas`, `trips_controller`, navigation links, 360/1440 px screenshots).
 
 ## M0: Spikes and plan
 
