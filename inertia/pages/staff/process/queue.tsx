@@ -4,16 +4,19 @@ import { Link } from '@adonisjs/inertia/react'
 import {
   IconArrowRight,
   IconBrandWhatsapp,
+  IconCheck,
   IconCircleCheck,
   IconClipboardCheck,
   IconPlayerPlay,
+  IconPrinter,
+  IconWashMachine,
 } from '@tabler/icons-react'
 import { urlFor } from '~/client'
 import OrderStatusBadge from '~/components/atoms/order_status_badge'
 import StaffTopBar from '~/components/organisms/staff_top_bar'
 import StaffLayout from '~/components/templates/staff_layout'
 import { Badge } from '~/components/ui/badge'
-import { Button, buttonVariants } from '~/components/ui/button'
+import { buttonVariants } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { formatRupiah } from '~/lib/format'
@@ -186,10 +189,30 @@ export default function WorkshopQueue({ periksa, bayar, cuci, ambil, total }: Pr
             <RowList
               rows={cuci}
               emptyLabel="Tidak ada pesanan dalam pencucian."
-              renderAction={() => (
-                <Button variant="outline" size="sm" isDisabled>
-                  Dalam pencucian
-                </Button>
+              renderAction={(row) => (
+                <>
+                  <Link
+                    href={urlFor('staff.print.label', { id: row.id })}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    <IconPrinter className="size-4" />
+                    Label
+                  </Link>
+                  <Link
+                    href={urlFor('staff.print.receipt', { id: row.id })}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    <IconPrinter className="size-4" />
+                    Struk
+                  </Link>
+                  <Link
+                    href={urlFor('staff.process.wash', { id: row.id })}
+                    className={buttonVariants({ size: 'sm' })}
+                  >
+                    <IconWashMachine className="size-4" />
+                    Cuci
+                  </Link>
+                </>
               )}
             />
           </TabsContent>
@@ -198,10 +221,32 @@ export default function WorkshopQueue({ periksa, bayar, cuci, ambil, total }: Pr
             <RowList
               rows={ambil}
               emptyLabel="Tidak ada pesanan siap diambil di toko."
-              renderAction={() => (
-                <Button variant="outline" size="sm" isDisabled>
-                  Siap diambil
-                </Button>
+              renderAction={(row) => (
+                <>
+                  <Link
+                    href={urlFor('staff.print.label', { id: row.id })}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    <IconPrinter className="size-4" />
+                    Label
+                  </Link>
+                  <Link
+                    href={urlFor('staff.print.receipt', { id: row.id })}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    <IconPrinter className="size-4" />
+                    Struk
+                  </Link>
+                  <Link
+                    href={urlFor('staff.process.handover', { id: row.id })}
+                    method="post"
+                    as="button"
+                    className={buttonVariants({ size: 'sm' })}
+                  >
+                    <IconCheck className="size-4" />
+                    Serahkan
+                  </Link>
+                </>
               )}
             />
           </TabsContent>
