@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-01
+
+### Added
+
+- `WHATSAPP_ENABLED` env flag (default `true`): when `false`, disables Fonnte calls and OTP flows so registration (`/daftar`) and phone change (`/profil/nomor`) complete with password verification, `/lupa-kata-sandi` offers a `"Hubungi admin"` `wa.me` link to `ADMIN_PHONE` (or `store.whatsapp`), OTP/reset routes redirect to `/lupa-kata-sandi`, and staff pickup screens (`/staf/jemput`, `/staf/jemput/tugas`) expose prefilled `wa.me` buttons for `MSG-1.1` and `MSG-1.2` via `whatsappMessageUrl`.
+- Owner temporary customer password reset on `/admin` (`POST /admin/pelanggan/reset-kata-sandi`): generates a one-time 10-character password, revokes all customer sessions and remember-me tokens, and records a sensitive `customer.password_reset` entry in `activity_logs`.
+- Both `WHATSAPP_ENABLED` and `TURNSTILE_ENABLED` documented in `.env.example`; `/privasi` hides Fonnte and Turnstile notices when their respective flags are `false`.
+
+### Changed
+
+- Updated dependencies within existing semver ranges (`@adonisjs/cors` `>= 3.0.1`, `@adonisjs/http-server` `>= 9.3.2`, `@adonisjs/assembler` `>= 8.6.2`).
+- Added AdonisJS performance opt-ins: `json.maxDepth: 32` in `config/bodyparser.ts` and `prefixes` in `config/static.ts` so non-asset routes skip filesystem lookups.
+
 ## [0.6.0] - 2026-12-01
 
 ### Added
