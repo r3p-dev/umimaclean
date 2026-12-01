@@ -19,7 +19,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M4b | 0.4.0 | Place search and addresses | done (patches 0.4.1, 0.4.2) | v0.4.2 | 10 |
 | M5a | – | Online ordering: slots, new order, confirm | done | v0.5.0 | 14 |
 | M5b | 0.5.0 | Order pages and tracking | done | v0.5.0 | 12 |
-| M6 | 0.6.0 | Courier trips | not started | – | 24 |
+| M6 | 0.6.0 | Courier trips | done | – | 24 |
 | M7 | 0.7.0 | Workshop | not started | – | 16 |
 | M8 | 0.8.0 | Payments | not started | – | 24 |
 | M9 | 0.9.0 | Walk-in orders | not started | – | 16 |
@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M6: Courier trips** (section M6 below; 3 stops: Stop 1 backend, Stop 2 UI & controller, Stop 3 browser tests & release `0.6.0`).
+**M7: Workshop** (section M7 below). M6 is done (release `0.6.0`, 2026-12-01).
 
-**Handoff** (M6 stop 2, 2026-12-01):
+**Handoff** (M6 stop 3, 2026-12-01):
 
-- Done, M6 stop 1 & stop 2: `trips_controller`, `trip_validator.ts`, staff trip routes, `Jemput`/`Antar` nav links, `/staf` (`STAFF-2`), `/staf/jemput` & `/staf/antar` (`STAFF-3`, `STAFF-6`), `/staf/jemput/tugas` & `/staf/antar/tugas` (`STAFF-4`, `STAFF-5`, `STAFF-7`, `PHOTO-1`), `TripRouteMap` + `drawTripRoute`, functional trip/auth tests (`trips.spec.ts`), Playwright 360/1440 px + axe + GPS-denied/OSRM-off screenshots (`staff_trips_flow.spec.ts`), `npm run check` + `npm run knip` passing. Evidence: `docs/evidence/M6/EVIDENCE.md`.
-- Next: M6 stop 3 (end-to-end finish/skip browser journeys, `CHANGELOG.md`, version `0.6.0` release).
+- Done, M6: stop 1 (shop `lat`/`lng`, `orders` trip columns + partial unique index, `order_photos`, `ProofPhotoService` & `/foto-bukti/:id`, `OsrmGateway`, `TripService`, `MSG-1.2`, D116/D117), stop 2 (`trips_controller`, `/staf`, `/staf/jemput`, `/staf/antar`, `/staf/*/tugas`, `TripRouteMap`, functional tests, 360/1440 px screenshots), and stop 3 (end-to-end finish/skip/MSG-1.2 browser journeys, 360/1440 px screenshots, `CHANGELOG.md`, version `0.6.0`). Evidence: `docs/evidence/M6/EVIDENCE.md`.
+- Next: M7 (`STAFF-8`…`STAFF-11`, `MSG-1.3`).
 
 ## M0: Spikes and plan
 

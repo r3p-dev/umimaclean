@@ -54,6 +54,32 @@ database/schema.ts  Remove from knip.json → ignore (no issues)
 exit 0
 ```
 
+## Checklist (Stop 3: End-to-End Browser Journeys & Release 0.6.0)
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| STAFF-2..STAFF-7, PHOTO-1, PHOTO-2, MSG-1.2, OWN-3 (end-to-end pickup/delivery/skip browser tests, timeline, activity_logs, MSG-1.2, lint, typecheck, knip, v0.6.0) | PASS | `node scripts/evidence_run.ts M6 stop3-check -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt (`tmp/evidence/M6/logs/stop3-check.log`):
+
+```text
+> umimaclean@0.6.0 check
+> node scripts/check.ts
+
+ok   lint (35s)
+ok   typecheck (12s)
+ok   test (593s)
+
+> umimaclean@0.6.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
 ## Run & view
 
 Stop 1 adds backend services, migrations, and the authorized proof-photo route `/foto-bukti/:id`:
@@ -78,6 +104,15 @@ Stop 2 screenshots (captured with GPS denied and OSRM unconfigured, zero axe vio
 - `/staf/antar` at 1440 px: desktop delivery queue with `"Antar"` sidebar item active and `"Mulai"` button (`tmp/evidence/M6-stop2/screenshots/staff-delivery-queue-1440.png`)
 - `/staf/antar/tugas` at 360 px: mobile active delivery task with route map, navigation switcher, camera upload, and required `"Nama penerima"` field (`tmp/evidence/M6-stop2/screenshots/staff-delivery-active-360.png`)
 - `/staf/antar/tugas` at 1440 px: desktop active delivery task with `"Selesai Antar"` form (`tmp/evidence/M6-stop2/screenshots/staff-delivery-active-1440.png`)
+
+Stop 3 screenshots (end-to-end skip dialog, skipped badge, and completed delivery state):
+
+- `/staf/jemput/tugas` (skip dialog) at 360 px: mobile `"Lewati UMC-00005"` dialog with the six `STAFF-5` radio options and optional note textarea (`tmp/evidence/M6-stop3/screenshots/staff-skip-dialog-360.png`)
+- `/staf/jemput/tugas` (skip dialog) at 1440 px: desktop `"Lewati UMC-00005"` dialog centered over the active pickup page (`tmp/evidence/M6-stop3/screenshots/staff-skip-dialog-1440.png`)
+- `/staf/jemput` (after skip) at 360 px: mobile pickup queue showing `UMC-00005` with the `"Dilewati hari ini"` badge (`tmp/evidence/M6-stop3/screenshots/staff-pickup-skipped-360.png`)
+- `/staf/jemput` (after skip) at 1440 px: desktop pickup queue showing `UMC-00005` with the `"Dilewati hari ini"` badge (`tmp/evidence/M6-stop3/screenshots/staff-pickup-skipped-1440.png`)
+- `/staf/antar` (after finish) at 360 px: mobile delivery queue showing `"Tidak ada antrean antar"` empty state after completing delivery (`tmp/evidence/M6-stop3/screenshots/staff-delivery-finished-360.png`)
+- `/staf/antar` (after finish) at 1440 px: desktop delivery queue showing `"Tidak ada antrean antar"` empty state and `"Pengantaran selesai."` toast (`tmp/evidence/M6-stop3/screenshots/staff-delivery-finished-1440.png`)
 
 ## How it works
 
@@ -109,4 +144,4 @@ Stop 2 screenshots (captured with GPS denied and OSRM unconfigured, zero axe vio
 
 ## Known limitations / deferred
 
-- Stop 3: full end-to-end browser journeys (finish with photo upload, skip with reason, OSRM-enabled check if applicable), `CHANGELOG.md` + version `0.6.0` release bump.
+- None for M6 (`0.6.0`). Next milestone is M7 (Workshop: `STAFF-8`..`STAFF-11`, `MSG-1.3`).
