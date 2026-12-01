@@ -168,6 +168,8 @@ export default class OrderSeeder extends BaseSeeder {
         pickupEndsAt: slot.endsAt,
         note: index === 0 ? 'Tolong telepon dulu sebelum datang.' : null,
         requestKey: `seed-${index}`,
+        tripStaffId: status === S.COURIER_EN_ROUTE || status === S.IN_DELIVERY ? staff.id : null,
+        deliveredToName: status === S.COMPLETED ? address.recipientName : null,
         createdAt: eventTimeFor(pickupDate, 0),
       })
       await OrderAddress.createMany(

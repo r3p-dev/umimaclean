@@ -44,12 +44,29 @@ export default class extends BaseSchema {
       table.time('pickup_ends_at').notNullable()
       table.string('note', 300).nullable()
       table.string('request_key', 64).notNullable()
+      table
+        .integer('trip_staff_id')
+        .nullable()
+        .unsigned()
+        .references('id')
+        .inTable('users')
+        .onDelete('SET NULL')
+      table.timestamp('trip_arrived_at').nullable()
+      table.string('delivered_to_name', 120).nullable()
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').notNullable()
 
       table.unique(['user_id', 'request_key'])
       table.index(['pickup_slot_id', 'pickup_date'])
       table.index(['user_id'])
+    })
+
+    // STAFF-3: at most one active pickup (`courier_en_route`) and one active delivery
+    // (`in_delivery`) for the whole team, enforced by the database.
+    this.defer(async (db) => {
+      await db.rawQuery(
+        "CREATE UNIQUE INDEX orders_one_active_trip_per_queue_unique ON orders (status) WHERE status IN ('courier_en_route', 'in_delivery')"
+      )
     })
   }
 

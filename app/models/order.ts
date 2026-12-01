@@ -5,6 +5,7 @@ import { ORDER_TRANSITIONS, OrderStatus, PICKUP_PENDING_STATUSES } from '#enums/
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
+import OrderPhoto from '#models/order_photo'
 import User from '#models/user'
 
 // PostgreSQL returns a `time` as "09:00:00"; the app speaks "09:00" (D103).
@@ -20,6 +21,9 @@ export default class Order extends OrderSchema {
   @belongsTo(() => User)
   declare user: BelongsTo<typeof User>
 
+  @belongsTo(() => User, { foreignKey: 'tripStaffId' })
+  declare tripStaff: BelongsTo<typeof User>
+
   @hasMany(() => OrderAddress)
   declare addresses: HasMany<typeof OrderAddress>
 
@@ -28,6 +32,9 @@ export default class Order extends OrderSchema {
 
   @hasMany(() => OrderEvent)
   declare events: HasMany<typeof OrderEvent>
+
+  @hasMany(() => OrderPhoto)
+  declare photos: HasMany<typeof OrderPhoto>
 
   // Orders that take a place in their slot (SLOT-3): a cancelled order frees its place, a skipped
   // pickup keeps it (M5a decision 5).

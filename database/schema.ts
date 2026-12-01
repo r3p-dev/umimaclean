@@ -184,9 +184,43 @@ export class OrderItemSchema extends BaseModel {
   declare type: string
 }
 
+export class OrderPhotoSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'diskPath',
+    'id',
+    'kind',
+    'mimeType',
+    'orderId',
+    'prunedAt',
+    'sizeBytes',
+    'uploadedById',
+  ] as const
+  $columns = OrderPhotoSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare diskPath: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare mimeType: string
+  @column()
+  declare orderId: number
+  @column.dateTime()
+  declare prunedAt: DateTime | null
+  @column()
+  declare sizeBytes: number
+  @column()
+  declare uploadedById: number
+}
+
 export class OrderSchema extends BaseModel {
   static $columns = [
     'createdAt',
+    'deliveredToName',
     'id',
     'note',
     'pickupDate',
@@ -195,12 +229,16 @@ export class OrderSchema extends BaseModel {
     'pickupStartsAt',
     'requestKey',
     'status',
+    'tripArrivedAt',
+    'tripStaffId',
     'updatedAt',
     'userId',
   ] as const
   $columns = OrderSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare deliveredToName: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()
@@ -217,6 +255,10 @@ export class OrderSchema extends BaseModel {
   declare requestKey: string
   @column()
   declare status: OrderStatus
+  @column.dateTime()
+  declare tripArrivedAt: DateTime | null
+  @column()
+  declare tripStaffId: number | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()
