@@ -95,6 +95,13 @@ export interface ApiDefinition {
       finish: typeof routes['staff.delivery.finish']
       skip: typeof routes['staff.delivery.skip']
     }
+    process: {
+      index: typeof routes['staff.process.index']
+      inspect: typeof routes['staff.process.inspect'] & {
+        start: typeof routes['staff.process.inspect.start']
+        save: typeof routes['staff.process.inspect.save']
+      }
+    }
     profile: typeof routes['staff.profile'] & {
       edit: typeof routes['staff.profile.edit']
       update: typeof routes['staff.profile.update']

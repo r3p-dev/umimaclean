@@ -149,6 +149,19 @@ router
       .post('/staf/antar/:id/lewati', [controllers.Trips, 'skipDelivery'])
       .where('id', router.matchers.number())
       .as('staff.delivery.skip')
+    router.get('/staf/proses', [controllers.Workshop, 'index']).as('staff.process.index')
+    router
+      .post('/staf/proses/:id/periksa/mulai', [controllers.Workshop, 'startInspection'])
+      .where('id', router.matchers.number())
+      .as('staff.process.inspect.start')
+    router
+      .get('/staf/proses/:id/periksa', [controllers.Workshop, 'showInspection'])
+      .where('id', router.matchers.number())
+      .as('staff.process.inspect')
+    router
+      .post('/staf/proses/:id/periksa', [controllers.Workshop, 'saveInspection'])
+      .where('id', router.matchers.number())
+      .as('staff.process.inspect.save')
     router.get('/staf/profil', [controllers.Profile, 'show']).as('staff.profile')
     router.get('/staf/profil/ubah', [controllers.Profile, 'edit']).as('staff.profile.edit')
     router.put('/staf/profil', [controllers.Profile, 'update']).as('staff.profile.update')

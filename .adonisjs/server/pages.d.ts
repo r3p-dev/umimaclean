@@ -47,6 +47,8 @@ declare module '@adonisjs/inertia/types' {
     'og_image': ExtractProps<(typeof import('../../inertia/pages/og_image.tsx'))['default']>
     'staff/dashboard': ExtractProps<(typeof import('../../inertia/pages/staff/dashboard.tsx'))['default']>
     'staff/print_template_preview': ExtractProps<(typeof import('../../inertia/pages/staff/print_template_preview.tsx'))['default']>
+    'staff/process/inspection': ExtractProps<(typeof import('../../inertia/pages/staff/process/inspection.tsx'))['default']>
+    'staff/process/queue': ExtractProps<(typeof import('../../inertia/pages/staff/process/queue.tsx'))['default']>
     'staff/profile_edit': ExtractProps<(typeof import('../../inertia/pages/staff/profile_edit.tsx'))['default']>
     'staff/profile_phone': ExtractProps<(typeof import('../../inertia/pages/staff/profile_phone.tsx'))['default']>
     'staff/profile': ExtractProps<(typeof import('../../inertia/pages/staff/profile.tsx'))['default']>

@@ -762,6 +762,58 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/trips_controller').default['skipDelivery']>>>
     }
   }
+  'staff.process.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/proses'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['index']>>>
+    }
+  }
+  'staff.process.inspect.start': {
+    methods: ["POST"]
+    pattern: '/staf/proses/:id/periksa/mulai'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['startInspection']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['startInspection']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['startInspection']>>>
+    }
+  }
+  'staff.process.inspect': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/proses/:id/periksa'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['showInspection']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['showInspection']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['showInspection']>>>
+    }
+  }
+  'staff.process.inspect.save': {
+    methods: ["POST"]
+    pattern: '/staf/proses/:id/periksa'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/workshop_validator').saveInspectionValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/workshop_validator').saveInspectionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['saveInspection']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['saveInspection']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['saveInspection']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'staff.profile': {
     methods: ["GET","HEAD"]
     pattern: '/staf/profil'

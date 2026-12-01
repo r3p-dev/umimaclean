@@ -1,5 +1,6 @@
 import type { DateTime } from 'luxon'
 import env from '#start/env'
+import { formatRupiah } from '#helpers/money'
 import { displayTime } from '#helpers/opening_hours'
 import { normalizePhone } from '#helpers/phone'
 
@@ -28,4 +29,10 @@ export function orderReceivedText(customerName: string, order: ReceivedOrder) {
 export function courierOnTheWayText(order: { id: number; number: string }) {
   const baseUrl = env.get('APP_URL').replace(/\/$/, '')
   return `Kurir UmimaClean sedang menuju lokasi Anda untuk menjemput pesanan ${order.number}. Ikuti pesanan: ${baseUrl}/pesanan/${order.id}`
+}
+
+// MSG-1.3 (online orders only): sent when inspection is saved and the bill is ready.
+export function billReadyText(order: { id: number; number: string }, total: number) {
+  const baseUrl = env.get('APP_URL').replace(/\/$/, '')
+  return `Tagihan pesanan ${order.number} sudah siap, total ${formatRupiah(total)}. Rincian dan pembayaran: ${baseUrl}/pesanan/${order.id}`
 }

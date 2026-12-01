@@ -356,6 +356,30 @@ const routes = {
     tokens: [[0,"staf"],[0,"antar"],[1,"id"],[0,"lewati"]],
     types: placeholder as Registry['staff.delivery.skip']['types'],
   },
+  'staff.process.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/proses',
+    tokens: [[0,"staf"],[0,"proses"]],
+    types: placeholder as Registry['staff.process.index']['types'],
+  },
+  'staff.process.inspect.start': {
+    methods: ["POST"],
+    pattern: '/staf/proses/:id/periksa/mulai',
+    tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"periksa"],[0,"mulai"]],
+    types: placeholder as Registry['staff.process.inspect.start']['types'],
+  },
+  'staff.process.inspect': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/proses/:id/periksa',
+    tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"periksa"]],
+    types: placeholder as Registry['staff.process.inspect']['types'],
+  },
+  'staff.process.inspect.save': {
+    methods: ["POST"],
+    pattern: '/staf/proses/:id/periksa',
+    tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"periksa"]],
+    types: placeholder as Registry['staff.process.inspect.save']['types'],
+  },
   'staff.profile': {
     methods: ["GET","HEAD"],
     pattern: '/staf/profil',
