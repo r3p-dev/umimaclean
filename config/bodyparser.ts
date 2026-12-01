@@ -12,6 +12,8 @@ const bodyParserConfig = defineConfig({
   json: {
     convertEmptyStringsToNull: true,
 
+    maxDepth: 32,
+
     types: [
       'application/json',
       'application/json-patch+json',
