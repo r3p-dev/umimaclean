@@ -54,6 +54,7 @@ vine.messagesProvider = new SimpleMessagesProvider({
   'items.*.size.regex': 'Ukuran sepatu EU 20–50, kelipatan 0,5.',
   'items.*.size.enum': 'Pilih ukuran tas: Small, Medium, Large atau X-Large.',
   'reason.required': 'Alasan pembatalan wajib diisi.',
+  'receiverName.required': 'Nama penerima wajib diisi.',
   'digits.required': 'Masukkan 4 digit terakhir nomor WhatsApp.',
   'digits.regex': 'Masukkan 4 digit angka.',
 })

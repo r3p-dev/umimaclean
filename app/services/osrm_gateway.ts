@@ -1,0 +1,112 @@
+import logger from '@adonisjs/core/services/logger'
+import type { GeoPoint } from '#helpers/geo'
+import env from '#start/env'
+
+export type OsrmRouteResult = {
+  distanceMeters: number
+  durationSeconds: number
+  geometry: [number, number][]
+}
+
+type OsrmTableResponse = {
+  code?: string
+  durations?: (number | null)[][]
+}
+
+type OsrmRouteResponse = {
+  code?: string
+  routes?: {
+    distance?: number
+    duration?: number
+    geometry?: {
+      coordinates?: [number, number][]
+    }
+  }[]
+}
+
+const DEFAULT_TIMEOUT_MS = 3000
+
+// Self-hosted OSRM gateway (STAFF-6, STAFF-7). Returns `null` when unconfigured or unreachable so
+// callers can fall back to scheduled order / straight-line estimates (NFR-4).
+export default class OsrmGateway {
+  protected baseUrl(): string | null {
+    const raw = env.get('OSRM_URL')
+    if (!raw) {
+      return null
+    }
+    return raw.replace(/\/$/, '')
+  }
+
+  protected timeoutMs(): number {
+    return env.get('OSRM_TIMEOUT_MS') ?? DEFAULT_TIMEOUT_MS
+  }
+
+  async tableDurations(points: GeoPoint[]): Promise<(number | null)[][] | null> {
+    const baseUrl = this.baseUrl()
+    if (!baseUrl || points.length < 2) {
+      return null
+    }
+
+    const coordinates = points.map((point) => `${point.lng},${point.lat}`).join(';')
+    const url = `${baseUrl}/table/v1/driving/${coordinates}?annotations=duration`
+
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(this.timeoutMs()),
+      })
+      if (!response.ok) {
+        logger.warn({ status: response.status }, 'OSRM table request failed')
+        return null
+      }
+      const body = (await response.json()) as OsrmTableResponse
+      if (body.code !== 'Ok' || !Array.isArray(body.durations)) {
+        logger.warn({ code: body.code }, 'OSRM table returned unexpected payload')
+        return null
+      }
+      return body.durations
+    } catch (error) {
+      logger.warn({ err: error }, 'OSRM table request error')
+      return null
+    }
+  }
+
+  async route(from: GeoPoint, to: GeoPoint): Promise<OsrmRouteResult | null> {
+    const baseUrl = this.baseUrl()
+    if (!baseUrl) {
+      return null
+    }
+
+    const coordinates = `${from.lng},${from.lat};${to.lng},${to.lat}`
+    const url = `${baseUrl}/route/v1/driving/${coordinates}?overview=full&geometries=geojson`
+
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(this.timeoutMs()),
+      })
+      if (!response.ok) {
+        logger.warn({ status: response.status }, 'OSRM route request failed')
+        return null
+      }
+      const body = (await response.json()) as OsrmRouteResponse
+      const first = body.routes?.[0]
+      if (
+        body.code !== 'Ok' ||
+        !first ||
+        typeof first.distance !== 'number' ||
+        typeof first.duration !== 'number' ||
+        !Array.isArray(first.geometry?.coordinates)
+      ) {
+        logger.warn({ code: body.code }, 'OSRM route returned unexpected payload')
+        return null
+      }
+      return {
+        distanceMeters: Math.round(first.distance),
+        durationSeconds: Math.round(first.duration),
+        geometry: first.geometry.coordinates,
+      }
+    } catch (error) {
+      logger.warn({ err: error }, 'OSRM route request error')
+      return null
+    }
+  }
+}

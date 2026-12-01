@@ -63,6 +63,7 @@ test.group('Order status machine (ORD-2, ORD-3, ORD-4)', (group) => {
           assert.equal(order.status, from, `${from} → ${to} kept its status`)
           results.push(`${from}→${to}:${isAllowed ? 'WRONGLY REFUSED' : 'refused'}`)
         }
+        await order.delete()
       }
     }
 

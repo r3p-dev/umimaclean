@@ -17,3 +17,9 @@ export function orderReceivedText(customerName: string, order: ReceivedOrder) {
   const baseUrl = env.get('APP_URL').replace(/\/$/, '')
   return `Halo ${customerName}, pesanan ${order.number} sudah kami terima. Penjemputan: ${day}, ${slot}. Ikuti pesanan: ${baseUrl}/pesanan/${order.id}`
 }
+
+// MSG-1.2: sent when a pickup trip starts.
+export function courierOnTheWayText(order: { id: number; number: string }) {
+  const baseUrl = env.get('APP_URL').replace(/\/$/, '')
+  return `Kurir UmimaClean sedang menuju lokasi Anda untuk menjemput pesanan ${order.number}. Ikuti pesanan: ${baseUrl}/pesanan/${order.id}`
+}

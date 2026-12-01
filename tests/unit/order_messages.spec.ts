@@ -1,9 +1,9 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import env from '#start/env'
-import { orderReceivedText } from '#helpers/order_messages'
+import { courierOnTheWayText, orderReceivedText } from '#helpers/order_messages'
 
-test.group('Order messages (MSG-1.1)', () => {
+test.group('Order messages (MSG-1.1, MSG-1.2)', () => {
   test('"order received" names the order, pickup day and slot, and order link', ({ assert }) => {
     const baseUrl = env.get('APP_URL').replace(/\/$/, '')
     assert.equal(
@@ -15,6 +15,16 @@ test.group('Order messages (MSG-1.1)', () => {
         pickupEndsAt: '12:00',
       }),
       `Halo Rina Wulandari, pesanan UMC-00042 sudah kami terima. Penjemputan: Kamis, 26 Nov 2026, 09.00–12.00. Ikuti pesanan: ${baseUrl}/pesanan/42`
+    )
+  })
+
+  test('"courier on the way" names the order and order link without staff name (MSG-1.2)', ({
+    assert,
+  }) => {
+    const baseUrl = env.get('APP_URL').replace(/\/$/, '')
+    assert.equal(
+      courierOnTheWayText({ id: 42, number: 'UMC-00042' }),
+      `Kurir UmimaClean sedang menuju lokasi Anda untuk menjemput pesanan UMC-00042. Ikuti pesanan: ${baseUrl}/pesanan/42`
     )
   })
 })

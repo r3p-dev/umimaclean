@@ -70,7 +70,12 @@ export default class OrderService {
         { status: 409 }
       )
     }
-    await locked.useTransaction(transaction).merge({ status }).save()
+    const updates: Partial<Order> = { status }
+    if (status === OrderStatus.CANCELLED) {
+      updates.tripStaffId = null
+      updates.tripArrivedAt = null
+    }
+    await locked.useTransaction(transaction).merge(updates).save()
     await OrderEvent.create(
       { orderId: locked.id, status, actorId: actor?.id ?? null, note: note ?? null },
       { client: transaction }
