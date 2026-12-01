@@ -8,6 +8,7 @@
 - Production systems or real customer data: this is a development checkout, and mistakes there hurt real people.
 - Real outside services from tests: they cost money, send real messages and make tests flaky. Midtrans: sandbox keys only. Fonnte: log driver by default; a real message only to a number the owner gives, and only when asked.
 - Hand edits to `database/schema.ts`: it is generated from the migrations.
+- Once the app is deployed to production, never edit existing migrations; schema changes go in new migration files.
 - Secrets, `.env` files, map/OSM/OSRM data, uploads, database dumps, logs or screenshots in a suggested commit: they are private, large or reproducible.
 - AI attribution in commit messages (`Co-Authored-By`, "Generated with", Claude or any assistant): the history is the owner's.
 

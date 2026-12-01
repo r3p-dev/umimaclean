@@ -20,7 +20,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M5a | – | Online ordering: slots, new order, confirm | done | v0.5.0 | 14 |
 | M5b | 0.5.0 | Order pages and tracking | done | v0.5.0 | 12 |
 | M6 | 0.6.0 | Courier trips | done (patch 0.6.1) | – | 24 |
-| M7 | 0.7.0 | Workshop | not started | – | 16 |
+| M7 | 0.7.0 | Workshop | done | – | 16 |
 | M8 | 0.8.0 | Payments | not started | – | 24 |
 | M9 | 0.9.0 | Walk-in orders | not started | – | 16 |
 | M10a | 0.10.0 | Owner area: orders, money, activity | not started | – | 18 |
@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M7: Workshop** (section M7 below). M6 is done (release `0.6.0`, 2026-12-01).
+**M8: Payments** (section M8 below). M7 is done (release `0.7.0`, 2026-12-02).
 
-**Handoff** (M7 stop 1, 2026-12-01):
+**Handoff** (M7, 2026-12-02):
 
-- Done, M7 stop 1: `orders` (`source`, `return_method`), `order_items` (`phase` `declared`/`inspected`, `name`, `condition_note`, `washed_at`), `bills` & `bill_lines` (`SVC-3` price snapshot, partial unique active bill), `WorkshopService` & `WorkshopController` (`/staf/proses`, `/staf/proses/:id/periksa/mulai`, `/staf/proses/:id/periksa`), `STAFF-8`/`STAFF-9`/`SVC-3`, `MSG-1.3` (`billReadyText` via Fonnte when `WHATSAPP_ENABLED=true` or `wa.me` buttons via `whatsappMessageUrl` on both `/staf/proses/:id/periksa` and `awaiting_payment` rows on `/staf/proses` when `false`), `Proses` in staff nav & `/staf` link, D119, unit/functional/browser tests, 360/1440 px screenshots (`tmp/evidence/M7-stop1/`).
-- Next: M7 stop 2 (`STAFF-10` washing `/staf/proses/:id/cuci` with required proof photo, `STAFF-11` shop collection handover, `/staf/cetak/:id/label` & `/staf/cetak/:id/struk` pre-M8 bill view, workshop seeder data, `docs/evidence/M7/EVIDENCE.md`, version `0.7.0`). Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b.
+- Done, M7 (`0.7.0`): `orders` (`source`, `return_method`), `order_items` (`phase` `declared`/`inspected`, `name`, `condition_note`, `washed_at`), `bills` & `bill_lines` (`SVC-3` price snapshot, partial unique active bill), `WorkshopService` & `WorkshopController` (`/staf/proses`, `/staf/proses/:id/periksa`, `/staf/proses/:id/cuci` with required `PhotoKind.WASHING` proof photo, `/staf/proses/:id/serahkan` in-store handover, `/staf/cetak/:id/label` & `/staf/cetak/:id/struk` pre-M8 bill view), `MSG-1.3` (`billReadyText` via Fonnte when `WHATSAPP_ENABLED=true` or `wa.me` buttons via `whatsappMessageUrl` on `/staf/proses/:id/periksa` and `awaiting_payment` rows on `/staf/proses` when `false`), `OrderSeeder` workshop bills/items, D119, unit/functional/browser tests, 360/1440 px screenshots (`tmp/evidence/M7-stop1/`, `tmp/evidence/M7-stop2/`), `docs/evidence/M7/EVIDENCE.md`, `CHANGELOG.md`, version `0.7.0`.
+- Next: M8 (`PAY-1`…`PAY-7`, `CUST-10`, `CUST-11`, `payments:remind`). When M8 adds `payments` and `PaymentService.cancelLiveQrisPayments`, wire it into `WorkshopService.saveInspection` on re-inspection (`PAY-4`) and fill `receipt.payment` in `WorkshopController.printReceipt`. Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b.
 
 ## M0: Spikes and plan
 
