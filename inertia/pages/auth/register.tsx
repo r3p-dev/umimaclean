@@ -1,4 +1,5 @@
 import { Form, Link } from '@adonisjs/inertia/react'
+import { usePage } from '@inertiajs/react'
 import { IconArrowLeft } from '@tabler/icons-react'
 import CsrfField from '~/components/atoms/csrf_field'
 import FormField from '~/components/molecules/form_field'
@@ -12,6 +13,7 @@ import { Checkbox } from '~/components/ui/checkbox'
 import { useTurnstile } from '~/lib/shared/turnstile'
 
 export default function Register() {
+  const { whatsappEnabled = true } = usePage().props
   const turnstile = useTurnstile()
 
   return (
@@ -45,7 +47,11 @@ export default function Register() {
               label="Nomor WhatsApp"
               autoComplete="tel"
               error={errors.phone}
-              description="Kode verifikasi dikirim ke nomor ini via WhatsApp."
+              description={
+                whatsappEnabled
+                  ? 'Kode verifikasi dikirim ke nomor ini via WhatsApp.'
+                  : 'Digunakan untuk masuk dan pembaruan pesanan.'
+              }
               required
             />
 
@@ -100,7 +106,7 @@ export default function Register() {
             )}
 
             <Button type="submit" isDisabled={processing} className="mt-2 h-14 text-base">
-              {processing ? 'Mengirim kode…' : 'Daftar'}
+              {processing ? (whatsappEnabled ? 'Mengirim kode…' : 'Mendaftar…') : 'Daftar'}
             </Button>
           </>
         )}

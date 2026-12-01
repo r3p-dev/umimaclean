@@ -19,6 +19,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_DATABASE: Env.schema.string(),
 
   ADMIN_PHONE: Env.schema.string.optional(),
+  WHATSAPP_ENABLED: Env.schema.boolean.optional(),
   WHATSAPP_ALLOWED_PHONES: Env.schema.string.optional(),
   FONNTE_TOKEN: Env.schema.string.optional(),
 

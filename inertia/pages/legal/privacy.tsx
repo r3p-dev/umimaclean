@@ -6,7 +6,7 @@ import { usePage } from '@inertiajs/react'
 const PHOTO_RETENTION_DAYS = 90
 
 export default function Privacy() {
-  const { store } = usePage().props
+  const { store, whatsappEnabled = true, turnstileEnabled = true } = usePage().props
   const storeName = store?.name ?? 'Umima Clean'
 
   return (
@@ -36,21 +36,29 @@ export default function Privacy() {
       <LegalSection title="Untuk apa data dipakai">
         <LegalList>
           <li>Menjemput, memproses, dan mengantar pesanan Anda.</li>
-          <li>Mengirim kode verifikasi dan kabar pesanan lewat WhatsApp.</li>
+          <li>
+            {whatsappEnabled
+              ? 'Mengirim kode verifikasi dan kabar pesanan lewat WhatsApp.'
+              : 'Mengirim kabar pesanan lewat WhatsApp.'}
+          </li>
           <li>Membuat tagihan dan menerima pembayaran QRIS lewat penyedia pembayaran.</li>
         </LegalList>
       </LegalSection>
       <LegalSection title="Pihak lain yang menerima data">
         <LegalList>
-          <li>Fonnte, untuk mengirim pesan WhatsApp: nomor WhatsApp dan isi pesan.</li>
+          {whatsappEnabled && (
+            <li>Fonnte, untuk mengirim pesan WhatsApp: nomor WhatsApp dan isi pesan.</li>
+          )}
           <li>
             Midtrans, untuk pembayaran QRIS: nomor pesanan, jumlah tagihan, serta nama dan nomor
             WhatsApp Anda.
           </li>
-          <li>
-            Cloudflare Turnstile, untuk pemeriksaan anti-bot di formulir: token pemeriksaan dan
-            alamat IP.
-          </li>
+          {turnstileEnabled && (
+            <li>
+              Cloudflare Turnstile, untuk pemeriksaan anti-bot di formulir: token pemeriksaan dan
+              alamat IP.
+            </li>
+          )}
           <li>
             Google Maps atau Waze, saat staf membuka navigasi di ponselnya: hanya menerima titik
             koordinat tujuan, tidak pernah menerima nama, nomor telepon, atau pesanan Anda.

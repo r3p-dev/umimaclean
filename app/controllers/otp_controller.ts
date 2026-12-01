@@ -5,17 +5,22 @@ import { OTP_TTL_MINUTES } from '#models/otp_code'
 import { OtpPurpose } from '#enums/otp_purpose_enum'
 import TurnstileGateway from '#services/turnstile_gateway'
 import AccountService from '#services/account_service'
+import WhatsAppService from '#services/whatsapp_service'
 import { maskPhone } from '#helpers/phone'
 import { verifyOtpValidator, resendOtpValidator } from '#validators/otp_validator'
 import { profileRoute } from '#helpers/profile_route'
 import { errors as vineErrors } from '@vinejs/vine'
+
+const WHATSAPP_DISABLED_OTP_MESSAGE =
+  'Verifikasi WhatsApp sedang tidak aktif. Hubungi admin untuk mengatur ulang kata sandi.'
 
 @inject()
 export default class OtpController {
   constructor(
     protected otpService: OtpService,
     protected turnstile: TurnstileGateway,
-    protected accountService: AccountService
+    protected accountService: AccountService,
+    protected whatsapp: WhatsAppService
   ) {}
 
   // A phone change belongs to the signed-in account that started it (CUST-13).
@@ -28,7 +33,11 @@ export default class OtpController {
   }
 
   async show(ctx: HttpContext) {
-    const { inertia, response } = ctx
+    const { inertia, response, session } = ctx
+    if (!this.whatsapp.isEnabled()) {
+      session.flash('error', WHATSAPP_DISABLED_OTP_MESSAGE)
+      return response.redirect().toRoute('password_reset.create')
+    }
     const flow = this.#currentFlow(ctx)
     if (!flow) {
       return response.redirect().toRoute('session.create')
@@ -46,6 +55,10 @@ export default class OtpController {
 
   async verify(ctx: HttpContext) {
     const { auth, request, response, session } = ctx
+    if (!this.whatsapp.isEnabled()) {
+      session.flash('error', WHATSAPP_DISABLED_OTP_MESSAGE)
+      return response.redirect().toRoute('password_reset.create')
+    }
     const flow = this.#currentFlow(ctx)
     if (!flow) {
       return response.redirect().toRoute('session.create')
@@ -102,6 +115,10 @@ export default class OtpController {
 
   async resend(ctx: HttpContext) {
     const { request, response, session } = ctx
+    if (!this.whatsapp.isEnabled()) {
+      session.flash('error', WHATSAPP_DISABLED_OTP_MESSAGE)
+      return response.redirect().toRoute('password_reset.create')
+    }
     const flow = this.#currentFlow(ctx)
     if (!flow) {
       return response.redirect().toRoute('session.create')

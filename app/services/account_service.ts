@@ -1,14 +1,17 @@
+import { randomInt } from 'node:crypto'
 import { inject } from '@adonisjs/core'
 import { errors as authErrors } from '@adonisjs/auth'
 import { RememberMeToken } from '@adonisjs/auth/session'
 import limiter from '@adonisjs/limiter/services/main'
 import { SessionCollection } from '@adonisjs/session'
+import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { errors as vineErrors } from '@vinejs/vine'
 import { DateTime } from 'luxon'
 import User from '#models/user'
 import ActivityLog from '#models/activity_log'
 import { Role } from '#enums/role_enum'
+import { maskPhone } from '#helpers/phone'
 import type { CreateSessionInput } from '#validators/auth'
 
 export const SIGN_IN_FAILED_MESSAGE = 'Nomor atau kata sandi salah.'
@@ -193,10 +196,11 @@ export default class AccountService {
   async changePhone(
     userId: number,
     phone: string,
-    transaction: TransactionClientContract
+    transaction: TransactionClientContract,
+    errorField: 'code' | 'phone' = 'code'
   ): Promise<User> {
     if (await User.isPhoneTaken(phone, { exceptUserId: userId, client: transaction })) {
-      fieldError('code', PHONE_IN_USE_MESSAGE, 'phone')
+      fieldError(errorField, PHONE_IN_USE_MESSAGE, 'phone')
     }
 
     const user = await User.findOrFail(userId, { client: transaction })
@@ -230,5 +234,41 @@ export default class AccountService {
         await this.sessions.destroy(session.id)
       }
     }
+  }
+
+  async adminResetCustomerPassword(
+    actor: User,
+    phone: string
+  ): Promise<{ user: User; temporaryPassword: string }> {
+    const user = await User.query().where('phone', phone).where('role', Role.CUSTOMER).first()
+    if (!user) {
+      fieldError('phone', 'Nomor pelanggan tidak ditemukan.', 'phone.not_found')
+    }
+
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+    let temporaryPassword = ''
+    for (let i = 0; i < 10; i++) {
+      temporaryPassword += alphabet[randomInt(alphabet.length)]
+    }
+
+    await db.transaction(async (transaction) => {
+      user.password = temporaryPassword
+      await user.useTransaction(transaction).save()
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          category: 'accounts',
+          action: 'customer.password_reset',
+          description: `Reset kata sandi pelanggan ${user.fullName} (${maskPhone(user.phone)})`,
+          isSensitive: true,
+        },
+        { client: transaction }
+      )
+    })
+
+    await this.signOutOtherDevices(user, { sessionId: '' })
+
+    return { user, temporaryPassword }
   }
 }

@@ -3,18 +3,23 @@ import type { HttpContext } from '@adonisjs/core/http'
 import OtpService from '#services/otp_service'
 import AccountService from '#services/account_service'
 import TurnstileGateway from '#services/turnstile_gateway'
+import WhatsAppService from '#services/whatsapp_service'
 import { maskPhone } from '#helpers/phone'
 import {
   forgotPasswordValidator,
   resetPasswordValidator,
 } from '#validators/password_reset_validator'
 
+const WHATSAPP_DISABLED_RESET_MESSAGE =
+  'Verifikasi WhatsApp sedang tidak aktif. Hubungi admin untuk mengatur ulang kata sandi.'
+
 @inject()
 export default class PasswordResetController {
   constructor(
     protected otpService: OtpService,
     protected accountService: AccountService,
-    protected turnstile: TurnstileGateway
+    protected turnstile: TurnstileGateway,
+    protected whatsapp: WhatsAppService
   ) {}
 
   async create({ inertia }: HttpContext) {
@@ -22,6 +27,11 @@ export default class PasswordResetController {
   }
 
   async store({ request, response, session }: HttpContext) {
+    if (!this.whatsapp.isEnabled()) {
+      session.flash('error', WHATSAPP_DISABLED_RESET_MESSAGE)
+      return response.redirect().toRoute('password_reset.create')
+    }
+
     const payload = await request.validateUsing(forgotPasswordValidator)
     const turnstileToken = payload.turnstile || request.input('cf-turnstile-response')
 
@@ -33,6 +43,11 @@ export default class PasswordResetController {
   }
 
   async edit({ inertia, response, session }: HttpContext) {
+    if (!this.whatsapp.isEnabled()) {
+      session.flash('error', WHATSAPP_DISABLED_RESET_MESSAGE)
+      return response.redirect().toRoute('password_reset.create')
+    }
+
     const grant = this.otpService.passwordResetGrant(session)
     if (!grant) {
       return response.redirect().toRoute('password_reset.create')
@@ -44,6 +59,11 @@ export default class PasswordResetController {
   }
 
   async update({ auth, request, response, session }: HttpContext) {
+    if (!this.whatsapp.isEnabled()) {
+      session.flash('error', WHATSAPP_DISABLED_RESET_MESSAGE)
+      return response.redirect().toRoute('password_reset.create')
+    }
+
     const grant = this.otpService.passwordResetGrant(session)
     if (!grant) {
       return response.redirect().toRoute('password_reset.create')

@@ -95,6 +95,7 @@ export function ProfileDetailsCard({ area }: { area: ProfileArea }) {
 
 export function PhoneChangeCard({ area }: { area: ProfileArea }) {
   const { user, routes } = useProfileRoutes(area)
+  const { whatsappEnabled = true } = usePage().props
 
   return (
     <Card>
@@ -107,13 +108,19 @@ export function PhoneChangeCard({ area }: { area: ProfileArea }) {
               <span className="font-semibold text-foreground">
                 {formatPhone(user?.phone ?? '')}
               </span>
-              . Nomor ini dipakai untuk masuk, jadi kami minta kata sandi Anda lalu mengirim kode
-              verifikasi via WhatsApp ke nomor baru.
+              .{' '}
+              {whatsappEnabled
+                ? 'Nomor ini dipakai untuk masuk, jadi kami minta kata sandi Anda lalu mengirim kode verifikasi via WhatsApp ke nomor baru.'
+                : 'Nomor ini dipakai untuk masuk, jadi kami minta kata sandi Anda saat ini sebelum menyimpan nomor baru.'}
             </p>
             <PhoneInput
               id="phone"
               label="Nomor WhatsApp baru"
-              description="Nomor lama tetap dipakai sampai kode terverifikasi."
+              description={
+                whatsappEnabled
+                  ? 'Nomor lama tetap dipakai sampai kode terverifikasi.'
+                  : 'Perangkat lain akan dikeluarkan setelah nomor diganti.'
+              }
               error={errors.phone}
               required
             />
@@ -126,7 +133,13 @@ export function PhoneChangeCard({ area }: { area: ProfileArea }) {
               required
             />
             <Button type="submit" isDisabled={processing} className="h-11 text-base sm:self-start">
-              {processing ? 'Mengirim kode…' : 'Kirim Kode'}
+              {processing
+                ? whatsappEnabled
+                  ? 'Mengirim kode…'
+                  : 'Menyimpan…'
+                : whatsappEnabled
+                  ? 'Kirim Kode'
+                  : 'Simpan Nomor'}
             </Button>
           </CardContent>
         )}

@@ -6,6 +6,7 @@ export interface SendMessageResult {
   sent: boolean
   phone: string
   reason:
+    | 'disabled'
     | 'delivered'
     | 'logged_not_in_allowlist'
     | 'no_token_production'
@@ -17,6 +18,9 @@ export interface SendMessageResult {
 export type MessageKind = 'otp' | 'order_received' | 'courier_en_route'
 
 export default class WhatsAppService {
+  isEnabled(): boolean {
+    return env.get('WHATSAPP_ENABLED', true) !== false
+  }
   isPhoneAllowed(phone: string): boolean {
     const isProduction = env.get('NODE_ENV') === 'production'
     if (isProduction) {
@@ -43,6 +47,14 @@ export default class WhatsAppService {
     kind: MessageKind = 'otp'
   ): Promise<SendMessageResult> {
     const normalized = normalizePhone(phone)
+    if (!this.isEnabled()) {
+      return {
+        sent: false,
+        phone: normalized,
+        reason: 'disabled',
+      }
+    }
+
     const masked = maskPhone(normalized)
     const isDevelopment = env.get('NODE_ENV') === 'development'
 

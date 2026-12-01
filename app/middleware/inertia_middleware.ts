@@ -8,6 +8,7 @@ import SettingService, {
   type StoreInfoSetting,
 } from '#services/setting_service'
 import { closurePhase, openingStatus, weeklyHours } from '#helpers/opening_hours'
+import { normalizePhone } from '#helpers/phone'
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
 import env from '#start/env'
 import app from '@adonisjs/core/services/app'
@@ -19,6 +20,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     const { auth, request } = ctx as Partial<HttpContext>
 
     const isTurnstileEnabled = env.get('TURNSTILE_ENABLED', true) !== false
+    const isWhatsAppEnabled = env.get('WHATSAPP_ENABLED', true) !== false
 
     const settingService = await ctx.containerResolver.make(SettingService)
     let store: StoreInfoSetting = DEFAULT_STORE_SETTING
@@ -34,12 +36,17 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       }
     }
 
+    const adminWhatsapp = normalizePhone(env.get('ADMIN_PHONE')?.trim() || store.whatsapp)
+
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       // Lets a form submitted before the page's scripts have loaded pass the CSRF check (CsrfField).
       csrfToken: ctx.inertia.always(request?.csrfToken),
       user: ctx.inertia.always(auth?.user ? UserTransformer.transform(auth.user) : undefined),
+      turnstileEnabled: isTurnstileEnabled,
       turnstileSiteKey: isTurnstileEnabled ? env.get('TURNSTILE_SITE_KEY') : undefined,
+      whatsappEnabled: isWhatsAppEnabled,
+      adminWhatsapp,
       store: ctx.inertia.always(store),
       openingHours: ctx.inertia.always({
         status: openingStatus(hours, DateTime.now()),
@@ -56,8 +63,10 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
 
     const success: string | undefined = session?.flashMessages.get('success')
     const error: string | undefined = session?.flashMessages.get('error')
+    const customerPasswordReset = session?.flashMessages.get('customerPasswordReset') as
+      { customerName: string; maskedPhone: string; temporaryPassword: string } | undefined
 
-    return { success, error }
+    return { success, error, customerPasswordReset }
   }
 
   async handle(ctx: HttpContext, next: NextFn) {
