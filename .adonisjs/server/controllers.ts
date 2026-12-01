@@ -8,6 +8,7 @@ export const controllers = {
   Addresses: () => import('#controllers/addresses_controller'),
   AreaCheck: () => import('#controllers/area_check_controller'),
   Home: () => import('#controllers/home_controller'),
+  OrderTracking: () => import('#controllers/order_tracking_controller'),
   Orders: () => import('#controllers/orders_controller'),
   Otp: () => import('#controllers/otp_controller'),
   PasswordReset: () => import('#controllers/password_reset_controller'),

@@ -97,21 +97,19 @@ test.group(
       return testUtils.db().wrapInGlobalTransaction()
     })
 
-    test('guests are sent to sign in and staff are refused on /pesanan routes (CUST-7, CUST-9)', async ({
+    test('guests are sent to sign in and staff are refused on /pesanan and cancel (CUST-8, CUST-9)', async ({
       client,
     }) => {
       const customer = await createUser('6281200000700')
       const order = await createSampleOrder(customer, OrderStatus.AWAITING_PICKUP, 'auth-check')
       const staff = await createUser('6281200000701', Role.STAFF)
 
-      for (const path of ['/pesanan', `/pesanan/${order.id}`]) {
-        const guest = await client.get(path).redirects(0)
-        guest.assertStatus(302)
-        guest.assertHeader('location', '/masuk')
+      const guest = await client.get('/pesanan').redirects(0)
+      guest.assertStatus(302)
+      guest.assertHeader('location', '/masuk')
 
-        const refused = await client.get(path).loginAs(staff)
-        refused.assertStatus(403)
-      }
+      const refused = await client.get('/pesanan').loginAs(staff)
+      refused.assertStatus(403)
 
       const cancelGuest = await client
         .post(`/pesanan/${order.id}/batal`)
@@ -200,7 +198,7 @@ test.group(
       )
     })
 
-    test('GET /pesanan/:id shows own order detail and refuses other customers (CUST-7)', async ({
+    test('GET /pesanan/:id shows own order detail directly and unlock form to non-owners (CUST-7, GUEST-4)', async ({
       client,
       assert,
     }) => {
@@ -210,6 +208,7 @@ test.group(
 
       const own = await client.get(`/pesanan/${order.id}`).withInertia().loginAs(owner)
       own.assertStatus(200)
+      own.assertInertiaComponent('customer/orders/show')
       const prop = own.inertiaProps.order as {
         id: number
         number: string
@@ -221,12 +220,73 @@ test.group(
       assert.equal(prop.id, order.id)
       assert.equal(prop.number, order.number())
       assert.isTrue(prop.canCancel)
+      assert.isTrue(own.inertiaProps.isOwner as boolean)
       assert.lengthOf(prop.addresses, 2)
       assert.lengthOf(prop.items, 1)
       assert.lengthOf(prop.events, 1)
 
-      const stolen = await client.get(`/pesanan/${order.id}`).loginAs(other)
-      stolen.assertStatus(403)
+      const guest = await client.get(`/pesanan/${order.id}`).withInertia()
+      guest.assertStatus(200)
+      guest.assertInertiaComponent('customer/orders/unlock')
+
+      const otherCustomer = await client.get(`/pesanan/${order.id}`).withInertia().loginAs(other)
+      otherCustomer.assertStatus(200)
+      otherCustomer.assertInertiaComponent('customer/orders/unlock')
+
+      const missing = await client.get('/pesanan/999999').withInertia()
+      missing.assertStatus(200)
+      missing.assertInertiaComponent('customer/orders/unlock')
+    })
+
+    test('POST /pesanan/:id/unlock unlocks for that session without revealing existence (GUEST-4, GUEST-5, GUEST-6)', async ({
+      client,
+      assert,
+    }) => {
+      const owner = await createUser('6281200008391')
+      const order = await createSampleOrder(owner, OrderStatus.AWAITING_PICKUP, 'unlock-route-1')
+
+      // Wrong digits vs missing order give the exact same validation error.
+      const wrong = await client
+        .post(`/pesanan/${order.id}/unlock`)
+        .withInertia()
+        .header('Referer', `/pesanan/${order.id}`)
+        .header('X-Forwarded-For', '10.30.0.1')
+        .json({ digits: '0000' })
+        .withCsrfToken()
+        .redirects(0)
+      wrong.assertStatus(302)
+      const wrongPage = await visitRedirect(client, wrong)
+
+      const missing = await client
+        .post('/pesanan/999999/unlock')
+        .withInertia()
+        .header('Referer', '/pesanan/999999')
+        .header('X-Forwarded-For', '10.30.0.2')
+        .json({ digits: '0000' })
+        .withCsrfToken()
+        .redirects(0)
+      missing.assertStatus(302)
+      const missingPage = await visitRedirect(client, missing)
+      assert.deepEqual(wrongPage.inertiaProps.errors, missingPage.inertiaProps.errors)
+
+      // Right 4 digits unlock for this session only, showing detail with isOwner: false.
+      const ok = await client
+        .post(`/pesanan/${order.id}/unlock`)
+        .withInertia()
+        .header('X-Forwarded-For', '10.30.0.3')
+        .json({ digits: '8391' })
+        .withCsrfToken()
+        .redirects(0)
+      ok.assertStatus(302)
+      ok.assertHeader('location', `/pesanan/${order.id}`)
+
+      const unlocked = await visitRedirect(client, ok)
+      unlocked.assertInertiaComponent('customer/orders/show')
+      assert.isFalse(unlocked.inertiaProps.isOwner as boolean)
+
+      // A separate session without the unlock still sees the unlock form.
+      const freshSession = await client.get(`/pesanan/${order.id}`).withInertia()
+      freshSession.assertInertiaComponent('customer/orders/unlock')
     })
 
     test('POST /pesanan/:id/batal cancels awaiting_pickup with reason and sends no message (CUST-8, ORD-4)', async ({

@@ -216,4 +216,56 @@ test.group('Customer order list, detail and cancel (CUST-7, CUST-8, CUST-9)', (g
     await awaiting.refresh()
     assert.equal(awaiting.status, OrderStatus.CANCELLED)
   })
+
+  test('guest unlocks an order with 4 digits and sees detail without cancel (GUEST-4, GUEST-6)', async ({
+    visit,
+    assert,
+  }) => {
+    const customer = await seededCustomer()
+    const order = await createOrderForBrowser(
+      customer,
+      OrderStatus.AWAITING_PICKUP,
+      'browser-guest-unlock'
+    )
+
+    const page = await visit(`/pesanan/${order.id}`)
+    await page.getByRole('heading', { name: `Lacak pesanan ${order.number()}` }).waitFor()
+
+    const recordEvidence = Boolean(env.get('EVIDENCE_MILESTONE'))
+    if (recordEvidence) {
+      for (const viewport of VIEWPORTS) {
+        await page.setViewportSize(viewport)
+        const scrollWidth = (await page.evaluate('document.documentElement.scrollWidth')) as number
+        assert.isAtMost(scrollWidth, viewport.width)
+        assert.deepEqual(await axeViolations(page), [])
+        await saveScreenshot(page, `pesanan-unlock-${viewport.name}.png`)
+      }
+      await page.setViewportSize({ width: 1280, height: 720 })
+    }
+
+    // Wrong 4 digits show error.
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByLabel(`Digit ${i + 1} dari 4`).fill('0')
+    }
+    await page.getByText('4 digit terakhir nomor tidak cocok.').waitFor()
+
+    // Right 4 digits unlock for this session without the cancel button.
+    const last4 = customer.phone.slice(-4)
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByLabel(`Digit ${i + 1} dari 4`).fill(last4[i])
+    }
+    await page.getByRole('heading', { name: order.number() }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Batalkan Pesanan' }).count(), 0)
+
+    if (recordEvidence) {
+      for (const viewport of VIEWPORTS) {
+        await page.setViewportSize(viewport)
+        const scrollWidth = (await page.evaluate('document.documentElement.scrollWidth')) as number
+        assert.isAtMost(scrollWidth, viewport.width)
+        assert.deepEqual(await axeViolations(page), [])
+        await saveScreenshot(page, `pesanan-unlocked-${viewport.name}.png`)
+      }
+      await page.setViewportSize({ width: 1280, height: 720 })
+    }
+  })
 })

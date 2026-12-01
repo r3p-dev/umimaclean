@@ -86,6 +86,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/seo_controller').default['sitemap']>>>
     }
   }
+  'customer.orders.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/pesanan/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['show']>>>
+    }
+  }
+  'customer.orders.unlock': {
+    methods: ["POST"]
+    pattern: '/pesanan/:id/unlock'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/order_validator').unlockOrderValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/order_validator').unlockOrderValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['unlock']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['unlock']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['unlock']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'session.create': {
     methods: ["GET","HEAD"]
     pattern: '/masuk'
@@ -383,19 +409,6 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/orders_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/orders_controller').default['index']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/orders_controller').default['index']>>>
-    }
-  }
-  'customer.orders.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/pesanan/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/orders_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/orders_controller').default['show']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/orders_controller').default['show']>>>
     }
   }
   'customer.orders.cancel': {

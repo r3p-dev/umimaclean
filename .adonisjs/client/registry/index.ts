@@ -44,6 +44,18 @@ const routes = {
     tokens: [[0,"sitemap.xml"]],
     types: placeholder as Registry['seo.sitemap']['types'],
   },
+  'customer.orders.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/pesanan/:id',
+    tokens: [[0,"pesanan"],[1,"id"]],
+    types: placeholder as Registry['customer.orders.show']['types'],
+  },
+  'customer.orders.unlock': {
+    methods: ["POST"],
+    pattern: '/pesanan/:id/unlock',
+    tokens: [[0,"pesanan"],[1,"id"],[0,"unlock"]],
+    types: placeholder as Registry['customer.orders.unlock']['types'],
+  },
   'session.create': {
     methods: ["GET","HEAD"],
     pattern: '/masuk',
@@ -181,12 +193,6 @@ const routes = {
     pattern: '/pesanan',
     tokens: [[0,"pesanan"]],
     types: placeholder as Registry['customer.orders.index']['types'],
-  },
-  'customer.orders.show': {
-    methods: ["GET","HEAD"],
-    pattern: '/pesanan/:id',
-    tokens: [[0,"pesanan"],[1,"id"]],
-    types: placeholder as Registry['customer.orders.show']['types'],
   },
   'customer.orders.cancel': {
     methods: ["POST"],

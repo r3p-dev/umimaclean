@@ -9,7 +9,6 @@ import AddressService from '#services/address_service'
 import OrderService from '#services/order_service'
 import PickupSlotService from '#services/pickup_slot_service'
 import AddressTransformer from '#transformers/address_transformer'
-import OrderDetailTransformer from '#transformers/order_detail_transformer'
 import OrderSummaryTransformer from '#transformers/order_summary_transformer'
 import {
   cancelOrderValidator,
@@ -83,16 +82,6 @@ export default class OrdersController {
       filter,
       search,
       counts,
-    })
-  }
-
-  async show({ bouncer, params, inertia, response }: HttpContext) {
-    const order = await Order.findDetail(Number(params.id))
-    if (await bouncer.with(OrderPolicy).denies('view', order)) {
-      return response.forbidden('Akses ditolak.')
-    }
-    return inertia.render('customer/orders/show', {
-      order: OrderDetailTransformer.transform(order),
     })
   }
 

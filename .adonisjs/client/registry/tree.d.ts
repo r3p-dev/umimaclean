@@ -15,6 +15,37 @@ export interface ApiDefinition {
     robots: typeof routes['seo.robots']
     sitemap: typeof routes['seo.sitemap']
   }
+  customer: {
+    orders: {
+      show: typeof routes['customer.orders.show']
+      unlock: typeof routes['customer.orders.unlock']
+      create: typeof routes['customer.orders.create']
+      draft: typeof routes['customer.orders.draft']
+      confirm: typeof routes['customer.orders.confirm']
+      store: typeof routes['customer.orders.store']
+      index: typeof routes['customer.orders.index']
+      cancel: typeof routes['customer.orders.cancel']
+    }
+    home: typeof routes['customer.home']
+    profile: {
+      show: typeof routes['customer.profile.show']
+      edit: typeof routes['customer.profile.edit']
+      update: typeof routes['customer.profile.update']
+    }
+    phone: {
+      edit: typeof routes['customer.phone.edit']
+      store: typeof routes['customer.phone.store']
+    }
+    addresses: {
+      index: typeof routes['customer.addresses.index']
+      create: typeof routes['customer.addresses.create']
+      store: typeof routes['customer.addresses.store']
+      edit: typeof routes['customer.addresses.edit']
+      update: typeof routes['customer.addresses.update']
+      primary: typeof routes['customer.addresses.primary']
+      destroy: typeof routes['customer.addresses.destroy']
+    }
+  }
   session: {
     create: typeof routes['session.create']
     store: typeof routes['session.store']
@@ -42,36 +73,6 @@ export interface ApiDefinition {
   }
   places: {
     index: typeof routes['places.index']
-  }
-  customer: {
-    home: typeof routes['customer.home']
-    orders: {
-      create: typeof routes['customer.orders.create']
-      draft: typeof routes['customer.orders.draft']
-      confirm: typeof routes['customer.orders.confirm']
-      store: typeof routes['customer.orders.store']
-      index: typeof routes['customer.orders.index']
-      show: typeof routes['customer.orders.show']
-      cancel: typeof routes['customer.orders.cancel']
-    }
-    profile: {
-      show: typeof routes['customer.profile.show']
-      edit: typeof routes['customer.profile.edit']
-      update: typeof routes['customer.profile.update']
-    }
-    phone: {
-      edit: typeof routes['customer.phone.edit']
-      store: typeof routes['customer.phone.store']
-    }
-    addresses: {
-      index: typeof routes['customer.addresses.index']
-      create: typeof routes['customer.addresses.create']
-      store: typeof routes['customer.addresses.store']
-      edit: typeof routes['customer.addresses.edit']
-      update: typeof routes['customer.addresses.update']
-      primary: typeof routes['customer.addresses.primary']
-      destroy: typeof routes['customer.addresses.destroy']
-    }
   }
   staff: {
     home: typeof routes['staff.home']

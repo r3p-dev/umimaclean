@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Head, usePage } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import {
@@ -16,31 +16,41 @@ import OrderStageProgress from '~/components/molecules/order_stage_progress'
 import OrderCancelDialog from '~/components/organisms/order_cancel_dialog'
 import OrderTimeline from '~/components/organisms/order_timeline'
 import CustomerLayout from '~/components/templates/customer_layout'
+import PublicLayout from '~/components/templates/public_layout'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { bagSizeLabel, formatPickupDate, formatSlotTime } from '~/lib/order_format'
 import { formatCreatedDateId, whatsappOrderLink } from '~/lib/order_status'
 
-export default function CustomerOrderShow({ order }: { order: Data.OrderDetail }) {
-  const store = usePage().props.store
+export default function CustomerOrderShow({
+  order,
+  isOwner = true,
+}: {
+  order: Data.OrderDetail
+  isOwner?: boolean
+}) {
+  const { store, user } = usePage().props
   const [isCancelOpen, setCancelOpen] = useState(false)
 
   const pickup = order.addresses.find((address) => address.kind === 'pickup')
   const delivery = order.addresses.find((address) => address.kind === 'delivery')
   const isFinished = order.status === 'completed' || order.status === 'cancelled'
   const waHref = whatsappOrderLink(store.whatsapp, store.name, order.number)
+  const isCustomer = user?.role === 'customer'
 
-  return (
+  const content = (
     <div className="mx-auto max-w-6xl px-5 pt-6 lg:pt-10">
       <Head title={order.number} />
 
-      <Link
-        route="customer.orders.index"
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
-      >
-        <IconArrowLeft aria-hidden="true" className="size-4" />
-        Riwayat
-      </Link>
+      {isCustomer && (
+        <Link
+          route="customer.orders.index"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+        >
+          <IconArrowLeft aria-hidden="true" className="size-4" />
+          Riwayat
+        </Link>
+      )}
 
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="font-mono text-2xl font-bold tracking-tight lg:text-3xl">{order.number}</h1>
@@ -151,18 +161,20 @@ export default function CustomerOrderShow({ order }: { order: Data.OrderDetail }
             </CardContent>
           </Card>
 
-          <Link
-            href={`/pesan?ulang=${order.id}`}
-            className={buttonVariants({
-              variant: 'outline',
-              className: 'min-h-11 gap-2 text-base',
-            })}
-          >
-            <IconRefresh aria-hidden="true" className="size-5" />
-            Pesan lagi
-          </Link>
+          {isCustomer && (
+            <Link
+              href={`/pesan?ulang=${order.id}`}
+              className={buttonVariants({
+                variant: 'outline',
+                className: 'min-h-11 gap-2 text-base',
+              })}
+            >
+              <IconRefresh aria-hidden="true" className="size-5" />
+              Pesan lagi
+            </Link>
+          )}
 
-          {order.canCancel && (
+          {isOwner && order.canCancel && (
             <Button
               type="button"
               variant="outline"
@@ -174,7 +186,7 @@ export default function CustomerOrderShow({ order }: { order: Data.OrderDetail }
             </Button>
           )}
 
-          {!order.canCancel && !isFinished && (
+          {isOwner && !order.canCancel && !isFinished && (
             <Note tone="info" className="font-normal">
               Ingin membatalkan atau ubah jadwal?{' '}
               <a
@@ -201,16 +213,20 @@ export default function CustomerOrderShow({ order }: { order: Data.OrderDetail }
         </aside>
       </div>
 
-      <OrderCancelDialog
-        orderId={order.id}
-        orderNumber={order.number}
-        isOpen={isCancelOpen}
-        onOpenChange={setCancelOpen}
-      />
+      {isOwner && (
+        <OrderCancelDialog
+          orderId={order.id}
+          orderNumber={order.number}
+          isOpen={isCancelOpen}
+          onOpenChange={setCancelOpen}
+        />
+      )}
     </div>
   )
-}
 
-CustomerOrderShow.layout = (page: ReactNode) => (
-  <CustomerLayout active="riwayat">{page}</CustomerLayout>
-)
+  return isCustomer ? (
+    <CustomerLayout active="riwayat">{content}</CustomerLayout>
+  ) : (
+    <PublicLayout>{content}</PublicLayout>
+  )
+}

@@ -10,6 +10,8 @@ export type ScannedRoutes = {
     'legal.privacy': { paramsTuple?: []; params?: {} }
     'seo.robots': { paramsTuple?: []; params?: {} }
     'seo.sitemap': { paramsTuple?: []; params?: {} }
+    'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.create': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.createStaff': { paramsTuple?: []; params?: {} }
@@ -33,7 +35,6 @@ export type ScannedRoutes = {
     'customer.orders.confirm': { paramsTuple?: []; params?: {} }
     'customer.orders.store': { paramsTuple?: []; params?: {} }
     'customer.orders.index': { paramsTuple?: []; params?: {} }
-    'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.profile.show': { paramsTuple?: []; params?: {} }
     'customer.profile.edit': { paramsTuple?: []; params?: {} }
@@ -82,6 +83,7 @@ export type ScannedRoutes = {
     'legal.privacy': { paramsTuple?: []; params?: {} }
     'seo.robots': { paramsTuple?: []; params?: {} }
     'seo.sitemap': { paramsTuple?: []; params?: {} }
+    'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.create': { paramsTuple?: []; params?: {} }
     'session.createStaff': { paramsTuple?: []; params?: {} }
     'register.create': { paramsTuple?: []; params?: {} }
@@ -94,7 +96,6 @@ export type ScannedRoutes = {
     'customer.orders.create': { paramsTuple?: []; params?: {} }
     'customer.orders.confirm': { paramsTuple?: []; params?: {} }
     'customer.orders.index': { paramsTuple?: []; params?: {} }
-    'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.profile.show': { paramsTuple?: []; params?: {} }
     'customer.profile.edit': { paramsTuple?: []; params?: {} }
     'customer.phone.edit': { paramsTuple?: []; params?: {} }
@@ -122,6 +123,7 @@ export type ScannedRoutes = {
     'legal.privacy': { paramsTuple?: []; params?: {} }
     'seo.robots': { paramsTuple?: []; params?: {} }
     'seo.sitemap': { paramsTuple?: []; params?: {} }
+    'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.create': { paramsTuple?: []; params?: {} }
     'session.createStaff': { paramsTuple?: []; params?: {} }
     'register.create': { paramsTuple?: []; params?: {} }
@@ -134,7 +136,6 @@ export type ScannedRoutes = {
     'customer.orders.create': { paramsTuple?: []; params?: {} }
     'customer.orders.confirm': { paramsTuple?: []; params?: {} }
     'customer.orders.index': { paramsTuple?: []; params?: {} }
-    'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.profile.show': { paramsTuple?: []; params?: {} }
     'customer.profile.edit': { paramsTuple?: []; params?: {} }
     'customer.phone.edit': { paramsTuple?: []; params?: {} }
@@ -156,6 +157,7 @@ export type ScannedRoutes = {
     'admin.areas.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
+    'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.storeStaff': { paramsTuple?: []; params?: {} }
     'register.store': { paramsTuple?: []; params?: {} }
