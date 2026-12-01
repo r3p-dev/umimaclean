@@ -4,15 +4,21 @@ import { DateTime } from 'luxon'
 import { BagSize } from '#enums/bag_size_enum'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
+import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { ReturnMethod } from '#enums/return_method_enum'
+import { ServiceType } from '#enums/service_type_enum'
 import { ZONE } from '#helpers/opening_hours'
 import { normalizePhone } from '#helpers/phone'
+import Bill from '#models/bill'
+import BillLine from '#models/bill_line'
 import CustomerAddress from '#models/customer_address'
 import Order from '#models/order'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
 import PickupSlot from '#models/pickup_slot'
+import Service from '#models/service'
 import User from '#models/user'
 
 const S = OrderStatus
@@ -146,6 +152,26 @@ export default class OrderSeeder extends BaseSeeder {
       return
     }
     const staff = await User.findByOrFail('phone', normalizePhone('081312345678'))
+    const mainServices = await Service.query()
+      .whereNull('deleted_at')
+      .where('is_active', true)
+      .where('type', ServiceType.MAIN)
+      .orderBy('display_order', 'asc')
+
+    const billedStatuses: readonly OrderStatus[] = [
+      S.AWAITING_PAYMENT,
+      S.IN_CLEANING,
+      S.READY_FOR_DELIVERY,
+      S.IN_DELIVERY,
+      S.READY_FOR_COLLECTION,
+      S.COMPLETED,
+    ]
+    const washedStatuses: readonly OrderStatus[] = [
+      S.READY_FOR_DELIVERY,
+      S.IN_DELIVERY,
+      S.READY_FOR_COLLECTION,
+      S.COMPLETED,
+    ]
 
     for (const [index, demo] of DEMO_ORDERS.entries()) {
       const customer = await User.findByOrFail('phone', normalizePhone(demo.phone))
@@ -162,6 +188,8 @@ export default class OrderSeeder extends BaseSeeder {
       const order = await Order.create({
         userId: customer.id,
         status,
+        returnMethod:
+          status === S.READY_FOR_COLLECTION ? ReturnMethod.STORE : ReturnMethod.DELIVERY,
         pickupDate,
         pickupSlotId: slot.id,
         pickupStartsAt: slot.startsAt,
@@ -189,9 +217,52 @@ export default class OrderSeeder extends BaseSeeder {
           city: address.city,
         }))
       )
+      const demoItems = DEMO_ITEMS.slice(0, 1 + (index % 3))
       await OrderItem.createMany(
-        DEMO_ITEMS.slice(0, 1 + (index % 3)).map((item) => ({ ...item, orderId: order.id }))
+        demoItems.map((item) => ({
+          ...item,
+          orderId: order.id,
+          phase: OrderItemPhase.DECLARED,
+        }))
       )
+
+      if (billedStatuses.includes(status)) {
+        const washedAt = washedStatuses.includes(status) ? eventTimeFor(pickupDate, 5) : null
+        const inspectedItems = await OrderItem.createMany(
+          demoItems.map((item) => ({
+            ...item,
+            orderId: order.id,
+            phase: OrderItemPhase.INSPECTED,
+            name: [item.brand, item.type].filter(Boolean).join(' ').trim(),
+            washedAt,
+          }))
+        )
+        const linesPayload = inspectedItems
+          .map((item) => {
+            const service = mainServices.find((s) => s.itemKinds.includes(item.itemKind))
+            if (!service) {
+              return null
+            }
+            return {
+              orderItemId: item.id,
+              serviceId: service.id,
+              serviceName: service.name,
+              serviceType: service.type,
+              listedPrice: service.price,
+              chargedPrice: service.price,
+            }
+          })
+          .filter((line): line is NonNullable<typeof line> => line !== null)
+        const total = linesPayload.reduce((sum, line) => sum + line.chargedPrice, 0)
+        const bill = await Bill.create({
+          orderId: order.id,
+          total,
+          createdById: staff.id,
+          replacedAt: null,
+        })
+        await BillLine.createMany(linesPayload.map((line) => ({ ...line, billId: bill.id })))
+      }
+
       await OrderEvent.createMany(
         demo.path.map((eventStatus, step) => ({
           orderId: order.id,

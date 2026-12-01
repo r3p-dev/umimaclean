@@ -1,22 +1,30 @@
+import { rm } from 'node:fs/promises'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PhotoKind } from '#enums/photo_kind_enum'
+import { ReturnMethod } from '#enums/return_method_enum'
 import { Role } from '#enums/role_enum'
 import { ServiceType } from '#enums/service_type_enum'
 import { ZONE } from '#helpers/opening_hours'
 import ActivityLog from '#models/activity_log'
 import Bill from '#models/bill'
+import BillLine from '#models/bill_line'
 import Order from '#models/order'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
+import OrderPhoto from '#models/order_photo'
 import PickupSlot from '#models/pickup_slot'
 import Service from '#models/service'
 import User from '#models/user'
+import ProofPhotoService from '#services/proof_photo_service'
 import env from '#start/env'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
+
+const VALID_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46])
 
 test.group('Workshop queue & inspection (STAFF-8, STAFF-9, SVC-3, MSG-1.3)', (group) => {
   group.each.setup(async () => {
@@ -25,8 +33,9 @@ test.group('Workshop queue & inspection (STAFF-8, STAFF-9, SVC-3, MSG-1.3)', (gr
     return testUtils.db().wrapInGlobalTransaction()
   })
 
-  group.each.teardown(() => {
+  group.each.teardown(async () => {
     fakeWhatsApp.clear()
+    await rm(new ProofPhotoService().storageRoot(), { recursive: true, force: true })
   })
 
   async function createActors() {
@@ -321,5 +330,156 @@ test.group('Workshop queue & inspection (STAFF-8, STAFF-9, SVC-3, MSG-1.3)', (gr
     } finally {
       env.set('WHATSAPP_ENABLED', previous)
     }
+  })
+
+  test('STAFF-10: washing requires proof photo, marks items washed, and routes by returnMethod', async ({
+    assert,
+    client,
+  }) => {
+    const { customer, staff } = await createActors()
+    const deliveryOrder = await createPickedUpOrder(
+      customer,
+      'wk-wash-del',
+      OrderStatus.IN_CLEANING
+    )
+    const storeOrder = await createPickedUpOrder(customer, 'wk-wash-store', OrderStatus.IN_CLEANING)
+    await storeOrder.merge({ returnMethod: ReturnMethod.STORE }).save()
+
+    const inspectedDelivery = await OrderItem.create({
+      orderId: deliveryOrder.id,
+      phase: OrderItemPhase.INSPECTED,
+      itemKind: ItemKind.SHOE,
+      name: 'Nike Air Force 1 putih',
+      size: '42',
+    })
+    const inspectedStore = await OrderItem.create({
+      orderId: storeOrder.id,
+      phase: OrderItemPhase.INSPECTED,
+      itemKind: ItemKind.SHOE,
+      name: 'Vans Old Skool',
+      size: '41',
+    })
+
+    // Missing photo is refused (422).
+    const noPhotoRes = await client
+      .post(`/staf/proses/${deliveryOrder.id}/cuci`)
+      .withCsrfToken()
+      .loginAs(staff)
+      .header('Accept', 'application/json')
+    noPhotoRes.assertStatus(422)
+
+    // With photo -> deliveryOrder moves to ready_for_delivery.
+    const washDelRes = await client
+      .post(`/staf/proses/${deliveryOrder.id}/cuci`)
+      .withCsrfToken()
+      .loginAs(staff)
+      .file('photo', VALID_JPEG, { filename: 'cuci.jpg', contentType: 'image/jpeg' })
+      .redirects(0)
+    washDelRes.assertStatus(302)
+
+    await deliveryOrder.refresh()
+    await inspectedDelivery.refresh()
+    assert.equal(deliveryOrder.status, OrderStatus.READY_FOR_DELIVERY)
+    assert.isNotNull(inspectedDelivery.washedAt)
+
+    const photo = await OrderPhoto.query()
+      .where('order_id', deliveryOrder.id)
+      .where('kind', PhotoKind.WASHING)
+      .firstOrFail()
+    assert.equal(photo.kind, PhotoKind.WASHING)
+
+    // With photo -> storeOrder moves to ready_for_collection.
+    const washStoreRes = await client
+      .post(`/staf/proses/${storeOrder.id}/cuci`)
+      .withCsrfToken()
+      .loginAs(staff)
+      .file('photo', VALID_JPEG, { filename: 'cuci-store.jpg', contentType: 'image/jpeg' })
+      .redirects(0)
+    washStoreRes.assertStatus(302)
+
+    await storeOrder.refresh()
+    await inspectedStore.refresh()
+    assert.equal(storeOrder.status, OrderStatus.READY_FOR_COLLECTION)
+    assert.isNotNull(inspectedStore.washedAt)
+  })
+
+  test('STAFF-11: handover completes ready_for_collection order; label and receipt enforce auth and status', async ({
+    assert,
+    client,
+  }) => {
+    const { customer, staff } = await createActors()
+    const unpaidOrder = await createPickedUpOrder(
+      customer,
+      'wk-unpaid-print',
+      OrderStatus.AWAITING_PAYMENT
+    )
+    const collectOrder = await createPickedUpOrder(
+      customer,
+      'wk-collect-1',
+      OrderStatus.READY_FOR_COLLECTION
+    )
+    await collectOrder.merge({ returnMethod: ReturnMethod.STORE }).save()
+
+    const inspected = await OrderItem.create({
+      orderId: collectOrder.id,
+      phase: OrderItemPhase.INSPECTED,
+      itemKind: ItemKind.SHOE,
+      name: 'Adidas Samba',
+      size: '42',
+    })
+    const main = await Service.query()
+      .whereNull('deleted_at')
+      .where('is_active', true)
+      .where('type', ServiceType.MAIN)
+      .firstOrFail()
+    const bill = await Bill.create({
+      orderId: collectOrder.id,
+      total: main.price,
+      createdById: staff.id,
+      replacedAt: null,
+    })
+    await BillLine.create({
+      billId: bill.id,
+      orderItemId: inspected.id,
+      serviceId: main.id,
+      serviceName: main.name,
+      serviceType: main.type,
+      listedPrice: main.price,
+      chargedPrice: main.price,
+    })
+
+    // Customers cannot access print pages or handover.
+    const custLabel = await client.get(`/staf/cetak/${collectOrder.id}/label`).loginAs(customer)
+    custLabel.assertStatus(403)
+
+    // Receipt refused before payment (awaiting_payment).
+    const unpaidReceipt = await client.get(`/staf/cetak/${unpaidOrder.id}/struk`).loginAs(staff)
+    unpaidReceipt.assertStatus(409)
+
+    // Label & receipt accessible to staff.
+    const labelRes = await client
+      .get(`/staf/cetak/${collectOrder.id}/label`)
+      .withInertia()
+      .loginAs(staff)
+    labelRes.assertStatus(200)
+    assert.equal((labelRes.inertiaProps.label as { number: string }).number, collectOrder.number())
+
+    const receiptRes = await client
+      .get(`/staf/cetak/${collectOrder.id}/struk`)
+      .withInertia()
+      .loginAs(staff)
+    receiptRes.assertStatus(200)
+    assert.equal((receiptRes.inertiaProps.receipt as { total: number }).total, main.price)
+
+    // Handover moves ready_for_collection -> completed.
+    const handoverRes = await client
+      .post(`/staf/proses/${collectOrder.id}/serahkan`)
+      .withCsrfToken()
+      .loginAs(staff)
+      .redirects(0)
+    handoverRes.assertStatus(302)
+
+    await collectOrder.refresh()
+    assert.equal(collectOrder.status, OrderStatus.COMPLETED)
   })
 })
