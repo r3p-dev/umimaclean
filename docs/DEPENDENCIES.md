@@ -59,6 +59,7 @@ Rules (`docs/CONVENTIONS.md` §14):
 | `tw-animate-css` | Enter and exit animations of the shadcn components, imported by `app.css`, since M1b |
 | `eslint-plugin-tailwind-canonical-classes` | ESLint rule enforcing canonical Tailwind v4 class names across Inertia TSX components |
 | `@axe-core/playwright` | Accessibility checks (WCAG 2.1 A and AA rules of axe-core, by Deque, MPL-2.0) on every page a milestone touches, in the browser tests, since M1c |
+| `knip` | Unused files, exports and dependencies audit (`npm run knip`, configured in `knip.json`), since M5b |
 | `@types/luxon`, `@types/node`, `@types/pg`, `@types/proxy-addr`, `@types/react`, `@types/react-dom` | Types |
 
 ## 2. Approved to add

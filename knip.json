@@ -1,0 +1,56 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    ".adonisjs/server/controllers.ts",
+    "adonisrc.ts",
+    "bin/*.ts",
+    "commands/*.ts",
+    "config/*.ts",
+    "database/migrations/*.ts",
+    "database/seeders/**/*.ts",
+    "database/schema_rules.ts",
+    "inertia/app.tsx",
+    "inertia/ssr.tsx",
+    "inertia/types.ts",
+    "inertia/pages/**/*.tsx",
+    "scripts/*.ts",
+    "start/*.ts",
+    "tests/bootstrap.ts",
+    "tests/**/*.spec.ts"
+  ],
+  "project": [
+    "app/**/*.ts",
+    "commands/*.ts",
+    "config/*.ts",
+    "database/**/*.ts",
+    "inertia/**/*.{ts,tsx}",
+    "scripts/*.ts",
+    "start/*.ts",
+    "tests/**/*.ts"
+  ],
+  "ignore": [
+    "database/schema.ts",
+    "inertia/components/ui/**"
+  ],
+  "ignoreDependencies": [
+    "@fontsource-variable/instrument-sans",
+    "@types/pg",
+    "hot-hook",
+    "pg",
+    "shadcn",
+    "tailwindcss",
+    "tw-animate-css"
+  ],
+  "ignoreBinaries": [
+    "podman"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": {
+    "app/enums/*.ts": ["exports", "types"],
+    "app/validators/*.ts": ["types"],
+    "tests/helpers/*.ts": ["types"]
+  },
+  "exclude": [
+    "subpaths"
+  ]
+}
