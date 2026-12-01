@@ -1,13 +1,17 @@
 import { errors } from '@vinejs/vine'
+import env from '#start/env'
 
 export const TEST_TURNSTILE_TOKEN = 'test-turnstile-token'
 
 export class FakeTurnstileGateway {
   isEnabled(): boolean {
-    return true
+    return env.get('TURNSTILE_ENABLED', true) !== false
   }
 
   async verifyToken(token: unknown, _ip?: string): Promise<boolean> {
+    if (!this.isEnabled()) {
+      return true
+    }
     return token === TEST_TURNSTILE_TOKEN
   }
 

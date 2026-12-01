@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import env from '#start/env'
-import { courierOnTheWayText, orderReceivedText } from '#helpers/order_messages'
+import { courierOnTheWayText, orderReceivedText, whatsappMessageUrl } from '#helpers/order_messages'
 
 test.group('Order messages (MSG-1.1, MSG-1.2)', () => {
   test('"order received" names the order, pickup day and slot, and order link', ({ assert }) => {
@@ -26,5 +26,10 @@ test.group('Order messages (MSG-1.1, MSG-1.2)', () => {
       courierOnTheWayText({ id: 42, number: 'UMC-00042' }),
       `Kurir UmimaClean sedang menuju lokasi Anda untuk menjemput pesanan UMC-00042. Ikuti pesanan: ${baseUrl}/pesanan/42`
     )
+  })
+
+  test('whatsappMessageUrl normalizes phone and encodes text', ({ assert }) => {
+    const url = whatsappMessageUrl('0812-3456-7890', 'Halo UMC-00042!')
+    assert.equal(url, 'https://wa.me/6281234567890?text=Halo%20UMC-00042!')
   })
 })

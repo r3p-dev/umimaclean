@@ -226,4 +226,33 @@ test.group('AccountService', (group) => {
     const log = await ActivityLog.query().where('userId', staff.id).firstOrFail()
     assert.equal(log.action, 'sign_in')
   })
+
+  test('adminResetCustomerPassword generates temporary password, clears tokens, and logs activity', async ({
+    assert,
+  }) => {
+    const owner = await createUser('6281200000001', Role.ADMIN)
+    const customer = await createUser('6281299990001', Role.CUSTOMER)
+    await User.rememberMeTokens.create(customer, '180d')
+    const service = await app.container.make(AccountService)
+
+    const { user, temporaryPassword } = await service.adminResetCustomerPassword(
+      owner,
+      customer.phone
+    )
+
+    assert.equal(user.id, customer.id)
+    assert.lengthOf(temporaryPassword, 10)
+
+    const verified = await User.verifyCredentials(customer.phone, temporaryPassword)
+    assert.equal(verified.id, customer.id)
+
+    const tokens = await User.rememberMeTokens.all(customer)
+    assert.lengthOf(tokens, 0)
+
+    const log = await ActivityLog.query()
+      .where('userId', owner.id)
+      .where('action', 'customer.password_reset')
+      .firstOrFail()
+    assert.isTrue(log.isSensitive)
+  })
 })

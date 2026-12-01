@@ -18,6 +18,13 @@ export class FakeWhatsAppService extends WhatsAppService {
     kind: MessageKind = 'otp'
   ): Promise<SendMessageResult> {
     const normalized = normalizePhone(phone)
+    if (!this.isEnabled()) {
+      return {
+        sent: false,
+        phone: normalized,
+        reason: 'disabled',
+      }
+    }
     this.#dispatched.push({ phone: normalized, text, kind, dispatchedAt: Date.now() })
     return {
       sent: true,

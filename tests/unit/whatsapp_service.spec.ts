@@ -68,4 +68,19 @@ test.group('WhatsAppService', () => {
       logger.info = originalInfo
     }
   })
+
+  test('when WHATSAPP_ENABLED=false, skips sending and returns disabled', async ({ assert }) => {
+    const service = new WhatsAppService()
+    env.set('WHATSAPP_ENABLED', false)
+    env.set('WHATSAPP_ALLOWED_PHONES', '081298765432')
+
+    try {
+      const result = await service.sendMessage('081298765432', 'Kode OTP: 123456')
+      assert.isFalse(result.sent)
+      assert.equal(result.reason, 'disabled')
+      assert.equal(result.phone, '6281298765432')
+    } finally {
+      env.set('WHATSAPP_ENABLED', true)
+    }
+  })
 })
