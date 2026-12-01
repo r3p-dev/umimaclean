@@ -32,6 +32,8 @@ export default class extends BaseSchema {
         .inTable('users')
         .onDelete('RESTRICT')
       table.string('status', 30).notNullable()
+      table.string('source', 20).notNullable().defaultTo('online')
+      table.string('return_method', 20).notNullable().defaultTo('delivery')
       table.date('pickup_date').notNullable()
       table
         .integer('pickup_slot_id')

@@ -43,6 +43,66 @@ export class ActivityLogSchema extends BaseModel {
   declare userId: number | null
 }
 
+export class BillLineSchema extends BaseModel {
+  static $columns = [
+    'billId',
+    'chargedPrice',
+    'createdAt',
+    'id',
+    'listedPrice',
+    'orderItemId',
+    'serviceId',
+    'serviceName',
+    'serviceType',
+  ] as const
+  $columns = BillLineSchema.$columns
+  @column()
+  declare billId: number
+  @column()
+  declare chargedPrice: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare listedPrice: number
+  @column()
+  declare orderItemId: number
+  @column()
+  declare serviceId: number | null
+  @column()
+  declare serviceName: string
+  @column()
+  declare serviceType: string
+}
+
+export class BillSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'createdById',
+    'id',
+    'orderId',
+    'replacedAt',
+    'total',
+    'updatedAt',
+  ] as const
+  $columns = BillSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdById: number | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare orderId: number
+  @column.dateTime()
+  declare replacedAt: DateTime | null
+  @column()
+  declare total: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class CustomerAddressSchema extends BaseModel {
   static $columns = [
     'addressText',
@@ -166,10 +226,24 @@ export class OrderEventSchema extends BaseModel {
 }
 
 export class OrderItemSchema extends BaseModel {
-  static $columns = ['brand', 'createdAt', 'id', 'itemKind', 'orderId', 'size', 'type'] as const
+  static $columns = [
+    'brand',
+    'conditionNote',
+    'createdAt',
+    'id',
+    'itemKind',
+    'name',
+    'orderId',
+    'phase',
+    'size',
+    'type',
+    'washedAt',
+  ] as const
   $columns = OrderItemSchema.$columns
   @column()
   declare brand: string | null
+  @column()
+  declare conditionNote: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })
@@ -177,11 +251,17 @@ export class OrderItemSchema extends BaseModel {
   @column()
   declare itemKind: ItemKind
   @column()
+  declare name: string | null
+  @column()
   declare orderId: number
   @column()
-  declare size: string
+  declare phase: string
   @column()
-  declare type: string
+  declare size: string | null
+  @column()
+  declare type: string | null
+  @column.dateTime()
+  declare washedAt: DateTime | null
 }
 
 export class OrderPhotoSchema extends BaseModel {
@@ -228,6 +308,8 @@ export class OrderSchema extends BaseModel {
     'pickupSlotId',
     'pickupStartsAt',
     'requestKey',
+    'returnMethod',
+    'source',
     'status',
     'tripArrivedAt',
     'tripStaffId',
@@ -253,6 +335,10 @@ export class OrderSchema extends BaseModel {
   declare pickupStartsAt: string
   @column()
   declare requestKey: string
+  @column()
+  declare returnMethod: string
+  @column()
+  declare source: string
   @column()
   declare status: OrderStatus
   @column.dateTime()

@@ -1,4 +1,5 @@
 import { BaseTransformer } from '@adonisjs/core/transformers'
+import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import type Order from '#models/order'
 
 export default class OrderSummaryTransformer extends BaseTransformer<Order> {
@@ -11,13 +12,15 @@ export default class OrderSummaryTransformer extends BaseTransformer<Order> {
       pickupStartsAt: this.resource.pickupStartsAt,
       pickupEndsAt: this.resource.pickupEndsAt,
       createdAt: this.resource.createdAt.toISO()!,
-      items: (this.resource.items ?? []).map((item) => ({
-        id: item.id,
-        itemKind: item.itemKind,
-        brand: item.brand,
-        type: item.type,
-        size: item.size,
-      })),
+      items: (this.resource.items ?? [])
+        .filter((item) => item.phase === OrderItemPhase.DECLARED)
+        .map((item) => ({
+          id: item.id,
+          itemKind: item.itemKind,
+          brand: item.brand,
+          type: item.type,
+          size: item.size,
+        })),
     }
   }
 }

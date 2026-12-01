@@ -2,6 +2,7 @@ import { belongsTo, column, hasMany, scope } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { OrderSchema } from '#database/schema'
 import { ORDER_TRANSITIONS, OrderStatus, PICKUP_PENDING_STATUSES } from '#enums/order_status_enum'
+import Bill from '#models/bill'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
@@ -35,6 +36,9 @@ export default class Order extends OrderSchema {
 
   @hasMany(() => OrderPhoto)
   declare photos: HasMany<typeof OrderPhoto>
+
+  @hasMany(() => Bill)
+  declare bills: HasMany<typeof Bill>
 
   // Orders that take a place in their slot (SLOT-3): a cancelled order frees its place, a skipped
   // pickup keeps it (M5a decision 5).
@@ -96,7 +100,7 @@ export default class Order extends OrderSchema {
     return this.query()
       .where('id', orderId)
       .preload('addresses')
-      .preload('items')
+      .preload('items', (items) => items.orderBy('id', 'asc'))
       .preload('events', (events) => events.orderBy('created_at', 'asc').orderBy('id', 'asc'))
       .firstOrFail()
   }

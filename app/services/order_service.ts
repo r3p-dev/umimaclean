@@ -7,6 +7,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
+import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderStatus, OrderStatusLabel } from '#enums/order_status_enum'
 import { ZONE } from '#helpers/opening_hours'
 import { orderReceivedText } from '#helpers/order_messages'
@@ -128,12 +129,16 @@ export default class OrderService {
       .preload('items')
       .firstOrFail()
     return order.items
-      .filter((item) => item.itemKind === ItemKind.SHOE || item.itemKind === ItemKind.BAG)
+      .filter(
+        (item) =>
+          item.phase === OrderItemPhase.DECLARED &&
+          (item.itemKind === ItemKind.SHOE || item.itemKind === ItemKind.BAG)
+      )
       .map((item) => ({
         itemKind: item.itemKind,
         brand: item.brand ?? '',
-        type: item.type,
-        size: item.size,
+        type: item.type ?? '',
+        size: item.size ?? '',
       }))
   }
 
