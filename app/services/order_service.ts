@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import logger from '@adonisjs/core/services/logger'
+import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
@@ -27,6 +28,15 @@ import type { OrderDraft } from '#validators/order_validator'
 export const SLOT_FULL_MESSAGE = 'Slot ini sudah penuh. Pilih slot lain.'
 export const SLOT_UNAVAILABLE_MESSAGE = 'Slot ini tidak tersedia. Pilih slot lain.'
 export const DATE_UNAVAILABLE_MESSAGE = 'Tanggal ini tidak bisa dipilih. Pilih tanggal lain.'
+export const UNLOCK_FAILED_MESSAGE = '4 digit terakhir nomor tidak cocok.'
+
+export const UNLOCK_MAX_IP_FAILURES = 5
+export const UNLOCK_MAX_ORDER_15M_FAILURES = 5
+export const UNLOCK_MAX_ORDER_24H_FAILURES = 20
+
+function unlockWaitMessage(seconds: number) {
+  return `Coba lagi dalam ${Math.max(1, Math.ceil(seconds / 60))} menit.`
+}
 
 type Transition = { actor: User | null; note?: string }
 
@@ -244,6 +254,60 @@ export default class OrderService {
     })
   }
 
+  // GUEST-4, GUEST-5: verifies the 4 last digits of the order's phone number.
+  // Limits: 5 wrong tries per 15 minutes per IP and per order, 20 per order per 24 hours.
+  // Refusals never reveal whether an order exists.
+  async verifyUnlockDigits(orderId: number, digits: string, ip: string) {
+    const ipLimiter = limiter.use({ requests: UNLOCK_MAX_IP_FAILURES, duration: '15 mins' })
+    const order15mLimiter = limiter.use({
+      requests: UNLOCK_MAX_ORDER_15M_FAILURES,
+      duration: '15 mins',
+    })
+    const order24hLimiter = limiter.use({
+      requests: UNLOCK_MAX_ORDER_24H_FAILURES,
+      duration: '24 hours',
+    })
+
+    const ipKey = `unlock_ip_${ip}`
+    const order15mKey = `unlock_order_15m_${orderId}`
+    const order24hKey = `unlock_order_24h_${orderId}`
+
+    const ipState = await ipLimiter.get(ipKey)
+    if (ipState && ipState.remaining <= 0) {
+      fieldError(
+        'digits',
+        `Terlalu banyak percobaan. ${unlockWaitMessage(ipState.availableIn)}`,
+        'throttle'
+      )
+    }
+    const order15mState = await order15mLimiter.get(order15mKey)
+    if (order15mState && order15mState.remaining <= 0) {
+      fieldError(
+        'digits',
+        `Terlalu banyak percobaan. ${unlockWaitMessage(order15mState.availableIn)}`,
+        'throttle'
+      )
+    }
+    const order24hState = await order24hLimiter.get(order24hKey)
+    if (order24hState && order24hState.remaining <= 0) {
+      fieldError(
+        'digits',
+        `Terlalu banyak percobaan. ${unlockWaitMessage(order24hState.availableIn)}`,
+        'throttle'
+      )
+    }
+
+    const order = await Order.query().where('id', orderId).preload('user').first()
+    if (!order || order.user.phone.slice(-4) !== digits) {
+      await ipLimiter.increment(ipKey)
+      await order15mLimiter.increment(order15mKey)
+      await order24hLimiter.increment(order24hKey)
+      fieldError('digits', UNLOCK_FAILED_MESSAGE, 'invalidDigits')
+    }
+
+    return order
+  }
+
   async #refuseOutsideArea(address: CustomerAddress, field: string, use: string) {
     const coverage = await this.areaService.checkCoverage(address.lat, address.lng)
     if (!coverage.isCovered) {
@@ -279,6 +343,7 @@ export default class OrderService {
       await this.whatsapp.sendMessage(
         user.phone,
         orderReceivedText(user.fullName, {
+          id: order.id,
           number: order.number(),
           pickupDate: order.pickupDate,
           pickupStartsAt: order.pickupStartsAt,

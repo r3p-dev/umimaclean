@@ -58,4 +58,12 @@ export const cancelOrderValidator = vine.create({
   reason: vine.string().trim().minLength(3).maxLength(200),
 })
 
+// GUEST-4: 4 last digits of the order's phone number.
+export const unlockOrderValidator = vine.create({
+  digits: vine
+    .string()
+    .trim()
+    .regex(/^\d{4}$/),
+})
+
 export type OrderDraft = Infer<typeof createOrderValidator>

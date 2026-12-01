@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import env from '#start/env'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 import { BagSize } from '#enums/bag_size_enum'
@@ -145,7 +146,7 @@ test.group(
         [
           [
             'order_received',
-            `Halo Rina Wulandari, pesanan ${order.number()} sudah kami terima. Penjemputan: Selasa, 8 Jan 2030, 09.00–12.00.`,
+            `Halo Rina Wulandari, pesanan ${order.number()} sudah kami terima. Penjemputan: Selasa, 8 Jan 2030, 09.00–12.00. Ikuti pesanan: ${env.get('APP_URL').replace(/\/$/, '')}/pesanan/${order.id}`,
           ],
         ]
       )
@@ -448,5 +449,86 @@ test.group('OrderService.cancelOrderByCustomer (CUST-8)', (group) => {
       () => service.cancelOrderByCustomer(owner, order.id, 'Coba batal'),
       /sebelum kurir berangkat/
     )
+  })
+})
+
+test.group('OrderService.verifyUnlockDigits (GUEST-4, GUEST-5)', (group) => {
+  group.each.setup(async () => {
+    await testUtils.db().seed()
+    return testUtils.db().wrapInGlobalTransaction()
+  })
+
+  test('unlocks with matching 4 digits and gives identical error for wrong digits or missing order', async ({
+    assert,
+  }) => {
+    const customer = await createCustomer('6281200004321')
+    const slot = await slotOn(2)
+    const order = await Order.create({
+      userId: customer.id,
+      status: OrderStatus.AWAITING_PICKUP,
+      pickupDate: DateTime.fromISO(TUESDAY, { zone: ZONE }),
+      pickupSlotId: slot.id,
+      pickupStartsAt: slot.startsAt,
+      pickupEndsAt: slot.endsAt,
+      requestKey: 'unlock-unit-1',
+    })
+    const service = await app.container.make(OrderService)
+
+    const unlocked = await service.verifyUnlockDigits(order.id, '4321', '10.10.0.1')
+    assert.equal(unlocked.id, order.id)
+
+    const wrongMessages = await validationMessagesOf(() =>
+      service.verifyUnlockDigits(order.id, '0000', '10.10.0.2')
+    )
+    const missingMessages = await validationMessagesOf(() =>
+      service.verifyUnlockDigits(999999, '0000', '10.10.0.3')
+    )
+    assert.deepEqual(wrongMessages, missingMessages)
+  })
+
+  test('rate limits 5 wrong tries per 15 minutes per IP and per order (GUEST-5)', async ({
+    assert,
+  }) => {
+    const customer = await createCustomer('6281200009876')
+    const slot = await slotOn(2)
+    const order = await Order.create({
+      userId: customer.id,
+      status: OrderStatus.AWAITING_PICKUP,
+      pickupDate: DateTime.fromISO(TUESDAY, { zone: ZONE }),
+      pickupSlotId: slot.id,
+      pickupStartsAt: slot.startsAt,
+      pickupEndsAt: slot.endsAt,
+      requestKey: 'unlock-unit-2',
+    })
+    const otherOrder = await Order.create({
+      userId: customer.id,
+      status: OrderStatus.AWAITING_PICKUP,
+      pickupDate: DateTime.fromISO(TUESDAY, { zone: ZONE }),
+      pickupSlotId: slot.id,
+      pickupStartsAt: slot.startsAt,
+      pickupEndsAt: slot.endsAt,
+      requestKey: 'unlock-unit-3',
+    })
+    const service = await app.container.make(OrderService)
+
+    // 5 wrong tries from one IP on different orders blocks that IP on the 6th try.
+    for (let i = 0; i < 5; i += 1) {
+      await assert.rejects(() =>
+        service.verifyUnlockDigits(order.id + i + 1000, '0000', '10.20.0.1')
+      )
+    }
+    const ipBlocked = await validationMessagesOf(() =>
+      service.verifyUnlockDigits(otherOrder.id, '9876', '10.20.0.1')
+    )
+    assert.match(ipBlocked[0].message, /Terlalu banyak percobaan/)
+
+    // 5 wrong tries on one order from different IPs blocks that order on the 6th try.
+    for (let i = 0; i < 5; i += 1) {
+      await assert.rejects(() => service.verifyUnlockDigits(order.id, '0000', `10.21.0.${i + 1}`))
+    }
+    const orderBlocked = await validationMessagesOf(() =>
+      service.verifyUnlockDigits(order.id, '9876', '10.21.0.99')
+    )
+    assert.match(orderBlocked[0].message, /Terlalu banyak percobaan/)
   })
 })
