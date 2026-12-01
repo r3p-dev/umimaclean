@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
+### Added
+
+- Staff home (`/staf`): live counts per queue (`Jemput`, `Proses`, `Antar`), prioritized "Tugas Berikutnya" card (active held task → pickup → workshop → delivery), and team-wide active trip summary.
+- Courier queues (`/staf/jemput`, `/staf/antar`) and navigation links: automatic device GPS with "Perbarui lokasi" and shop-origin fallback (`StoreInfoSetting` `lat`/`lng`), pickup blocks ordered overdue-first then date/slot, greedy nearest-neighbor ordering via self-hosted OSRM (`/table`) with per-staff in-memory cache, skipped-today stops placed last, and `"Urutan belum dioptimasi"` notice when OSRM is unavailable.
+- Team-wide active trip locking (`orders_one_active_trip_per_queue_unique`): at most one active pickup and one active delivery across the team, visible holder name, and authorization restricting arrival/finish/skip to the holder or owner; owner cancellation frees the active trip slot.
+- Active trip pages (`/staf/jemput/tugas`, `/staf/antar/tugas`): MapLibre route map with OSRM `/route` line or straight-line `"±"` estimate, Google Maps / Waze navigation toggle remembered on the device, call & WhatsApp links, item list, one-time `"Tandai sudah tiba"` logged to timeline and activity log, `"Lewati tugas"` dialog with listed reasons and optional note, and `"Selesai"` with required proof photo (plus recipient name `delivered_to_name` on delivery).
+- Proof photo storage & authorized serving (`/foto-bukti/:id`): validates JPEG/PNG/WebP magic bytes and 8 MB limit, stores outside `public/` under `UPLOAD_DIR`, and serves only to signed-in users authorized by `OrderPolicy.view` (owning customer, staff, owner).
+- WhatsApp `"courier on the way"` notification (`MSG-1.2`) sent after commit when a pickup trip starts, with tracking link and no staff name.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
