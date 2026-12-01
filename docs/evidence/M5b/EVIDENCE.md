@@ -108,3 +108,28 @@ exit 0
 - `/pesanan/:id` at 360 px & 1440 px: "Riwayat" back link, order number + status badge, 5-step progress, 2-column layout (status card first on mobile), timeline, "Pesan lagi", "Batalkan Pesanan", WhatsApp link (`pesanan-detail-360.png`, `pesanan-detail-1440.png`)
 - `/profil` at 360 px & 1440 px: identity card, 2-column address & password/phone tiles, no devices card, destructive red "Keluar" (`profil-360.png`, `profil-1440.png`)
 - `/pesan` & `/pesan/konfirmasi` at 360 px & 1440 px: `CustomerLayout` header/tab bar, `max-w-6xl` width, sticky mobile CTA above tab bar (`pesan-360.png`, `pesan-1440.png`, `pesan-konfirmasi-360.png`, `pesan-konfirmasi-1440.png`)
+
+---
+
+## Stop 2: Guest 4-digit unlock & order link in MSG-1.1
+
+### Checklist
+
+| Criterion | Status | Command | Excerpt |
+| --- | --- | --- | --- |
+| `GUEST-4`, `GUEST-5`, `GUEST-6` (unlock page, session unlock without cancel, 5/15m IP & order + 20/24h order rate limits, uniform error) | PASS | `EVIDENCE_MILESTONE=M5b-stop2 node scripts/evidence_run.ts M5b-stop2 stop2-tests -- sh -c 'npm run lint && npm run typecheck && node ace test --files="tests/unit/order_messages.spec.ts,tests/unit/order_service.spec.ts,tests/functional/order_pages.spec.ts,tests/browser/order_pages_flow.spec.ts"'` | `22 passed (22)`, `Time 15s`, `exit 0` (`tmp/evidence/M5b-stop2/logs/stop2-tests.log`) |
+| `MSG-1.1` (`orderReceivedText` appends `Ikuti pesanan: <APP_URL>/pesanan/<id>`) | PASS | Same command | `tests/unit/order_messages.spec.ts` passed (`tmp/evidence/M5b-stop2/logs/stop2-tests.log`) |
+| Full `npm run check` (`lint`, `typecheck`, full `test`) | PASS | `node scripts/evidence_run.ts M5b-stop2 full-check -- npm run check` | `PASS exit=0` (`tmp/evidence/M5b-stop2/logs/full-check.log`) |
+
+### Screens (`tmp/evidence/M5b-stop2/screenshots/`)
+
+- `pesanan-unlock-360.png` & `pesanan-unlock-1440.png`: `AuthLayout` with `"Lacak pesanan UMC-00024"`, 4-digit `OtpInput`, `"Lihat Pesanan"` submit button; 0 axe violations, 0 horizontal overflow.
+- `pesanan-unlocked-360.png` & `pesanan-unlocked-1440.png`: `PublicLayout` (header & footer), order `UMC-00024` detail with stage progress, status timeline, items & addresses, WhatsApp link, and without `"Batalkan Pesanan"`, `"Pesan lagi"`, or `"Riwayat"` back link; 0 axe violations, 0 horizontal overflow.
+
+### Flow & Code Tour
+
+- `app/helpers/order_messages.ts`: `orderReceivedText` accepts `id: number` and appends `Ikuti pesanan: ${baseUrl}/pesanan/${order.id}` using `APP_URL` (`start/env.ts`).
+- `app/validators/order_validator.ts` & `start/validator.ts`: `unlockOrderValidator` validates 4 numeric digits (`^\d{4}$`) with Indonesian error messages.
+- `app/services/order_service.ts`: `verifyUnlockDigits(orderId, digits, ip)` enforces rate limits (5/15m per IP, 5/15m per order, 20/24h per order) and returns an identical generic error whether the order is missing or the digits do not match; `placeOnlineOrder` passes `id: order.id` to `orderReceivedText`.
+- `app/controllers/order_tracking_controller.ts` & `start/routes.ts`: `GET /pesanan/:id` (`customer.orders.show`) and `POST /pesanan/:id/unlock` (`customer.orders.unlock`) sit outside `middleware.customer()`. Owning signed-in customers see the full detail directly; anyone else sees `customer/orders/unlock` until unlocked in session (`unlocked_orders`), after which `customer/orders/show` renders with `isOwner: false` (no cancel button) and `isCustomer` controlling `CustomerLayout` vs `PublicLayout`.
+- `inertia/pages/customer/orders/unlock.tsx` & `inertia/pages/customer/orders/show.tsx`: 4-digit `OtpInput` unlock form and conditional owner/customer rendering.
