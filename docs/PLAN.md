@@ -19,7 +19,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M4b | 0.4.0 | Place search and addresses | done (patches 0.4.1, 0.4.2) | v0.4.2 | 10 |
 | M5a | – | Online ordering: slots, new order, confirm | done | v0.5.0 | 14 |
 | M5b | 0.5.0 | Order pages and tracking | done | v0.5.0 | 12 |
-| M6 | 0.6.0 | Courier trips | done | – | 24 |
+| M6 | 0.6.0 | Courier trips | done (patch 0.6.1) | – | 24 |
 | M7 | 0.7.0 | Workshop | not started | – | 16 |
 | M8 | 0.8.0 | Payments | not started | – | 24 |
 | M9 | 0.9.0 | Walk-in orders | not started | – | 16 |
@@ -55,10 +55,10 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 **M7: Workshop** (section M7 below). M6 is done (release `0.6.0`, 2026-12-01).
 
-**Handoff** (M6 stop 3, 2026-12-01):
+**Handoff** (patch 0.6.1, 2026-12-01):
 
-- Done, M6: stop 1 (shop `lat`/`lng`, `orders` trip columns + partial unique index, `order_photos`, `ProofPhotoService` & `/foto-bukti/:id`, `OsrmGateway`, `TripService`, `MSG-1.2`, D116/D117), stop 2 (`trips_controller`, `/staf`, `/staf/jemput`, `/staf/antar`, `/staf/*/tugas`, `TripRouteMap`, functional tests, 360/1440 px screenshots), and stop 3 (end-to-end finish/skip/MSG-1.2 browser journeys, 360/1440 px screenshots, `CHANGELOG.md`, version `0.6.0`). Evidence: `docs/evidence/M6/EVIDENCE.md`.
-- Next: M7 (`STAFF-8`…`STAFF-11`, `MSG-1.3`).
+- Done, 0.6.1: dependency refresh (`@adonisjs/cors >= 3.0.1`, `@adonisjs/http-server >= 9.3.2`, `@adonisjs/assembler >= 8.6.2`), AdonisJS performance opt-ins (`json.maxDepth: 32` in `config/bodyparser.ts`, `prefixes` in `config/static.ts`), `WHATSAPP_ENABLED` & `TURNSTILE_ENABLED` toggles across auth/profile/privacy/staff pickup (`whatsappMessageUrl` reusable helper for `MSG-1.*`), owner temporary customer password reset on `/admin` (`POST /admin/pelanggan/reset-kata-sandi`, ACC-5, `activity_logs`), D118, unit/functional/browser tests for both flag states, 360/1440 px screenshots, `CHANGELOG.md`, version `0.6.1`. Evidence: `docs/evidence/M6-0.6.1/EVIDENCE.md`.
+- Next: M7 (`STAFF-8`…`STAFF-11`, `MSG-1.3`, reusing `whatsappMessageUrl` when `WHATSAPP_ENABLED=false`). Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b.
 
 ## M0: Spikes and plan
 
