@@ -133,3 +133,20 @@ exit 0
 - `app/services/order_service.ts`: `verifyUnlockDigits(orderId, digits, ip)` enforces rate limits (5/15m per IP, 5/15m per order, 20/24h per order) and returns an identical generic error whether the order is missing or the digits do not match; `placeOnlineOrder` passes `id: order.id` to `orderReceivedText`.
 - `app/controllers/order_tracking_controller.ts` & `start/routes.ts`: `GET /pesanan/:id` (`customer.orders.show`) and `POST /pesanan/:id/unlock` (`customer.orders.unlock`) sit outside `middleware.customer()`. Owning signed-in customers see the full detail directly; anyone else sees `customer/orders/unlock` until unlocked in session (`unlocked_orders`), after which `customer/orders/show` renders with `isOwner: false` (no cancel button) and `isCustomer` controlling `CustomerLayout` vs `PublicLayout`.
 - `inertia/pages/customer/orders/unlock.tsx` & `inertia/pages/customer/orders/show.tsx`: 4-digit `OtpInput` unlock form and conditional owner/customer rendering.
+
+---
+
+## Stop 3: `knip` cleanup, `.adonisjs` check & `0.5.0` release
+
+| Criterion | Status | Command | Excerpt |
+| --- | --- | --- | --- |
+| `knip` unused-code audit (`knip.json`, `npm run knip`) | PASS | `node scripts/evidence_run.ts M5b-stop3 knip -- npm run knip` | `Excellent, Knip found no issues.`, `PASS exit=0` (`tmp/evidence/M5b-stop3/logs/knip.log`) |
+| `.adonisjs/` git tracking check | PASS | Verified against D12 & AdonisJS Codegen docs | Kept tracked in git (required for fresh-clone `typecheck`) |
+| Full `npm run check` (`lint`, `typecheck`, full `test`) | PASS | `node scripts/evidence_run.ts M5b-stop3 full-check -- npm run check` | `PASS exit=0` (`tmp/evidence/M5b-stop3/logs/full-check.log`) |
+
+### Cleanup summary
+
+- `inertia/lib/phone.ts`: deleted unused `isValidIndonesianPhone` and `maskPhone`; made `normalizePhone` local.
+- Removed `export` from file-local constants, rules, and types in `app/services/{account,order,otp}_service.ts`, `app/validators/{order_validator,rules}.ts`, `app/controllers/orders_controller.ts`, `app/transformers/service_area_shape_transformer.ts`, and `inertia/lib/navigation/links.ts`.
+- Added `knip` (`devDependency`), `knip.json` (AdonisJS/Inertia/Japa entries, `inertia/types.ts`, `ignoreDependencies`, `ignoreBinaries: ["podman"]`, `ignoreExportsUsedInFile`, and ignoring `inertia/components/ui/**` + `database/schema.ts`), and `"knip": "knip"` in `package.json`.
+- Released `0.5.0` in `package.json`, `package-lock.json`, and `CHANGELOG.md`.

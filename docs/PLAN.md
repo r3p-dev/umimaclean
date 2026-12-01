@@ -17,8 +17,8 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M3b | 0.3.0 | Service areas, store settings, coverage service | done | v0.3.0 | 8 |
 | M4a | – | Maps, area map and landing coverage check | done | v0.4.0 | 10 |
 | M4b | 0.4.0 | Place search and addresses | done (patches 0.4.1, 0.4.2) | v0.4.2 | 10 |
-| M5a | – | Online ordering: slots, new order, confirm | done | ? | 14 |
-| M5b | 0.5.0 | Order pages and tracking | in progress (stop 1 in review) | – | 12 |
+| M5a | – | Online ordering: slots, new order, confirm | done | v0.5.0 | 14 |
+| M5b | 0.5.0 | Order pages and tracking | done | v0.5.0 | 12 |
 | M6 | 0.6.0 | Courier trips | not started | – | 24 |
 | M7 | 0.7.0 | Workshop | not started | – | 16 |
 | M8 | 0.8.0 | Payments | not started | – | 24 |
@@ -53,14 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M5b: Order pages and tracking** (section M5b below). M5a is confirmed (owner, 2026-11-25; no version bump, 0.5.0 at the end of M5b).
+**M6: Courier trips** (section M6 below). M5b is done (release `0.5.0`, 2026-12-01).
 
-**Handoff** (M5b stop 1, 2026-11-25):
+**Handoff** (M5b stop 3, 2026-12-01):
 
-- Done, stop 1 (order pages & cancel, CUST-7, CUST-8, CUST-9, ORD-4): `OrderPolicy` (`view`, `cancel`), `cancelOrderValidator`, `Order.forCustomerList`/`countCustomerFilters`/`findDetail`, `OrderService.cancelOrderByCustomer`, `OrderSummaryTransformer`, `OrderDetailTransformer`, `OrdersController` (`index`, `show`, `cancel`, and `store` redirect switched to `customer.orders.show`), `CUSTOMER_NAVIGATION` ("Pesanan"), `inertia/lib/order_status.ts`, `OrderStatusBadge`, `OrderStageProgress`, `OrderTimeline`, `OrderCancelDialog`, `customer/orders/{index,show}`, unit/functional/browser tests with 360/1440 px screenshots and axe checks. Evidence: `docs/evidence/M5b/EVIDENCE.md`.
-- Done, UI pass (before stop 2): signed-in users visiting `/` redirect to role home (`HomeController.index`); restyled `/beranda`, `/pesanan`, `/pesanan/:id`, `/profil` to the archive look; unified all customer pages on `CustomerLayout` and `max-w-6xl`; styled `Keluar` in destructive red; removed `Perangkat yang masuk` (`docs/PRD/shared.md` ACC-4, D115).
-- Done, stop 2 (guest 4-digit unlock & MSG-1.1 link, GUEST-4/5/6): `unlockOrderValidator` & Indonesian messages (`start/validator.ts`), `orderReceivedText` tracking link (`Ikuti pesanan: <APP_URL>/pesanan/<id>`), `OrderService.verifyUnlockDigits` (rate limits 5/15m IP, 5/15m order, 20/24h order; uniform error), `OrderTrackingController` (`show`, `unlock`) & routes outside `middleware.customer()`, `customer/orders/unlock` (`OtpInput` 4-digit), `customer/orders/show` (`isOwner`/`isCustomer` layout & action gating), unit/functional/browser tests with 360/1440 px screenshots and axe checks. Evidence: `docs/evidence/M5b/EVIDENCE.md`.
-- Next: stop 3 (`knip` cleanup, version `0.5.0`).
+- Done, M5b: stop 1 (order pages & cancel, CUST-7/8/9, ORD-4), UI pass (role redirects, archive look, unified customer layout, D115), stop 2 (guest 4-digit unlock GUEST-4/5/6, MSG-1.1 link), and stop 3 (`knip` audit & `knip.json`, unused phone helper & internal export cleanup, `.adonisjs` kept tracked per D12, version `0.5.0`). Evidence: `docs/evidence/M5b/EVIDENCE.md`.
+- Next: M6 (`STAFF-2`…`STAFF-7`, `PHOTO-1`, `PHOTO-2`, `MSG-1.2`).
 
 ## M0: Spikes and plan
 
