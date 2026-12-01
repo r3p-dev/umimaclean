@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Added
+
+- Workshop queue (`/staf/proses`, `STAFF-8`): oldest-first tabs for inspection (`Periksa`), payment (`Bayar`), washing (`Cuci`), and store collection (`Ambil`), with `Proses` in staff navigation and linked from `/staf`.
+- Inspection & billing (`/staf/proses/:id/periksa`, `STAFF-9`, `SVC-3`, `MSG-1.3`, **D119**): `picked_up → in_inspection` start action, customer declared items preserved for comparison (`order_items.phase`), 1–60 inspected items with 1 active main service and 0–10 add-ons per kind, `"mulai dari"` price raising logged to `activity_logs`, immutable `bills`/`bill_lines` price snapshots, in-place bill replacement on re-inspection while `awaiting_payment`, and `MSG-1.3` (`billReadyText` via Fonnte when `WHATSAPP_ENABLED=true` or prefilled `wa.me` buttons via `whatsappMessageUrl` when `false`).
+- Washing (`/staf/proses/:id/cuci`, `STAFF-10`): required `PhotoKind.WASHING` proof photo, marks inspected items washed (`washed_at`), and transitions `in_cleaning` to `ready_for_delivery` or `ready_for_collection` by `return_method`.
+- In-store collection & thermal printing (`STAFF-11`): `POST /staf/proses/:id/serahkan` (`ready_for_collection → completed`), `/staf/cetak/:id/label` thermal label, and `/staf/cetak/:id/struk` bill receipt (pre-M8 bill view).
+- Updated `OrderSeeder` with `return_method`, `inspected` items, and active `bills`/`bill_lines` for workshop statuses.
+
 ## [0.6.1] - 2026-12-01
 
 ### Added
