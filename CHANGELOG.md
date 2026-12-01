@@ -6,10 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
 ### Added
 
-- Orders behind the scenes, ready for the order pages: an order keeps copies of its pickup and delivery addresses, the items the customer declares, its pickup date and slot times, and a timeline of every status. Placing an order re-checks both addresses against the service area and the slot's free places, and a double submit creates one order. The customer gets "Halo …, pesanan UMC-00042 sudah kami terima. Penjemputan: …" on WhatsApp; a failed message never stops the order.
-- The development database has a demo order in every status.
+- Online ordering (`/pesan` and `/pesan/konfirmasi`): pick pickup and delivery addresses, pickup date and slot, declare shoes and bags (type, brand, size), review the summary, and place an order; double submit creates one order.
+- Customer home (`/beranda`): welcome guide for new customers, active order panel with stage progress and "Lihat semua pesanan (n)" when more than one is active, quick-order shortcut, and recent completed orders with "Pesan lagi".
+- Customer order history (`/pesanan`, nav label "Riwayat"): newest-first list with status filter (`Aktif`, `Selesai`, `Dibatalkan`) and order-number search.
+- Order detail (`/pesanan/:id`) and guest 4-digit unlock: owning customers see status, stage progress, timeline, addresses, declared items, and can cancel while `awaiting_pickup` (reason 3–200 characters, no WhatsApp message); guests and non-owners unlock with the last 4 digits of the recipient phone for the current session (rate-limited at 5/15m per IP and per order, 20/24h per order, uniform error) and view the detail without cancel.
+- WhatsApp order-received message (`MSG-1.1`) now includes the order tracking link (`Ikuti pesanan: …/pesanan/<id>`); a failed message never stops the order.
+- The development database has demo orders across statuses.
 
 ### Fixed
 
@@ -17,6 +23,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Signed-in users visiting `/` redirect to their role home (`/beranda` for customers, `/staff` for staff, `/owner` for owner); customer pages share a unified `CustomerLayout` and `max-w-6xl` container; logout uses destructive red styling; the signed-in devices card is removed from `/profil`.
 - A pickup slot that still has orders waiting to be picked up can no longer be deleted, re-timed or copied over; it can be switched off or get another capacity.
 
 ## [0.4.2] - 2026-11-24
