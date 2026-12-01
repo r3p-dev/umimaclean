@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises'
 import { AxeBuilder } from '@axe-core/playwright'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
@@ -5,16 +6,23 @@ import { DateTime } from 'luxon'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PhotoKind } from '#enums/photo_kind_enum'
 import { ZONE } from '#helpers/opening_hours'
 import { normalizePhone } from '#helpers/phone'
+import ActivityLog from '#models/activity_log'
 import Order from '#models/order'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
+import OrderPhoto from '#models/order_photo'
 import PickupSlot from '#models/pickup_slot'
 import User from '#models/user'
+import ProofPhotoService from '#services/proof_photo_service'
 import TripService from '#services/trip_service'
-import { saveScreenshot } from '../helpers/screenshots.js'
+import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
+import { saveScreenshot, saveViewportScreenshot } from '../helpers/screenshots.js'
+
+const VALID_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46])
 
 const VIEWPORTS = [
   { name: '360', width: 360, height: 800 },
@@ -79,15 +87,18 @@ test.group('Staff trips browser flow (M6 stop 2)', (group) => {
 
   group.each.setup(async () => {
     await testUtils.db().seed()
+    fakeWhatsApp.clear()
     TripService.clearPlanCache()
   })
 
   group.each.teardown(async () => {
+    fakeWhatsApp.clear()
     TripService.clearPlanCache()
     if (createdOrderIds.length > 0) {
       await Order.query().whereIn('id', createdOrderIds).delete()
       createdOrderIds.length = 0
     }
+    await rm(new ProofPhotoService().storageRoot(), { recursive: true, force: true })
   })
 
   test('staff home, pickup & delivery queues, and active tasks render cleanly at 360 and 1440 px', async ({
@@ -166,5 +177,136 @@ test.group('Staff trips browser flow (M6 stop 2)', (group) => {
       await saveScreenshot(page, `staff-delivery-active-${vp.name}.png`)
     }
     assert.deepEqual(await axeViolations(page), [])
+  })
+
+  test('completes pickup with photo, skips with reason, and completes delivery with recipient name end-to-end', async ({
+    assert,
+    visit,
+  }) => {
+    const customer = await User.findByOrFail('phone', normalizePhone('082111223344'))
+    const pickup1 = await createTripOrder(customer, OrderStatus.AWAITING_PICKUP, 'm6-e2e-p1')
+    const pickup2 = await createTripOrder(customer, OrderStatus.AWAITING_PICKUP, 'm6-e2e-p2')
+    const delivery1 = await createTripOrder(customer, OrderStatus.READY_FOR_DELIVERY, 'm6-e2e-d1')
+    createdOrderIds.push(pickup1.id, pickup2.id, delivery1.id)
+
+    const page = await visit('/staf/masuk')
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'geolocation', {
+        value: {
+          getCurrentPosition: (_success: unknown, error?: (err: { code: number }) => void) => {
+            error?.({ code: 1 })
+          },
+        },
+        configurable: true,
+      })
+    })
+
+    await page.getByLabel('Nomor WhatsApp').fill('081312345678')
+    await page.getByLabel('Kata sandi', { exact: true }).fill('password123')
+    await page.getByRole('button', { name: 'Masuk' }).click()
+    await page.waitForURL('**/staf')
+
+    // 1. Start pickup1 -> verifies MSG-1.2
+    await page.goto('/staf/jemput')
+    await page.getByRole('button', { name: 'Mulai' }).first().click()
+    await page.waitForURL('**/staf/jemput/tugas')
+
+    const messages = fakeWhatsApp.getDispatchedMessages()
+    assert.lengthOf(messages, 1)
+    assert.equal(messages[0].kind, 'courier_en_route')
+    assert.include(messages[0].text, pickup1.number())
+    assert.include(messages[0].text, `/pesanan/${pickup1.id}`)
+
+    // 2. Arrived -> logged to timeline and activity_logs
+    await page.getByRole('button', { name: 'Tandai sudah tiba' }).click()
+    await page
+      .getByRole('button', { name: 'Sudah tiba', exact: true })
+      .waitFor({ state: 'visible' })
+    const arrivedLog = await ActivityLog.query()
+      .where('action', 'trips.arrived')
+      .orderBy('id', 'desc')
+      .first()
+    assert.include(arrivedLog?.description ?? '', pickup1.number())
+
+    // 3. Finish pickup1 with proof photo
+    await page.locator('#proof-photo').setInputFiles({
+      name: 'pickup.jpg',
+      mimeType: 'image/jpeg',
+      buffer: VALID_JPEG,
+    })
+    await page.getByRole('button', { name: 'Selesai Jemput' }).click()
+    await page.waitForURL('**/staf/jemput')
+
+    await pickup1.refresh()
+    assert.equal(pickup1.status, OrderStatus.PICKED_UP)
+    const pickupPhotos = await OrderPhoto.query().where('order_id', pickup1.id)
+    assert.lengthOf(pickupPhotos, 1)
+    assert.equal(pickupPhotos[0].kind, PhotoKind.PICKUP)
+
+    // 4. Start pickup2 -> open skip dialog -> skip with reason & note
+    await page.getByRole('button', { name: 'Mulai' }).first().click()
+    await page.waitForURL('**/staf/jemput/tugas')
+    await page.getByRole('button', { name: 'Lewati tugas' }).click()
+    await page.getByText('Konfirmasi lewati').waitFor({ state: 'visible' })
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await saveViewportScreenshot(page, `staff-skip-dialog-${vp.name}.png`)
+    }
+
+    await page.getByLabel('Pelanggan tidak ada di lokasi').check()
+    await page.getByLabel('Catatan tambahan (opsional)').fill('Rumah kosong')
+    await page.getByRole('button', { name: 'Konfirmasi lewati' }).click()
+    await page.waitForURL('**/staf/jemput')
+    await page.getByText('Dilewati hari ini').waitFor({ state: 'visible' })
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await saveScreenshot(page, `staff-pickup-skipped-${vp.name}.png`)
+    }
+
+    await pickup2.refresh()
+    assert.equal(pickup2.status, OrderStatus.AWAITING_PICKUP)
+    const skipEvent = await OrderEvent.query()
+      .where('order_id', pickup2.id)
+      .orderBy('id', 'desc')
+      .firstOrFail()
+    assert.include(skipEvent.note ?? '', 'Pelanggan tidak ada di lokasi')
+    assert.include(skipEvent.note ?? '', 'Rumah kosong')
+
+    // 5. Delivery: start -> arrived -> finish with photo & receiverName
+    await page.goto('/staf/antar')
+    await page.getByRole('button', { name: 'Mulai' }).first().click()
+    await page.waitForURL('**/staf/antar/tugas')
+
+    await page.getByRole('button', { name: 'Tandai sudah tiba' }).click()
+    await page
+      .getByRole('button', { name: 'Sudah tiba', exact: true })
+      .waitFor({ state: 'visible' })
+
+    await page.locator('#proof-photo').setInputFiles({
+      name: 'delivery.jpg',
+      mimeType: 'image/jpeg',
+      buffer: VALID_JPEG,
+    })
+    await page.getByLabel('Nama penerima').fill('Ibu Siti')
+    await page.getByRole('button', { name: 'Selesai Antar' }).click()
+    await page.waitForURL('**/staf/antar')
+    await page.getByText('Tidak ada antrean antar').waitFor({ state: 'visible' })
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await saveScreenshot(page, `staff-delivery-finished-${vp.name}.png`)
+    }
+
+    await delivery1.refresh()
+    assert.equal(delivery1.status, OrderStatus.COMPLETED)
+    assert.equal(delivery1.deliveredToName, 'Ibu Siti')
+    const deliveryEvent = await OrderEvent.query()
+      .where('order_id', delivery1.id)
+      .orderBy('id', 'desc')
+      .firstOrFail()
+    assert.equal(deliveryEvent.status, OrderStatus.COMPLETED)
+    assert.include(deliveryEvent.note ?? '', 'Ibu Siti')
+    const deliveryPhotos = await OrderPhoto.query().where('order_id', delivery1.id)
+    assert.lengthOf(deliveryPhotos, 1)
+    assert.equal(deliveryPhotos[0].kind, PhotoKind.DELIVERY)
   })
 })
