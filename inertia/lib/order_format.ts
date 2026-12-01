@@ -39,6 +39,18 @@ export function formatSlotTime(startsAt: string, endsAt: string) {
   return `${startsAt.replace(':', '.')}–${endsAt.replace(':', '.')}`
 }
 
+const JAKARTA_DATE_TIME = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+})
+
+export function formatJakartaDateTime(iso: string) {
+  return JAKARTA_DATE_TIME.format(new Date(iso))
+}
+
 export function bagSizeLabel(value: string) {
   return BAG_SIZE_OPTIONS.find((option) => option.value === value)?.label ?? value
 }

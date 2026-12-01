@@ -84,6 +84,8 @@ function NextActionCard({ nextAction }: { nextAction: NextAction | null }) {
   } else if (nextAction.kind === 'workshop_queue') {
     title = `${nextAction.count} pesanan berada di proses toko`
     description = 'Antrean pemeriksaan, pencucian, dan pengambilan di toko.'
+    actionHref = urlFor('staff.process.index')
+    actionLabel = 'Lihat antrean proses'
   } else {
     title = `${nextAction.count} pesanan siap diantar`
     description = 'Buka antrean antar untuk mulai mengirim pesanan ke pelanggan.'
