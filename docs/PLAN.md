@@ -55,10 +55,10 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 **M7: Workshop** (section M7 below). M6 is done (release `0.6.0`, 2026-12-01).
 
-**Handoff** (patch 0.6.1, 2026-12-01):
+**Handoff** (M7 stop 1, 2026-12-01):
 
-- Done, 0.6.1: dependency refresh (`@adonisjs/cors >= 3.0.1`, `@adonisjs/http-server >= 9.3.2`, `@adonisjs/assembler >= 8.6.2`), AdonisJS performance opt-ins (`json.maxDepth: 32` in `config/bodyparser.ts`, `prefixes` in `config/static.ts`), `WHATSAPP_ENABLED` & `TURNSTILE_ENABLED` toggles across auth/profile/privacy/staff pickup (`whatsappMessageUrl` reusable helper for `MSG-1.*`), owner temporary customer password reset on `/admin` (`POST /admin/pelanggan/reset-kata-sandi`, ACC-5, `activity_logs`), D118, unit/functional/browser tests for both flag states, 360/1440 px screenshots, `CHANGELOG.md`, version `0.6.1`. Evidence: `docs/evidence/M6-0.6.1/EVIDENCE.md`.
-- Next: M7 (`STAFF-8`…`STAFF-11`, `MSG-1.3`, reusing `whatsappMessageUrl` when `WHATSAPP_ENABLED=false`). Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b.
+- Done, M7 stop 1: `orders` (`source`, `return_method`), `order_items` (`phase` `declared`/`inspected`, `name`, `condition_note`, `washed_at`), `bills` & `bill_lines` (`SVC-3` price snapshot, partial unique active bill), `WorkshopService` & `WorkshopController` (`/staf/proses`, `/staf/proses/:id/periksa/mulai`, `/staf/proses/:id/periksa`), `STAFF-8`/`STAFF-9`/`SVC-3`, `MSG-1.3` (`billReadyText` via Fonnte when `WHATSAPP_ENABLED=true` or `wa.me` buttons via `whatsappMessageUrl` on both `/staf/proses/:id/periksa` and `awaiting_payment` rows on `/staf/proses` when `false`), `Proses` in staff nav & `/staf` link, D119, unit/functional/browser tests, 360/1440 px screenshots (`tmp/evidence/M7-stop1/`).
+- Next: M7 stop 2 (`STAFF-10` washing `/staf/proses/:id/cuci` with required proof photo, `STAFF-11` shop collection handover, `/staf/cetak/:id/label` & `/staf/cetak/:id/struk` pre-M8 bill view, workshop seeder data, `docs/evidence/M7/EVIDENCE.md`, version `0.7.0`). Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b.
 
 ## M0: Spikes and plan
 
