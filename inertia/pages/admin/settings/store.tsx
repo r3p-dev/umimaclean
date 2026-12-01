@@ -19,7 +19,7 @@ export type StoreInfo = NonNullable<Data.SharedProps['store']>
 export default function AdminStoreSettings({ hours }: { hours: Data.OpeningHours }) {
   const sharedStore = usePage<Data.SharedProps>().props.store
   const pageErrors = usePage().props.errors ?? {}
-  const [storeForm, setStoreForm] = useState<StoreInfo>({
+  const [storeForm, setStoreForm] = useState<Pick<StoreInfo, 'name' | 'whatsapp' | 'address'>>({
     name: sharedStore?.name ?? 'Umima Clean',
     whatsapp: sharedStore?.whatsapp ?? '6285157900974',
     address: sharedStore?.address ?? '',

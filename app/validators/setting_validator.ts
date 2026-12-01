@@ -5,6 +5,8 @@ export const storeSettingValidator = vine.create({
   name: vine.string().trim().minLength(2).maxLength(100),
   whatsapp: phoneRule(),
   address: vine.string().trim().minLength(5).maxLength(255),
+  lat: vine.number().min(-90).max(90).optional(),
+  lng: vine.number().min(-180).max(180).optional(),
 })
 
 const clockTime = vine.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)

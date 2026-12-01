@@ -5,10 +5,12 @@ import type User from '#models/user'
 import { openingHoursValidator, storeSettingValidator } from '#validators/setting_validator'
 
 export interface StoreInfoSetting {
-  [key: string]: string
+  [key: string]: string | number
   name: string
   whatsapp: string
   address: string
+  lat: number
+  lng: number
 }
 
 export type OpeningHoursSetting = {
@@ -33,6 +35,8 @@ export const DEFAULT_STORE_SETTING: StoreInfoSetting = {
   name: 'Umima Clean',
   whatsapp: '6285157900974',
   address: 'Jl. Margacinta No. 132, Margasari, Buahbatu, Kota Bandung 40286',
+  lat: -6.955556443884507,
+  lng: 107.65394261018174,
 }
 
 // Monday to Saturday 09.00–20.00, closed on Sunday.
@@ -55,25 +59,43 @@ export const DEFAULT_SETTINGS: SettingValues = {
 export default class SettingService {
   async getStoreSettings(): Promise<StoreInfoSetting> {
     const row = await Setting.findBy('key', 'store')
-    const raw = row?.value ?? DEFAULT_STORE_SETTING
-    return storeSettingValidator.validate(raw)
+    const raw = {
+      ...DEFAULT_STORE_SETTING,
+      ...((row?.value as Record<string, unknown> | undefined) ?? {}),
+    }
+    const validated = await storeSettingValidator.validate(raw)
+    return {
+      ...validated,
+      lat: validated.lat ?? DEFAULT_STORE_SETTING.lat,
+      lng: validated.lng ?? DEFAULT_STORE_SETTING.lng,
+    }
   }
 
   async updateStoreSettings(actor: User, payload: unknown): Promise<StoreInfoSetting> {
     const current = await this.getStoreSettings()
     const validated = await storeSettingValidator.validate(payload)
+    const next: StoreInfoSetting = {
+      name: validated.name,
+      whatsapp: validated.whatsapp,
+      address: validated.address,
+      lat: validated.lat ?? current.lat,
+      lng: validated.lng ?? current.lng,
+    }
 
-    await Setting.updateOrCreate({ key: 'store' }, { value: validated })
+    await Setting.updateOrCreate({ key: 'store' }, { value: next })
 
     const diffs: string[] = []
-    if (current.name !== validated.name) {
-      diffs.push(`Nama: "${current.name}" → "${validated.name}"`)
+    if (current.name !== next.name) {
+      diffs.push(`Nama: "${current.name}" → "${next.name}"`)
     }
-    if (current.whatsapp !== validated.whatsapp) {
-      diffs.push(`WhatsApp: ${current.whatsapp} → ${validated.whatsapp}`)
+    if (current.whatsapp !== next.whatsapp) {
+      diffs.push(`WhatsApp: ${current.whatsapp} → ${next.whatsapp}`)
     }
-    if (current.address !== validated.address) {
-      diffs.push(`Alamat: "${current.address}" → "${validated.address}"`)
+    if (current.address !== next.address) {
+      diffs.push(`Alamat: "${current.address}" → "${next.address}"`)
+    }
+    if (current.lat !== next.lat || current.lng !== next.lng) {
+      diffs.push(`Koordinat: ${current.lat}, ${current.lng} → ${next.lat}, ${next.lng}`)
     }
 
     const description =
@@ -89,7 +111,7 @@ export default class SettingService {
       isSensitive: false,
     })
 
-    return validated
+    return next
   }
 
   async getOpeningHours(): Promise<OpeningHoursSetting> {

@@ -29,4 +29,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   TURNSTILE_ENABLED: Env.schema.boolean.optional(),
 
   MAP_TILES_FILE: Env.schema.string.optional(),
+
+  UPLOAD_DIR: Env.schema.string.optional(),
+  OSRM_URL: Env.schema.string.optional({ format: 'url', tld: false }),
+  OSRM_TIMEOUT_MS: Env.schema.number.optional(),
 })
