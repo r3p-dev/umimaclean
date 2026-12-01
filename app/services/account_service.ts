@@ -17,8 +17,8 @@ export const PHONE_IN_USE_MESSAGE = 'Nomor ini sudah dipakai akun lain.'
 
 // Failed attempts allowed per 15 minutes (ACC-3, ACC-4).
 export const SIGN_IN_MAX_PHONE_FAILURES = 5
-export const SIGN_IN_MAX_IP_FAILURES = 50
-export const PASSWORD_CHANGE_MAX_FAILURES = 5
+const SIGN_IN_MAX_IP_FAILURES = 50
+const PASSWORD_CHANGE_MAX_FAILURES = 5
 const FAILURE_WINDOW = '15 mins'
 
 // The device a request comes from: its session and, when "Ingat saya" was used, its remember-me cookie.

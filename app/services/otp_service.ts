@@ -48,7 +48,7 @@ const OTP_LENGTH = 6
 
 export const OTP_INVALID_MESSAGE = 'Kode verifikasi salah atau sudah kedaluwarsa.'
 export const OTP_LOCKED_MESSAGE = 'Kode salah 5 kali. Minta kode baru.'
-export const PHONE_TAKEN_MESSAGE =
+const PHONE_TAKEN_MESSAGE =
   'Nomor WhatsApp ini sudah terdaftar. Silakan masuk atau gunakan lupa kata sandi.'
 
 function validationError(field: string, message: string, rule = 'otp'): never {

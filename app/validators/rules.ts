@@ -1,7 +1,7 @@
 import vine from '@vinejs/vine'
 import { normalizePhone, isValidIndonesianPhone } from '#helpers/phone'
 
-export const indonesianPhoneValidationRule = vine.createRule((value, _, field) => {
+const indonesianPhoneValidationRule = vine.createRule((value, _, field) => {
   if (typeof value !== 'string') {
     return
   }

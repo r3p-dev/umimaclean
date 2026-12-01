@@ -26,13 +26,13 @@ import WhatsAppService from '#services/whatsapp_service'
 import type { OrderDraft } from '#validators/order_validator'
 
 export const SLOT_FULL_MESSAGE = 'Slot ini sudah penuh. Pilih slot lain.'
-export const SLOT_UNAVAILABLE_MESSAGE = 'Slot ini tidak tersedia. Pilih slot lain.'
-export const DATE_UNAVAILABLE_MESSAGE = 'Tanggal ini tidak bisa dipilih. Pilih tanggal lain.'
-export const UNLOCK_FAILED_MESSAGE = '4 digit terakhir nomor tidak cocok.'
+const SLOT_UNAVAILABLE_MESSAGE = 'Slot ini tidak tersedia. Pilih slot lain.'
+const DATE_UNAVAILABLE_MESSAGE = 'Tanggal ini tidak bisa dipilih. Pilih tanggal lain.'
+const UNLOCK_FAILED_MESSAGE = '4 digit terakhir nomor tidak cocok.'
 
-export const UNLOCK_MAX_IP_FAILURES = 5
-export const UNLOCK_MAX_ORDER_15M_FAILURES = 5
-export const UNLOCK_MAX_ORDER_24H_FAILURES = 20
+const UNLOCK_MAX_IP_FAILURES = 5
+const UNLOCK_MAX_ORDER_15M_FAILURES = 5
+const UNLOCK_MAX_ORDER_24H_FAILURES = 20
 
 function unlockWaitMessage(seconds: number) {
   return `Coba lagi dalam ${Math.max(1, Math.ceil(seconds / 60))} menit.`

@@ -16,7 +16,7 @@ import {
   createOrderValidator,
 } from '#validators/order_validator'
 
-export type SessionOrderDraft = {
+type SessionOrderDraft = {
   items: { itemKind: string; brand?: string; type: string; size: string }[]
   pickupAddressId: number
   deliveryAddressId: number

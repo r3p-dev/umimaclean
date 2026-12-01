@@ -4,7 +4,7 @@ import { BagSize } from '#enums/bag_size_enum'
 import { ItemKind } from '#enums/item_kind_enum'
 
 // CUST-5: at most 20 shoes and 20 bags in one order.
-export const MAX_ITEMS_PER_KIND = 20
+const MAX_ITEMS_PER_KIND = 20
 // EU sizes 20 to 50 in half steps: "20", "42", "42.5", "50" (M5a decision 2).
 const SHOE_SIZE = /^(?:[2-4]\d(?:\.5)?|50)$/
 
