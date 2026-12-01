@@ -193,3 +193,80 @@ export function followPin(map: Map, onPinSettle: (point: MapPoint) => void) {
 export function movePinTo(map: Map, point: MapPoint) {
   map.jumpTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), PIN_ZOOM) })
 }
+
+export function drawTripRoute(
+  map: Map,
+  origin: MapPoint,
+  destination: MapPoint,
+  geometry: [number, number][]
+) {
+  const primary = themeColor('--primary')
+  const foreground = themeColor('--foreground')
+  const line = {
+    type: 'FeatureCollection' as const,
+    features: [
+      {
+        type: 'Feature' as const,
+        properties: {},
+        geometry: { type: 'LineString' as const, coordinates: geometry },
+      },
+    ],
+  }
+  const points = {
+    type: 'FeatureCollection' as const,
+    features: [
+      {
+        type: 'Feature' as const,
+        properties: { role: 'origin' },
+        geometry: { type: 'Point' as const, coordinates: [origin.lng, origin.lat] },
+      },
+      {
+        type: 'Feature' as const,
+        properties: { role: 'destination' },
+        geometry: { type: 'Point' as const, coordinates: [destination.lng, destination.lat] },
+      },
+    ],
+  }
+
+  function apply() {
+    if (!map.getSource('trip-route')) {
+      map.addSource('trip-route', { type: 'geojson', data: line })
+      map.addLayer({
+        id: 'trip-route-line',
+        type: 'line',
+        source: 'trip-route',
+        paint: { 'line-color': primary, 'line-width': 4, 'line-opacity': 0.85 },
+      })
+    }
+    if (!map.getSource('trip-points')) {
+      map.addSource('trip-points', { type: 'geojson', data: points })
+      map.addLayer({
+        id: 'trip-points-circle',
+        type: 'circle',
+        source: 'trip-points',
+        paint: {
+          'circle-radius': 7,
+          'circle-color': ['match', ['get', 'role'], 'origin', foreground, primary],
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff',
+        },
+      })
+    }
+
+    const bounds = new LngLatBounds()
+    for (const coord of geometry) {
+      bounds.extend(coord)
+    }
+    bounds.extend([origin.lng, origin.lat])
+    bounds.extend([destination.lng, destination.lat])
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 })
+    }
+  }
+
+  if (map.isStyleLoaded()) {
+    apply()
+  } else {
+    map.once('load', apply)
+  }
+}

@@ -4,6 +4,8 @@ export type StaffSection = 'beranda' | 'jemput' | 'proses' | 'antar' | 'lainnya'
 
 export const STAFF_NAVIGATION: NavigationItem<Exclude<StaffSection, 'profil'>>[] = [
   { key: 'beranda', label: 'Beranda', route: 'staff.home' },
+  { key: 'jemput', label: 'Jemput', route: 'staff.pickup.index' },
+  { key: 'antar', label: 'Antar', route: 'staff.delivery.index' },
 ]
 
 // Interim (D66): the profile link moves to the "Lainnya" page once it exists (STAFF-16).
