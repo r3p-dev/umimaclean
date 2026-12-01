@@ -28,10 +28,7 @@
     "start/*.ts",
     "tests/**/*.ts"
   ],
-  "ignore": [
-    "database/schema.ts",
-    "inertia/components/ui/**"
-  ],
+  "ignore": ["database/schema.ts", "inertia/components/ui/**"],
   "ignoreDependencies": [
     "@fontsource-variable/instrument-sans",
     "@types/pg",
@@ -41,16 +38,12 @@
     "tailwindcss",
     "tw-animate-css"
   ],
-  "ignoreBinaries": [
-    "podman"
-  ],
+  "ignoreBinaries": ["podman"],
   "ignoreExportsUsedInFile": true,
   "ignoreIssues": {
     "app/enums/*.ts": ["exports", "types"],
     "app/validators/*.ts": ["types"],
     "tests/helpers/*.ts": ["types"]
   },
-  "exclude": [
-    "subpaths"
-  ]
+  "exclude": ["subpaths"]
 }

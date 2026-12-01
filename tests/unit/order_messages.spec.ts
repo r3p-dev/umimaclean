@@ -1,9 +1,14 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import env from '#start/env'
-import { courierOnTheWayText, orderReceivedText, whatsappMessageUrl } from '#helpers/order_messages'
+import {
+  billReadyText,
+  courierOnTheWayText,
+  orderReceivedText,
+  whatsappMessageUrl,
+} from '#helpers/order_messages'
 
-test.group('Order messages (MSG-1.1, MSG-1.2)', () => {
+test.group('Order messages (MSG-1.1, MSG-1.2, MSG-1.3)', () => {
   test('"order received" names the order, pickup day and slot, and order link', ({ assert }) => {
     const baseUrl = env.get('APP_URL').replace(/\/$/, '')
     assert.equal(
@@ -31,5 +36,13 @@ test.group('Order messages (MSG-1.1, MSG-1.2)', () => {
   test('whatsappMessageUrl normalizes phone and encodes text', ({ assert }) => {
     const url = whatsappMessageUrl('0812-3456-7890', 'Halo UMC-00042!')
     assert.equal(url, 'https://wa.me/6281234567890?text=Halo%20UMC-00042!')
+  })
+
+  test('"bill ready" names the order, total, and order link (MSG-1.3)', ({ assert }) => {
+    const baseUrl = env.get('APP_URL').replace(/\/$/, '')
+    assert.equal(
+      billReadyText({ id: 42, number: 'UMC-00042' }, 75000),
+      `Tagihan pesanan UMC-00042 sudah siap, total Rp75.000. Rincian dan pembayaran: ${baseUrl}/pesanan/42`
+    )
   })
 })
