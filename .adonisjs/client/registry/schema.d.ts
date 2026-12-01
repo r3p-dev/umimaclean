@@ -814,6 +814,71 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['saveInspection']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'staff.process.wash': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/proses/:id/cuci'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['showWashing']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['showWashing']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['showWashing']>>>
+    }
+  }
+  'staff.process.wash.finish': {
+    methods: ["POST"]
+    pattern: '/staf/proses/:id/cuci'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['finishWashing']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['finishWashing']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['finishWashing']>>>
+    }
+  }
+  'staff.process.handover': {
+    methods: ["POST"]
+    pattern: '/staf/proses/:id/serahkan'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['handOver']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['handOver']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['handOver']>>>
+    }
+  }
+  'staff.print.label': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/cetak/:id/label'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['printLabel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['printLabel']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['printLabel']>>>
+    }
+  }
+  'staff.print.receipt': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/cetak/:id/struk'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['printReceipt']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['printReceipt']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['printReceipt']>>>
+    }
+  }
   'staff.profile': {
     methods: ["GET","HEAD"]
     pattern: '/staf/profil'

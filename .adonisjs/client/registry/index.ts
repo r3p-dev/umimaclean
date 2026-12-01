@@ -380,6 +380,36 @@ const routes = {
     tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"periksa"]],
     types: placeholder as Registry['staff.process.inspect.save']['types'],
   },
+  'staff.process.wash': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/proses/:id/cuci',
+    tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"cuci"]],
+    types: placeholder as Registry['staff.process.wash']['types'],
+  },
+  'staff.process.wash.finish': {
+    methods: ["POST"],
+    pattern: '/staf/proses/:id/cuci',
+    tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"cuci"]],
+    types: placeholder as Registry['staff.process.wash.finish']['types'],
+  },
+  'staff.process.handover': {
+    methods: ["POST"],
+    pattern: '/staf/proses/:id/serahkan',
+    tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"serahkan"]],
+    types: placeholder as Registry['staff.process.handover']['types'],
+  },
+  'staff.print.label': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/cetak/:id/label',
+    tokens: [[0,"staf"],[0,"cetak"],[1,"id"],[0,"label"]],
+    types: placeholder as Registry['staff.print.label']['types'],
+  },
+  'staff.print.receipt': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/cetak/:id/struk',
+    tokens: [[0,"staf"],[0,"cetak"],[1,"id"],[0,"struk"]],
+    types: placeholder as Registry['staff.print.receipt']['types'],
+  },
   'staff.profile': {
     methods: ["GET","HEAD"],
     pattern: '/staf/profil',

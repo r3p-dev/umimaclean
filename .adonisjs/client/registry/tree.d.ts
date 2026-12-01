@@ -101,6 +101,14 @@ export interface ApiDefinition {
         start: typeof routes['staff.process.inspect.start']
         save: typeof routes['staff.process.inspect.save']
       }
+      wash: typeof routes['staff.process.wash'] & {
+        finish: typeof routes['staff.process.wash.finish']
+      }
+      handover: typeof routes['staff.process.handover']
+    }
+    print: {
+      label: typeof routes['staff.print.label']
+      receipt: typeof routes['staff.print.receipt']
     }
     profile: typeof routes['staff.profile'] & {
       edit: typeof routes['staff.profile.edit']

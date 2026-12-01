@@ -66,6 +66,11 @@ export type ScannedRoutes = {
     'staff.process.inspect.start': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.inspect': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.inspect.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.wash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.wash.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.handover': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.print.label': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.profile.update': { paramsTuple?: []; params?: {} }
@@ -128,6 +133,9 @@ export type ScannedRoutes = {
     'staff.delivery.active': { paramsTuple?: []; params?: {} }
     'staff.process.index': { paramsTuple?: []; params?: {} }
     'staff.process.inspect': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.wash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.print.label': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -175,6 +183,9 @@ export type ScannedRoutes = {
     'staff.delivery.active': { paramsTuple?: []; params?: {} }
     'staff.process.index': { paramsTuple?: []; params?: {} }
     'staff.process.inspect': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.wash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.print.label': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -214,6 +225,8 @@ export type ScannedRoutes = {
     'staff.delivery.skip': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.inspect.start': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.inspect.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.wash.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.handover': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }

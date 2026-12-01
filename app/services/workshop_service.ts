@@ -1,11 +1,14 @@
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
+import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PhotoKind } from '#enums/photo_kind_enum'
+import { ReturnMethod } from '#enums/return_method_enum'
 import { ServiceType } from '#enums/service_type_enum'
 import { formatRupiah } from '#helpers/money'
 import { billReadyText, whatsappMessageUrl } from '#helpers/order_messages'
@@ -20,6 +23,8 @@ import OrderItem from '#models/order_item'
 import Service from '#models/service'
 import type User from '#models/user'
 import OrderService from '#services/order_service'
+import ProofPhotoService from '#services/proof_photo_service'
+import SettingService from '#services/setting_service'
 import WhatsAppService from '#services/whatsapp_service'
 import type { SaveInspectionInput } from '#validators/workshop_validator'
 
@@ -37,6 +42,13 @@ const INSPECTION_EDITABLE_STATUSES: readonly OrderStatus[] = [
   OrderStatus.AWAITING_PAYMENT,
 ]
 
+const RECEIPT_ALLOWED_STATUSES: readonly OrderStatus[] = [
+  OrderStatus.IN_CLEANING,
+  OrderStatus.READY_FOR_DELIVERY,
+  OrderStatus.READY_FOR_COLLECTION,
+  OrderStatus.COMPLETED,
+]
+
 type ResolvedLine = {
   service: Service
   chargedPrice: number
@@ -47,7 +59,9 @@ type ResolvedLine = {
 export default class WorkshopService {
   constructor(
     protected orderService: OrderService,
-    protected whatsapp: WhatsAppService
+    protected whatsapp: WhatsAppService,
+    protected proofPhotos: ProofPhotoService,
+    protected settings: SettingService
   ) {}
 
   // STAFF-8: workshop queue (inspection, payment, washing, collection), oldest first.
@@ -325,6 +339,131 @@ export default class WorkshopService {
     }
 
     return { order, bill, isReinspection, whatsappUrl }
+  }
+
+  // STAFF-10: loads an order in `in_cleaning` for `/staf/proses/:id/cuci`.
+  async getWashingContext(orderId: number) {
+    const order = await Order.query()
+      .where('id', orderId)
+      .preload('user')
+      .preload('items', (items) =>
+        items.where('phase', OrderItemPhase.INSPECTED).orderBy('id', 'asc')
+      )
+      .preload('bills', (bills) =>
+        bills.whereNull('replaced_at').preload('lines', (lines) => lines.orderBy('id', 'asc'))
+      )
+      .firstOrFail()
+
+    if (order.status !== OrderStatus.IN_CLEANING) {
+      throw new Exception(`Pesanan ${order.number()} tidak berada pada tahap pencucian.`, {
+        status: 409,
+      })
+    }
+
+    return { order, activeBill: order.bills[0] ?? null }
+  }
+
+  // STAFF-10: requires a washing proof photo, marks all inspected items washed, and moves
+  // `in_cleaning -> ready_for_delivery` or `ready_for_collection` by return method.
+  async finishWashing(orderId: number, photoFile: MultipartFile, actor: User) {
+    let storedDiskPath: string | null = null
+
+    try {
+      return await db.transaction(async (trx) => {
+        const locked = await Order.query({ client: trx })
+          .where('id', orderId)
+          .forUpdate()
+          .firstOrFail()
+
+        if (locked.status !== OrderStatus.IN_CLEANING) {
+          throw new Exception(`Pesanan ${locked.number()} tidak berada pada tahap pencucian.`, {
+            status: 409,
+          })
+        }
+
+        const photo = await this.proofPhotos.storeUploadedPhoto(
+          locked,
+          actor,
+          PhotoKind.WASHING,
+          photoFile,
+          trx
+        )
+        storedDiskPath = photo.diskPath
+
+        await OrderItem.query({ client: trx })
+          .where('order_id', locked.id)
+          .where('phase', OrderItemPhase.INSPECTED)
+          .update({ washed_at: DateTime.now().toSQL() })
+
+        const targetStatus =
+          locked.returnMethod === ReturnMethod.STORE
+            ? OrderStatus.READY_FOR_COLLECTION
+            : OrderStatus.READY_FOR_DELIVERY
+
+        await this.orderService.transitionOrder(locked, targetStatus, { actor }, trx)
+        return locked
+      })
+    } catch (error) {
+      if (storedDiskPath) {
+        await this.proofPhotos.removeStoredFile(storedDiskPath)
+      }
+      throw error
+    }
+  }
+
+  // STAFF-11: hands items over at the shop (`ready_for_collection -> completed`).
+  async handOverOrder(orderId: number, actor: User) {
+    return db.transaction(async (trx) => {
+      const locked = await Order.query({ client: trx })
+        .where('id', orderId)
+        .forUpdate()
+        .firstOrFail()
+
+      return this.orderService.transitionOrder(
+        locked,
+        OrderStatus.COMPLETED,
+        { actor, note: 'Diserahkan kepada pelanggan di toko' },
+        trx
+      )
+    })
+  }
+
+  // STAFF-11: loads data for `/staf/cetak/:id/label`.
+  async getLabelContext(orderId: number) {
+    const order = await Order.query()
+      .where('id', orderId)
+      .preload('user')
+      .preload('addresses')
+      .preload('items', (items) => items.orderBy('id', 'asc'))
+      .preload('bills', (bills) => bills.whereNull('replaced_at'))
+      .firstOrFail()
+
+    const store = await this.settings.getStoreSettings()
+    return { order, activeBill: order.bills[0] ?? null, store }
+  }
+
+  // STAFF-11: loads data for `/staf/cetak/:id/struk` (bills/bill_lines only until M8 adds payments).
+  async getReceiptContext(orderId: number) {
+    const order = await Order.query()
+      .where('id', orderId)
+      .preload('user')
+      .preload('items', (items) =>
+        items.where('phase', OrderItemPhase.INSPECTED).orderBy('id', 'asc')
+      )
+      .preload('bills', (bills) =>
+        bills.whereNull('replaced_at').preload('lines', (lines) => lines.orderBy('id', 'asc'))
+      )
+      .firstOrFail()
+
+    if (!RECEIPT_ALLOWED_STATUSES.includes(order.status)) {
+      throw new Exception(
+        `Struk ${order.number()} hanya tersedia setelah pesanan dibayar atau dalam pencucian.`,
+        { status: 409 }
+      )
+    }
+
+    const store = await this.settings.getStoreSettings()
+    return { order, activeBill: order.bills[0] ?? null, store }
   }
 
   #resolveServiceLine(

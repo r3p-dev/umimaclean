@@ -1,12 +1,15 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { ItemKindLabel } from '#enums/item_kind_enum'
+import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus, OrderStatusLabel } from '#enums/order_status_enum'
 import { ReturnMethod, ReturnMethodLabel } from '#enums/return_method_enum'
+import { ZONE } from '#helpers/opening_hours'
 import { formatRupiah } from '#helpers/money'
 import { billReadyText, whatsappMessageUrl } from '#helpers/order_messages'
+import { fieldError } from '#helpers/validation'
 import type BillLine from '#models/bill_line'
 import type Order from '#models/order'
 import WhatsAppService from '#services/whatsapp_service'
@@ -193,5 +196,140 @@ export default class WorkshopController {
         : `Pemeriksaan ${order.number()} disimpan (${formatRupiah(bill.total)}).`
     )
     return response.redirect().toRoute('staff.process.inspect', { id: order.id })
+  }
+
+  async showWashing({ inertia, params }: HttpContext) {
+    const { order, activeBill } = await this.workshop.getWashingContext(Number(params.id))
+
+    return inertia.render('staff/process/washing', {
+      order: {
+        id: order.id,
+        number: order.number(),
+        status: order.status,
+        statusLabel: OrderStatusLabel[order.status],
+        returnMethod: order.returnMethod,
+        returnMethodLabel:
+          ReturnMethodLabel[order.returnMethod as ReturnMethod] ?? order.returnMethod,
+        customerName: order.user?.fullName ?? 'Pelanggan',
+        note: order.note,
+      },
+      items: order.items.map((item) => ({
+        id: item.id,
+        itemKind: item.itemKind,
+        itemKindLabel: ItemKindLabel[item.itemKind],
+        name: item.displayName(),
+        size: item.size ?? '',
+        conditionNote: item.conditionNote ?? '',
+      })),
+      billTotal: activeBill?.total ?? null,
+    })
+  }
+
+  async finishWashing({ auth, params, request, response, session }: HttpContext) {
+    const photo = request.file('photo', {
+      size: '8mb',
+      extnames: ['jpg', 'jpeg', 'png', 'webp'],
+    })
+    if (!photo) {
+      fieldError('photo', 'Foto bukti pencucian wajib diambil.', 'photo.required')
+    }
+    if (photo.hasErrors) {
+      fieldError('photo', photo.errors[0]?.message ?? 'Foto bukti tidak valid.', 'photo.invalid')
+    }
+
+    const order = await this.workshop.finishWashing(Number(params.id), photo, auth.user!)
+    session.flash('success', `Pencucian ${order.number()} selesai.`)
+    return response.redirect().toRoute('staff.process.index')
+  }
+
+  async handOver({ auth, params, response, session }: HttpContext) {
+    const order = await this.workshop.handOverOrder(Number(params.id), auth.user!)
+    session.flash('success', `Pesanan ${order.number()} diserahkan dan selesai.`)
+    return response.redirect().toRoute('staff.process.index')
+  }
+
+  async printLabel({ inertia, params }: HttpContext) {
+    const { order, activeBill } = await this.workshop.getLabelContext(Number(params.id))
+
+    const inspected = order.items.filter((i) => i.phase === OrderItemPhase.INSPECTED)
+    const items =
+      inspected.length > 0
+        ? inspected
+        : order.items.filter((i) => i.phase === OrderItemPhase.DECLARED)
+    const deliveryAddress =
+      order.addresses.find((a) => a.kind === OrderAddressKind.DELIVERY) ??
+      order.addresses[0] ??
+      null
+
+    const isPaid =
+      order.status === OrderStatus.IN_CLEANING ||
+      order.status === OrderStatus.READY_FOR_DELIVERY ||
+      order.status === OrderStatus.IN_DELIVERY ||
+      order.status === OrderStatus.READY_FOR_COLLECTION ||
+      order.status === OrderStatus.COMPLETED
+
+    return inertia.render('staff/print/label', {
+      label: {
+        id: order.id,
+        number: order.number(),
+        returnMethod: order.returnMethod,
+        returnMethodLabel:
+          ReturnMethodLabel[order.returnMethod as ReturnMethod] ?? order.returnMethod,
+        recipient: deliveryAddress?.recipientName ?? order.user?.fullName ?? 'Pelanggan',
+        phone: deliveryAddress?.recipientPhone ?? order.user?.phone ?? null,
+        address: deliveryAddress?.addressText ?? null,
+        details: deliveryAddress?.details ?? null,
+        itemCount: items.length,
+        items: items.map((item) => item.displayName()),
+        isPaid,
+        due: activeBill?.total ?? null,
+      },
+    })
+  }
+
+  async printReceipt({ inertia, params }: HttpContext) {
+    const { order, activeBill } = await this.workshop.getReceiptContext(Number(params.id))
+
+    const linesByItem = new Map<number, BillLine[]>()
+    for (const line of activeBill?.lines ?? []) {
+      const list = linesByItem.get(line.orderItemId) ?? []
+      list.push(line)
+      linesByItem.set(line.orderItemId, list)
+    }
+
+    const receiptItems = order.items.map((item) => {
+      const lines = linesByItem.get(item.id) ?? []
+      const main = lines.find((l) => l.serviceType === 'main') ?? null
+      const addons = lines.filter((l) => l.serviceType === 'addon')
+      const subtotal = lines.reduce((sum, l) => sum + l.chargedPrice, 0)
+      return {
+        name: item.displayName(),
+        main: main ? { name: main.serviceName, price: main.chargedPrice } : null,
+        addons: addons.map((a) => ({ name: a.serviceName, price: a.chargedPrice })),
+        subtotal,
+      }
+    })
+
+    return inertia.render('staff/print/receipt', {
+      receipt: {
+        id: order.id,
+        number: order.number(),
+        customer: order.user?.fullName ?? 'Pelanggan',
+        createdAt: (activeBill?.createdAt ?? order.createdAt)
+          .setZone(ZONE)
+          .setLocale('id')
+          .toFormat('d LLL yyyy HH:mm'),
+        items: receiptItems,
+        total: activeBill?.total ?? 0,
+        // M8 fills in payment method, paidAt, cashReceived, change, and transactionId.
+        payment: null as {
+          method: string
+          paidAt: string
+          cashReceived: number | null
+          change: number | null
+          transactionId: string | null
+        } | null,
+      },
+    })
   }
 }

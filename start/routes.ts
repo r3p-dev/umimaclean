@@ -162,6 +162,26 @@ router
       .post('/staf/proses/:id/periksa', [controllers.Workshop, 'saveInspection'])
       .where('id', router.matchers.number())
       .as('staff.process.inspect.save')
+    router
+      .get('/staf/proses/:id/cuci', [controllers.Workshop, 'showWashing'])
+      .where('id', router.matchers.number())
+      .as('staff.process.wash')
+    router
+      .post('/staf/proses/:id/cuci', [controllers.Workshop, 'finishWashing'])
+      .where('id', router.matchers.number())
+      .as('staff.process.wash.finish')
+    router
+      .post('/staf/proses/:id/serahkan', [controllers.Workshop, 'handOver'])
+      .where('id', router.matchers.number())
+      .as('staff.process.handover')
+    router
+      .get('/staf/cetak/:id/label', [controllers.Workshop, 'printLabel'])
+      .where('id', router.matchers.number())
+      .as('staff.print.label')
+    router
+      .get('/staf/cetak/:id/struk', [controllers.Workshop, 'printReceipt'])
+      .where('id', router.matchers.number())
+      .as('staff.print.receipt')
     router.get('/staf/profil', [controllers.Profile, 'show']).as('staff.profile')
     router.get('/staf/profil/ubah', [controllers.Profile, 'edit']).as('staff.profile.edit')
     router.put('/staf/profil', [controllers.Profile, 'update']).as('staff.profile.update')
