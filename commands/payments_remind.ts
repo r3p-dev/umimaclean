@@ -15,6 +15,13 @@ export default class PaymentsRemind extends BaseCommand {
     const paymentService = await this.app.container.make(PaymentService)
     const result = await paymentService.sendDuePaymentReminders()
 
+    if (result.skippedDisabled) {
+      this.logger.info(
+        'WhatsApp dinonaktifkan (WHATSAPP_ENABLED=false); pengingat pembayaran dilewati.'
+      )
+      return
+    }
+
     if (result.skippedOutsideWindow) {
       this.logger.info('Di luar jam pengingat (10:00–15:00 Asia/Jakarta); tidak ada pesan dikirim.')
       return

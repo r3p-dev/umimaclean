@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
+import env from '#start/env'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
 import { PaymentMethod } from '#enums/payment_method_enum'
@@ -106,9 +107,10 @@ test.group('Payment reminders PAY-6 (fixed clock)', (group) => {
     let shouldSucceed = true
     app.container.swap(WhatsAppService, () => {
       return {
+        isEnabled: () => true,
         async sendMessage(phone: string): Promise<SendMessageResult> {
           if (!shouldSucceed) {
-            return { sent: false, phone, reason: 'fonnte_rejected' }
+            return { sent: false, phone, reason: 'provider_rejected' }
           }
           sentPhones.push(phone)
           return { sent: true, phone, reason: 'delivered' }
@@ -172,5 +174,37 @@ test.group('Payment reminders PAY-6 (fixed clock)', (group) => {
     assert.isNull(walkIn.order.lastPaymentRemindedAt)
     assert.isNull(mismatch.order.lastPaymentRemindedAt)
     assert.isFalse(belibayarCalled)
+  })
+
+  test('skips and does not call WhatsApp/Belibayar when WHATSAPP_ENABLED=false', async ({
+    assert,
+  }) => {
+    const prev = env.get('WHATSAPP_ENABLED')
+    env.set('WHATSAPP_ENABLED', false)
+    let sendCalled = false
+    const wa = new WhatsAppService()
+    wa.sendMessage = async () => {
+      sendCalled = true
+      return { sent: false, phone: '', reason: 'disabled' }
+    }
+    app.container.swap(WhatsAppService, () => wa)
+
+    try {
+      const service = await app.container.make(PaymentService)
+      const res = await service.sendDuePaymentReminders(
+        DateTime.fromISO('2026-12-02T11:30:00', { zone: ZONE })
+      )
+      assert.deepEqual(res, {
+        checked: 0,
+        sent: 0,
+        skippedOutsideWindow: false,
+        skippedDisabled: true,
+      })
+      assert.isFalse(sendCalled)
+    } finally {
+      app.container.swap(WhatsAppService, () => fakeWhatsApp)
+      if (prev === undefined) env.set('WHATSAPP_ENABLED', true)
+      else env.set('WHATSAPP_ENABLED', prev)
+    }
   })
 })
