@@ -10,7 +10,7 @@ export interface SendMessageResult {
     | 'delivered'
     | 'logged_not_in_allowlist'
     | 'no_token_production'
-    | 'fonnte_rejected'
+    | 'provider_rejected'
     | 'network_error'
 }
 
@@ -98,7 +98,7 @@ export default class WhatsAppService {
         }
 
         logger.warn({ phone: masked, reason: body.reason }, 'Fonnte rejected the WhatsApp message')
-        return { sent: false, phone: normalized, reason: 'fonnte_rejected' }
+        return { sent: false, phone: normalized, reason: 'provider_rejected' }
       } catch (error) {
         logger.warn({ phone: masked, error }, 'Fonnte WhatsApp send error')
         return { sent: false, phone: normalized, reason: 'network_error' }
