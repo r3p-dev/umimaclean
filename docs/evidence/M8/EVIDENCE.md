@@ -11,7 +11,7 @@ Date: 2026-12-02.
 | `CUST-10`, `CUST-11`, `STAFF-14`: browser flows, QR rendering, Axe a11y, 360/1440 px | PASS | `node scripts/evidence_run.ts M8-stop2 payments-browser -- node ace test browser --files payments_flow.spec.ts` | see below |
 | Full suite, lint, typecheck, dead-code audit | PASS | `npm run check && npm run knip` | `ok lint`, `ok typecheck`, `ok test`, `Knip found no issues` |
 | `PAY-6`: `node ace payments:remind` (24h, +2d, 10:00–15:00 WIB, mismatch skip, failed-send retry) | PASS | `node scripts/evidence_run.ts M8 payments-remind -- node ace test unit --files payments_remind.spec.ts` | see below |
-| Belibayar Sandbox 1x live verification (charge, simulate success, inquiry) | NOT RUN | See "Run & view" below (requires `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`) | `.env` currently has empty `BELIBAYAR_API_KEY` / `BELIBAYAR_SECRET` |
+| Belibayar Sandbox 1x live verification (charge, simulate success, inquiry) | PASS | `node scripts/evidence_run.ts M8 belibayar-sandbox -- node --import=@poppinss/ts-exec tmp/verify_belibayar_sandbox.ts` | see below |
 
 Excerpt for `state-machine-and-service` (`tmp/evidence/M8-stop2/logs/state-machine-and-service.log`):
 
@@ -77,6 +77,17 @@ Tests  2 passed (2)
  Time  220ms
 ```
 
+Excerpt for `belibayar-sandbox` (`tmp/evidence/M8/logs/belibayar-sandbox.log`):
+
+```text
+charge_ok: {"orderNumber":"UMC-00015","reference":"UMC-00015-Q1-1d05a0","transactionId":"QRS9C6VMFMMY287EA9","status":"pending","hasQrContent":false,"expiresAt":"2026-12-02T14:12:02.000+07:00"}
+simulate: 200 {"success":true,"messages":"Simulasi sandbox dijalankan"}
+webhook_timeout_fallback: running inquiry checkQrisStatus...
+inquiry_confirmed: {"paymentStatus":"paid","orderStatus":"in_cleaning"}
+
+exit 0
+```
+
 ## Run & view
 
 - Migrate: `node ace migration:run`
@@ -119,10 +130,11 @@ Tests  2 passed (2)
 
 ## Decisions & deviations
 
-- **`D120`**: Switched payment provider from Midtrans Core API to **Belibayar Direct API v1** (`PaymentService` directly over `fetch` + `node:crypto` matching `WhatsAppService`; deterministic placeholder email `<phone>@pelanggan.umimaclean.id`; legacy v1 `X-Timestamp` for inquiry, raw-body `X-Signature` for charge/cancel, `X-Belibayar-Signature` for webhooks).
+- **`D120`**: Switched payment provider from Midtrans Core API to **Belibayar Direct API v1** (`PaymentService` directly over `fetch` + `node:crypto` matching `WhatsAppService`; deterministic placeholder email `<phone>@pelanggan.umimaclean.id`; legacy v1 `X-Timestamp` for inquiry, raw-body `X-Signature` for charge/cancel, `X-Belibayar-Signature` for webhooks). Sandbox charge responses return `data.qr_code` (SVG data URI) without `qr_content`, so `PaymentService.chargeQris` accepts `qr_content || qr_url || qr_code` and `pay.tsx` falls back to `qrUrl`.
+- **`D121`**: Set `dns.setDefaultResultOrder('ipv4first')` and `net.setDefaultAutoSelectFamily(false)` in `start/kernel.ts` so outbound `fetch()` to `api.belibayar.id` connects over IPv4 without stalling on unreachable IPv6 (`ENETUNREACH` / `ETIMEDOUT`).
 - Renamed `TurnstileGateway` to `TurnstileService` for naming consistency.
 - Added `qrcode` (`+ @types/qrcode`) to `docs/DEPENDENCIES.md` for rendering Belibayar's `qr_content` EMV string in the browser.
 
 ## Known limitations / deferred
 
-- Belibayar Sandbox 1x live verification is `NOT RUN` because `.env` on this machine does not yet contain `BELIBAYAR_API_KEY` and `BELIBAYAR_SECRET` (webhook delivery to localhost also falls back to inquiry confirmation). Run the command in "Run & view" once sandbox keys are set in `.env`.
+- **Sandbox webhook & tunnel**: Local dev exposes webhook-only ingress via Cloudflare Tunnel (`POST https://webhook.r3p.dev/webhooks/belibayar -> localhost:3333`). During the sandbox run, `charge` + `simulate` (`{ reference: transaction_id, action: 'success' }`) + `inquiry` (`checkQrisStatus`) succeeded end-to-end (`paid` → `in_cleaning`); the asynchronous webhook did not arrive within the 15s polling window, so inquiry confirmed the final state.
