@@ -9,9 +9,9 @@ Date: 2026-12-02.
 | `PAY-3`, `PAY-7`, `D120`: payment state machine, `PaymentService` & Belibayar signing | PASS | `node scripts/evidence_run.ts M8-stop2 state-machine-and-service -- node ace test unit --files payment_status.spec.ts,payment_service.spec.ts` | see below |
 | `PAY-1`, `PAY-2`, `PAY-4`, `PAY-5`, `CUST-10`, `CUST-11`, `STAFF-14`: functional routes, webhook, cash, receipts | PASS | `node scripts/evidence_run.ts M8-stop2 payments-functional -- node ace test functional --files payments.spec.ts` | see below |
 | `CUST-10`, `CUST-11`, `STAFF-14`: browser flows, QR rendering, Axe a11y, 360/1440 px | PASS | `node scripts/evidence_run.ts M8-stop2 payments-browser -- node ace test browser --files payments_flow.spec.ts` | see below |
-| Full suite, lint, typecheck, dead-code audit | PASS | `npm run check && npm run knip` | `ok lint (39s)`, `ok typecheck (13s)`, `ok test (468s)`, `Knip found no issues` |
-| `PAY-6`: `node ace payments:remind` | NOT RUN (Stop 3) | — | Deferred to M8 Stop 3 |
-| Belibayar Sandbox 1x live verification | NOT RUN (Stop 3) | — | Deferred to M8 Stop 3 (pending IP whitelist) |
+| Full suite, lint, typecheck, dead-code audit | PASS | `npm run check && npm run knip` | `ok lint`, `ok typecheck`, `ok test`, `Knip found no issues` |
+| `PAY-6`: `node ace payments:remind` (24h, +2d, 10:00–15:00 WIB, mismatch skip, failed-send retry) | PASS | `node scripts/evidence_run.ts M8 payments-remind -- node ace test unit --files payments_remind.spec.ts` | see below |
+| Belibayar Sandbox 1x live verification (charge, simulate success, inquiry) | NOT RUN | See "Run & view" below (requires `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`) | `.env` currently has empty `BELIBAYAR_API_KEY` / `BELIBAYAR_SECRET` |
 
 Excerpt for `state-machine-and-service` (`tmp/evidence/M8-stop2/logs/state-machine-and-service.log`):
 
@@ -63,6 +63,20 @@ Tests  2 passed (2)
  Time  4s
 ```
 
+Excerpt for `payments-remind` (`tmp/evidence/M8/logs/payments-remind.log`):
+
+```text
+unit / Payment reminders PAY-6 (fixed clock) (tests/unit/payments_remind.spec.ts)
+  ✔ nextPaymentReminderAt follows 24h, 2-day repeat, and 10:00–15:00 Jakarta window (11.67ms)
+  ✔ sendDuePaymentReminders enforces window, online-only, mismatch skip, and failed-send retry (70.72ms)
+❯ Reverted 20 migrations (101 ms)
+
+ PASSED 
+
+Tests  2 passed (2)
+ Time  220ms
+```
+
 ## Run & view
 
 - Migrate: `node ace migration:run`
@@ -70,6 +84,11 @@ Tests  2 passed (2)
 - Customer QRIS flow: sign in at `/masuk`, open an `awaiting_payment` order at `/pesanan/:id`, click **Bayar Sekarang** → `/pesanan/:id/bayar`, press **Bayar** to generate QRIS + countdown, or **Cek status** to inquire.
 - Customer receipt: open a `completed` order at `/pesanan/:id`, click **Lihat Struk** → `/pesanan/:id/struk`.
 - Staff counter cash: sign in at `/staf/masuk`, open `/staf/proses`, switch to the **Bayar** tab, click **Terima Tunai**, enter cash received, and submit.
+- Payment reminders (`PAY-6`): `node ace payments:remind` (sends only during `10:00–15:00` Asia/Jakarta).
+- Belibayar Sandbox 1x verification (once `BELIBAYAR_API_KEY=byr_test_...`, `BELIBAYAR_SECRET=...`, `BELIBAYAR_SANDBOX=true` are set in `.env` and machine IP is whitelisted):
+  ```fish
+  node --input-type=module -e "import 'dotenv/config'; import crypto from 'node:crypto'; const key=process.env.BELIBAYAR_API_KEY, sec=process.env.BELIBAYAR_SECRET, ref='UMC-SBX-'+Date.now(); const sign=(b)=>crypto.createHmac('sha256',sec).update(b).digest('hex'); const cBody=JSON.stringify({reference:ref,amount:15000,pay_method:{method:'qris'},static_qr:false,customer_name:'Sandbox Test',customer_email:'6281200000000@pelanggan.umimaclean.id',expired_time:Math.floor(Date.now()/1000)+900}); const c=await fetch('https://api.belibayar.id/direct/v1/sandbox/payment/charge',{method:'POST',headers:{'X-Api-Key':key,'X-Signature':sign(cBody),'Content-Type':'application/json'},body:cBody}).then(r=>r.json()); console.log('charge:', c); const sBody=JSON.stringify({reference:ref,action:'success'}); const s=await fetch('https://api.belibayar.id/direct/v1/sandbox/payment/simulate',{method:'POST',headers:{'X-Api-Key':key,'X-Signature':sign(sBody),'Content-Type':'application/json'},body:sBody}).then(r=>r.json()); console.log('simulate:', s); const ts=Math.floor(Date.now()/1000).toString(); const q=await fetch('https://api.belibayar.id/direct/v1/sandbox/payment/status/'+ref,{headers:{'X-Api-Key':key,'X-Timestamp':ts,'X-Signature':sign(':'+ts)}}).then(r=>r.json()); console.log('inquiry:', q);"
+  ```
 
 ## Screens
 
@@ -89,9 +108,10 @@ Tests  2 passed (2)
 ## Code tour
 
 - `docs/PRD/{shared,owner,summary}.md`, `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md`, `docs/PLAN.md`, `AGENTS.md`, `inertia/pages/legal/privacy.tsx`: Belibayar migration docs and `D120`.
-- `app/services/turnstile_service.ts`, `tests/unit/turnstile_service.spec.ts`: renamed from `TurnstileGateway` for service-naming consistency.
+- `app/services/{turnstile_service,osrm_service}.ts`, `tests/helpers/fake_turnstile_service.ts`, `tests/unit/turnstile_service.spec.ts`: renamed from `*Gateway` for service-naming consistency.
 - `start/env.ts`, `.env.example`, `.env.test`: `BELIBAYAR_API_KEY`, `BELIBAYAR_SECRET`, `BELIBAYAR_SANDBOX`.
-- `database/migrations/1795600000007_create_payments_table.ts`, `database/schema.ts`, `app/models/payment.ts`, `app/enums/payment_{method,status}_enum.ts`: `payments` table with partial unique `paid` index and `PAYMENT_TRANSITIONS`.
+- `database/migrations/1795600000007_create_payments_table.ts`, `database/migrations/1795600000008_add_last_payment_reminded_at_to_orders_table.ts`, `database/schema.ts`, `app/models/payment.ts`, `app/enums/payment_{method,status}_enum.ts`: `payments` table with partial unique `paid` index, `PAYMENT_TRANSITIONS`, and `orders.last_payment_reminded_at`.
+- `commands/payments_remind.ts`, `tests/unit/payments_remind.spec.ts`: `node ace payments:remind` (`PAY-6`) with fixed-clock tests.
 - `app/services/payment_service.ts`, `app/services/setting_service.ts`, `app/services/workshop_service.ts`: Belibayar Direct API client, payment state machine, QRIS/cash/webhook flows, and re-inspection QRIS cancellation.
 - `app/controllers/{belibayar_webhooks,payments,counter_payments,workshop}_controller.ts`, `app/validators/payment_validator.ts`, `config/shield.ts`, `start/routes.ts`: HTTP endpoints and receipt payment population.
 - `inertia/pages/customer/orders/{pay,receipt,show}.tsx`, `inertia/pages/staff/process/queue.tsx`: QRIS pay page (`qrcode`), customer receipt, Bayar/Struk CTAs, and staff "Terima Tunai" dialog.
@@ -105,4 +125,4 @@ Tests  2 passed (2)
 
 ## Known limitations / deferred
 
-- `PAY-6` (`node ace payments:remind`) and the 1x live Belibayar Sandbox verification (pending machine IP whitelist) are deferred to M8 Stop 3.
+- Belibayar Sandbox 1x live verification is `NOT RUN` because `.env` on this machine does not yet contain `BELIBAYAR_API_KEY` and `BELIBAYAR_SECRET` (webhook delivery to localhost also falls back to inquiry confirmation). Run the command in "Run & view" once sandbox keys are set in `.env`.
