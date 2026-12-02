@@ -381,6 +381,72 @@ export class OtpCodeSchema extends BaseModel {
   declare purpose: OtpPurpose
 }
 
+export class PaymentSchema extends BaseModel {
+  static $columns = [
+    'amount',
+    'billId',
+    'cashReceived',
+    'changeAmount',
+    'channel',
+    'createdAt',
+    'expiresAt',
+    'id',
+    'method',
+    'note',
+    'orderId',
+    'paidAt',
+    'qrContent',
+    'qrUrl',
+    'recordedById',
+    'reference',
+    'settledAmount',
+    'status',
+    'transactionId',
+    'updatedAt',
+  ] as const
+  $columns = PaymentSchema.$columns
+  @column()
+  declare amount: number
+  @column()
+  declare billId: number | null
+  @column()
+  declare cashReceived: number | null
+  @column()
+  declare changeAmount: number | null
+  @column()
+  declare channel: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare method: string
+  @column()
+  declare note: string | null
+  @column()
+  declare orderId: number
+  @column.dateTime()
+  declare paidAt: DateTime | null
+  @column()
+  declare qrContent: string | null
+  @column()
+  declare qrUrl: string | null
+  @column()
+  declare recordedById: number | null
+  @column()
+  declare reference: string | null
+  @column()
+  declare settledAmount: number | null
+  @column()
+  declare status: string
+  @column()
+  declare transactionId: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class PickupSlotSchema extends BaseModel {
   static $columns = [
     'capacity',

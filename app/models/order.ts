@@ -7,6 +7,7 @@ import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
 import OrderPhoto from '#models/order_photo'
+import Payment from '#models/payment'
 import User from '#models/user'
 
 // PostgreSQL returns a `time` as "09:00:00"; the app speaks "09:00" (D103).
@@ -39,6 +40,9 @@ export default class Order extends OrderSchema {
 
   @hasMany(() => Bill)
   declare bills: HasMany<typeof Bill>
+
+  @hasMany(() => Payment)
+  declare payments: HasMany<typeof Payment>
 
   // Orders that take a place in their slot (SLOT-3): a cancelled order frees its place, a skipped
   // pickup keeps it (M5a decision 5).

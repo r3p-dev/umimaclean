@@ -34,4 +34,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   UPLOAD_DIR: Env.schema.string.optional(),
   OSRM_URL: Env.schema.string.optional({ format: 'url', tld: false }),
   OSRM_TIMEOUT_MS: Env.schema.number.optional(),
+
+  BELIBAYAR_API_KEY: Env.schema.string.optional(),
+  BELIBAYAR_SECRET: Env.schema.string.optional(),
+  BELIBAYAR_SANDBOX: Env.schema.boolean.optional(),
 })

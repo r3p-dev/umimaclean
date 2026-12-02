@@ -1,0 +1,823 @@
+import crypto from 'node:crypto'
+import { inject } from '@adonisjs/core'
+import { Exception } from '@adonisjs/core/exceptions'
+import logger from '@adonisjs/core/services/logger'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { DateTime } from 'luxon'
+import { OrderStatus } from '#enums/order_status_enum'
+import { PaymentMethod } from '#enums/payment_method_enum'
+import { PaymentStatus, PaymentStatusLabel } from '#enums/payment_status_enum'
+import { normalizePhone } from '#helpers/phone'
+import ActivityLog from '#models/activity_log'
+import Bill from '#models/bill'
+import Order from '#models/order'
+import Payment from '#models/payment'
+import User from '#models/user'
+import OrderService from '#services/order_service'
+import SettingService from '#services/setting_service'
+import env from '#start/env'
+
+const BELIBAYAR_BASE_URL = 'https://api.belibayar.id'
+const REQUEST_TIMEOUT_MS = 10_000
+const QRIS_EXPIRY_MINUTES = 15
+const QRIS_MAX_CHARGES_PER_WINDOW = 5
+const QRIS_RATE_WINDOW_MINUTES = 15
+
+export type BelibayarPaymentStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'failed'
+
+export interface BelibayarChargeResult {
+  reference: string
+  transactionId: string
+  qrContent: string
+  qrUrl: string | null
+  status: BelibayarPaymentStatus
+  expiresAt: DateTime
+}
+
+export interface BelibayarStatusResult {
+  reference: string
+  transactionId: string | null
+  status: BelibayarPaymentStatus
+  amount: number
+  paidAt: DateTime | null
+  expiresAt: DateTime | null
+}
+
+interface BelibayarApiResponse<T> {
+  success?: boolean
+  messages?: string
+  data?: T
+}
+
+interface BelibayarChargeData {
+  reference?: string
+  transaction_id?: string
+  qr_content?: string
+  qr_url?: string
+  status?: string
+  expired_at?: number
+}
+
+interface BelibayarStatusData {
+  reference?: string
+  transaction_id?: string
+  status?: string
+  amount?: number
+  paid_at?: number
+  expired_at?: number
+}
+
+interface TransitionOptions {
+  actor: User | null
+  note?: string | null
+  settledAmount?: number | null
+  transactionId?: string | null
+  paidAt?: DateTime | null
+}
+
+export function placeholderEmailForPhone(phone: string): string {
+  const normalized = normalizePhone(phone) || 'pelanggan'
+  return `${normalized}@pelanggan.umimaclean.id`
+}
+
+function mapBelibayarStatus(raw: string | undefined): BelibayarPaymentStatus {
+  switch (raw?.toLowerCase()) {
+    case 'paid':
+    case 'settlement':
+    case 'success':
+      return 'paid'
+    case 'expired':
+    case 'expire':
+      return 'expired'
+    case 'cancelled':
+    case 'canceled':
+    case 'cancel':
+      return 'cancelled'
+    case 'failed':
+    case 'deny':
+    case 'failure':
+      return 'failed'
+    default:
+      return 'pending'
+  }
+}
+
+@inject()
+export default class PaymentService {
+  constructor(
+    protected orderService: OrderService,
+    protected settings: SettingService
+  ) {}
+
+  #getApiKey(): string | undefined {
+    const key = env.get('BELIBAYAR_API_KEY')?.trim()
+    return key || undefined
+  }
+
+  #getSecret(): string | undefined {
+    const secret = env.get('BELIBAYAR_SECRET')?.trim()
+    return secret || undefined
+  }
+
+  #apiPrefix(): string {
+    const sandbox = env.get('BELIBAYAR_SANDBOX') ?? true
+    return sandbox ? '/direct/v1/sandbox' : '/direct/v1'
+  }
+
+  #signRawBody(rawBody: string, secret: string): string {
+    return crypto.createHmac('sha256', secret).update(rawBody).digest('hex')
+  }
+
+  // Belibayar GET /direct/v1/payment/status/:reference uses legacy v1 signature:
+  // canonical = ":" + unix_seconds_timestamp with X-Timestamp header.
+  #signLegacyGet(timestamp: string, secret: string): string {
+    return crypto.createHmac('sha256', secret).update(`:${timestamp}`).digest('hex')
+  }
+
+  isBelibayarConfigured(): boolean {
+    return Boolean(this.#getApiKey() && this.#getSecret())
+  }
+
+  verifyWebhookSignature(rawBody: string | Buffer, signatureHeader: string | undefined): boolean {
+    const secret = this.#getSecret()
+    if (!secret || !signatureHeader) {
+      return false
+    }
+
+    const trimmed = signatureHeader.trim().toLowerCase()
+    if (!/^[0-9a-f]{64}$/.test(trimmed)) {
+      return false
+    }
+
+    const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex')
+    return crypto.timingSafeEqual(Buffer.from(trimmed, 'hex'), Buffer.from(expected, 'hex'))
+  }
+
+  async chargeQris(input: {
+    reference: string
+    amount: number
+    customerName: string
+    customerPhone: string
+    expiredTimeSeconds: number
+    callbackUrl?: string
+  }): Promise<BelibayarChargeResult> {
+    const apiKey = this.#getApiKey()
+    const secret = this.#getSecret()
+    if (!apiKey || !secret) {
+      throw new Exception('Pembayaran QRIS sedang tidak tersedia.', { status: 503 })
+    }
+
+    const payload: Record<string, unknown> = {
+      reference: input.reference,
+      amount: input.amount,
+      pay_method: { method: 'qris' },
+      static_qr: false,
+      customer_name: input.customerName,
+      customer_email: placeholderEmailForPhone(input.customerPhone),
+      expired_time: input.expiredTimeSeconds,
+    }
+    if (input.callbackUrl) {
+      payload.callback_url = input.callbackUrl
+    }
+
+    const rawBody = JSON.stringify(payload)
+    const signature = this.#signRawBody(rawBody, secret)
+    const url = `${BELIBAYAR_BASE_URL}${this.#apiPrefix()}/payment/charge`
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-Api-Key': apiKey,
+        'X-Signature': signature,
+        'Content-Type': 'application/json',
+      },
+      body: rawBody,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+
+    const json = (await response.json()) as BelibayarApiResponse<BelibayarChargeData>
+    if (!response.ok || !json.success || !json.data) {
+      logger.warn(
+        { status: response.status, reference: input.reference, messages: json.messages },
+        'Belibayar charge request failed'
+      )
+      throw new Exception('Gagal membuat kode QRIS. Silakan coba lagi atau bayar di toko.', {
+        status: 502,
+      })
+    }
+
+    const data = json.data
+    if (!data.transaction_id || !data.qr_content || !data.expired_at) {
+      throw new Exception('Respons Belibayar tidak lengkap.', { status: 502 })
+    }
+
+    return {
+      reference: data.reference ?? input.reference,
+      transactionId: data.transaction_id,
+      qrContent: data.qr_content,
+      qrUrl: data.qr_url ?? null,
+      status: mapBelibayarStatus(data.status),
+      expiresAt: DateTime.fromSeconds(data.expired_at),
+    }
+  }
+
+  async inquiryStatus(reference: string): Promise<BelibayarStatusResult> {
+    const apiKey = this.#getApiKey()
+    const secret = this.#getSecret()
+    if (!apiKey || !secret) {
+      throw new Exception('Pembayaran QRIS sedang tidak tersedia.', { status: 503 })
+    }
+
+    const timestamp = Math.floor(Date.now() / 1000).toString()
+    const signature = this.#signLegacyGet(timestamp, secret)
+    const url = `${BELIBAYAR_BASE_URL}${this.#apiPrefix()}/payment/status/${encodeURIComponent(reference)}`
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'X-Api-Key': apiKey,
+        'X-Timestamp': timestamp,
+        'X-Signature': signature,
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+
+    const json = (await response.json()) as BelibayarApiResponse<BelibayarStatusData>
+    if (!response.ok || !json.success || !json.data) {
+      logger.warn(
+        { status: response.status, reference, messages: json.messages },
+        'Belibayar status inquiry failed'
+      )
+      throw new Exception('Gagal memeriksa status pembayaran. Coba beberapa saat lagi.', {
+        status: 502,
+      })
+    }
+
+    const data = json.data
+    return {
+      reference: data.reference ?? reference,
+      transactionId: data.transaction_id ?? null,
+      status: mapBelibayarStatus(data.status),
+      amount: typeof data.amount === 'number' ? data.amount : 0,
+      paidAt: typeof data.paid_at === 'number' ? DateTime.fromSeconds(data.paid_at) : null,
+      expiresAt: typeof data.expired_at === 'number' ? DateTime.fromSeconds(data.expired_at) : null,
+    }
+  }
+
+  async cancelCharge(reference: string, reason?: string): Promise<boolean> {
+    const apiKey = this.#getApiKey()
+    const secret = this.#getSecret()
+    if (!apiKey || !secret) {
+      return false
+    }
+
+    const rawBody = JSON.stringify({
+      reference,
+      reason: reason ?? 'Dibatalkan oleh sistem merchant',
+    })
+    const signature = this.#signRawBody(rawBody, secret)
+    const url = `${BELIBAYAR_BASE_URL}${this.#apiPrefix()}/payment/cancel`
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-Api-Key': apiKey,
+          'X-Signature': signature,
+          'Content-Type': 'application/json',
+        },
+        body: rawBody,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      })
+
+      const json = (await response.json()) as BelibayarApiResponse<{ status?: string }>
+      if (!response.ok || !json.success) {
+        logger.warn(
+          { status: response.status, reference, messages: json.messages },
+          'Belibayar cancel request failed'
+        )
+        return false
+      }
+
+      return true
+    } catch (error) {
+      logger.warn({ error, reference }, 'Belibayar cancel request failed')
+      return false
+    }
+  }
+
+  // PAY-3, PAY-7: the single writer of Payment.status.
+  async transitionPayment(
+    payment: Payment,
+    nextStatus: PaymentStatus,
+    options: TransitionOptions,
+    transaction: TransactionClientContract
+  ): Promise<Payment> {
+    const locked = await Payment.query({ client: transaction })
+      .where('id', payment.id)
+      .forUpdate()
+      .firstOrFail()
+
+    const current = locked.status as PaymentStatus
+    if (!locked.canTransitionTo(nextStatus)) {
+      throw new Exception(
+        `Status pembayaran tidak bisa diubah dari "${PaymentStatusLabel[current]}" ke "${PaymentStatusLabel[nextStatus]}".`,
+        { status: 409 }
+      )
+    }
+
+    const updates: Partial<Payment> = { status: nextStatus }
+    if (options.note !== undefined) updates.note = options.note
+    if (options.settledAmount !== undefined) updates.settledAmount = options.settledAmount
+    if (options.transactionId !== undefined) updates.transactionId = options.transactionId
+    if (options.paidAt !== undefined) updates.paidAt = options.paidAt
+
+    try {
+      await locked.useTransaction(transaction).merge(updates).save()
+    } catch (error) {
+      const pgCode = (error as { code?: string; constraint?: string })?.code
+      const constraint = (error as { constraint?: string })?.constraint
+      if (pgCode === '23505' && constraint === 'payments_one_paid_per_order_unique') {
+        throw new Exception('Pesanan ini sudah dibayar.', { status: 409 })
+      }
+      throw error
+    }
+
+    if (options.actor?.canAccessStaff()) {
+      await ActivityLog.create(
+        {
+          userId: options.actor.id,
+          orderId: locked.orderId,
+          category: 'payments',
+          action: 'payments.status',
+          description: `Pembayaran #${locked.id}: ${PaymentStatusLabel[nextStatus]}`,
+          isSensitive: false,
+        },
+        { client: transaction }
+      )
+    }
+
+    return locked
+  }
+
+  async getPayPageContext(orderId: number) {
+    const order = await Order.query()
+      .where('id', orderId)
+      .preload('user')
+      .preload('bills', (bills) =>
+        bills.whereNull('replaced_at').preload('lines', (lines) => lines.orderBy('id', 'asc'))
+      )
+      .firstOrFail()
+
+    const activeBill = order.bills[0] ?? null
+    const payments = await Payment.query().where('order_id', order.id).orderBy('id', 'desc')
+    const paidPayment = payments.find((p) => p.status === PaymentStatus.PAID) ?? null
+    const latestQris = payments.find((p) => p.method === PaymentMethod.QRIS) ?? null
+    const methods = await this.settings.getPaymentMethodSettings()
+
+    return {
+      order,
+      activeBill,
+      paidPayment,
+      latestQris,
+      qrisAvailable: methods.qris && this.isBelibayarConfigured(),
+      qrisEnabledByStore: methods.qris,
+      belibayarConfigured: this.isBelibayarConfigured(),
+    }
+  }
+
+  // PAY-1, CUST-10: create or return a live 15-minute QRIS charge (max 5 new charges / 15 min).
+  async startQrisPayment(orderId: number): Promise<Payment> {
+    const methods = await this.settings.getPaymentMethodSettings()
+    if (!methods.qris || !this.isBelibayarConfigured()) {
+      throw new Exception('Pembayaran QRIS sedang tidak tersedia. Silakan bayar di toko.', {
+        status: 503,
+      })
+    }
+
+    const order = await Order.query()
+      .where('id', orderId)
+      .preload('user')
+      .preload('bills', (bills) => bills.whereNull('replaced_at'))
+      .firstOrFail()
+
+    if (order.status !== OrderStatus.AWAITING_PAYMENT) {
+      throw new Exception(`Pesanan ${order.number()} tidak sedang menunggu pembayaran.`, {
+        status: 409,
+      })
+    }
+
+    const activeBill = order.bills[0]
+    if (!activeBill) {
+      throw new Exception(`Tagihan aktif untuk pesanan ${order.number()} belum tersedia.`, {
+        status: 409,
+      })
+    }
+
+    const alreadyPaid = await Payment.query()
+      .where('order_id', order.id)
+      .where('status', PaymentStatus.PAID)
+      .first()
+    if (alreadyPaid) {
+      throw new Exception('Pesanan ini sudah dibayar.', { status: 409 })
+    }
+
+    const now = DateTime.now()
+    const liveQris = await Payment.query()
+      .where('order_id', order.id)
+      .where('bill_id', activeBill.id)
+      .where('method', PaymentMethod.QRIS)
+      .where('status', PaymentStatus.PENDING)
+      .where('expires_at', '>', now.toSQL()!)
+      .orderBy('id', 'desc')
+      .first()
+
+    if (liveQris) {
+      return liveQris
+    }
+
+    const windowStart = now.minus({ minutes: QRIS_RATE_WINDOW_MINUTES })
+    const recentRow = await Payment.query()
+      .where('order_id', order.id)
+      .where('method', PaymentMethod.QRIS)
+      .where('created_at', '>=', windowStart.toSQL()!)
+      .count('* as total')
+      .first()
+
+    const recentCount = Number(recentRow?.$extras.total ?? 0)
+    if (recentCount >= QRIS_MAX_CHARGES_PER_WINDOW) {
+      throw new Exception(
+        'Terlalu banyak permintaan kode QRIS. Tunggu beberapa menit sebelum mencoba lagi.',
+        { status: 429 }
+      )
+    }
+
+    const suffix = crypto.randomBytes(3).toString('hex')
+    const reference = `${order.number()}-Q${recentCount + 1}-${suffix}`
+    const expiredTimeSeconds = Math.floor(now.plus({ minutes: QRIS_EXPIRY_MINUTES }).toSeconds())
+
+    const charge = await this.chargeQris({
+      reference,
+      amount: activeBill.total,
+      customerName: order.user?.fullName ?? 'Pelanggan',
+      customerPhone: order.user?.phone ?? '',
+      expiredTimeSeconds,
+    })
+
+    return Payment.create({
+      orderId: order.id,
+      billId: activeBill.id,
+      method: PaymentMethod.QRIS,
+      channel: 'QRIS',
+      status: PaymentStatus.PENDING,
+      amount: activeBill.total,
+      reference: charge.reference,
+      transactionId: charge.transactionId,
+      qrContent: charge.qrContent,
+      qrUrl: charge.qrUrl,
+      expiresAt: charge.expiresAt,
+    })
+  }
+
+  // PAY-2: manual "Cek status" inquiry against Belibayar.
+  async checkQrisStatus(orderId: number): Promise<Payment | null> {
+    const payment = await Payment.query()
+      .where('order_id', orderId)
+      .where('method', PaymentMethod.QRIS)
+      .whereNotNull('reference')
+      .orderBy('id', 'desc')
+      .first()
+
+    if (!payment || !payment.reference) {
+      return null
+    }
+
+    if (
+      payment.status !== PaymentStatus.PENDING &&
+      payment.status !== PaymentStatus.CANCEL_FAILED
+    ) {
+      return payment
+    }
+
+    const gatewayStatus = await this.inquiryStatus(payment.reference)
+    const result = await this.applyBelibayarStatus(payment.reference, gatewayStatus)
+    return result.payment
+  }
+
+  // PAY-2, PAY-4, PAY-7: idempotently apply Belibayar status confirmed via inquiry.
+  async applyBelibayarStatus(
+    reference: string,
+    gatewayResult: BelibayarStatusResult
+  ): Promise<{ payment: Payment | null; changed: boolean }> {
+    return db.transaction(async (trx) => {
+      const payment = await Payment.query({ client: trx })
+        .where('reference', reference)
+        .forUpdate()
+        .first()
+
+      if (!payment) {
+        return { payment: null, changed: false }
+      }
+
+      const currentStatus = payment.status as PaymentStatus
+      if (
+        currentStatus !== PaymentStatus.PENDING &&
+        currentStatus !== PaymentStatus.CANCEL_FAILED
+      ) {
+        return { payment, changed: false }
+      }
+
+      const order = await Order.query({ client: trx })
+        .where('id', payment.orderId)
+        .forUpdate()
+        .firstOrFail()
+
+      const activeBill = await Bill.query({ client: trx })
+        .where('order_id', order.id)
+        .whereNull('replaced_at')
+        .first()
+
+      const existingPaid = await Payment.query({ client: trx })
+        .where('order_id', order.id)
+        .where('status', PaymentStatus.PAID)
+        .first()
+
+      if (currentStatus === PaymentStatus.CANCEL_FAILED) {
+        if (gatewayResult.status === 'paid') {
+          const updated = await this.transitionPayment(
+            payment,
+            PaymentStatus.REFUND_DUE,
+            {
+              actor: null,
+              settledAmount: gatewayResult.amount,
+              transactionId: gatewayResult.transactionId ?? payment.transactionId,
+              paidAt: gatewayResult.paidAt ?? DateTime.now(),
+              note: 'Pembayaran masuk setelah pembatalan gagal',
+            },
+            trx
+          )
+          return { payment: updated, changed: true }
+        }
+        if (gatewayResult.status === 'cancelled') {
+          const updated = await this.transitionPayment(
+            payment,
+            PaymentStatus.CANCELLED,
+            { actor: null, note: 'Dikonfirmasi dibatalkan oleh Belibayar' },
+            trx
+          )
+          return { payment: updated, changed: true }
+        }
+        return { payment, changed: false }
+      }
+
+      // currentStatus === 'pending'
+      if (gatewayResult.status === 'paid') {
+        if (
+          existingPaid ||
+          order.status === OrderStatus.CANCELLED ||
+          !activeBill ||
+          payment.billId !== activeBill.id
+        ) {
+          const updated = await this.transitionPayment(
+            payment,
+            PaymentStatus.REFUND_DUE,
+            {
+              actor: null,
+              settledAmount: gatewayResult.amount,
+              transactionId: gatewayResult.transactionId ?? payment.transactionId,
+              paidAt: gatewayResult.paidAt ?? DateTime.now(),
+              note: 'Pembayaran QRIS masuk untuk pesanan yang sudah dibayar/dibatalkan/diganti',
+            },
+            trx
+          )
+          return { payment: updated, changed: true }
+        }
+
+        if (gatewayResult.amount !== activeBill.total) {
+          const updated = await this.transitionPayment(
+            payment,
+            PaymentStatus.AMOUNT_MISMATCH,
+            {
+              actor: null,
+              settledAmount: gatewayResult.amount,
+              transactionId: gatewayResult.transactionId ?? payment.transactionId,
+              paidAt: gatewayResult.paidAt ?? DateTime.now(),
+              note: `Nominal Belibayar (${gatewayResult.amount}) berbeda dengan tagihan (${activeBill.total})`,
+            },
+            trx
+          )
+          return { payment: updated, changed: true }
+        }
+
+        const updated = await this.transitionPayment(
+          payment,
+          PaymentStatus.PAID,
+          {
+            actor: null,
+            settledAmount: gatewayResult.amount,
+            transactionId: gatewayResult.transactionId ?? payment.transactionId,
+            paidAt: gatewayResult.paidAt ?? DateTime.now(),
+          },
+          trx
+        )
+
+        if (order.status === OrderStatus.AWAITING_PAYMENT) {
+          await this.orderService.transitionOrder(
+            order,
+            OrderStatus.IN_CLEANING,
+            { actor: null, note: 'Pembayaran QRIS lunas' },
+            trx
+          )
+        }
+
+        return { payment: updated, changed: true }
+      }
+
+      if (gatewayResult.status === 'expired') {
+        const updated = await this.transitionPayment(
+          payment,
+          PaymentStatus.EXPIRED,
+          { actor: null },
+          trx
+        )
+        return { payment: updated, changed: true }
+      }
+
+      if (gatewayResult.status === 'failed') {
+        const updated = await this.transitionPayment(
+          payment,
+          PaymentStatus.FAILED,
+          { actor: null },
+          trx
+        )
+        return { payment: updated, changed: true }
+      }
+
+      if (gatewayResult.status === 'cancelled') {
+        const updated = await this.transitionPayment(
+          payment,
+          PaymentStatus.CANCELLED,
+          { actor: null },
+          trx
+        )
+        return { payment: updated, changed: true }
+      }
+
+      return { payment, changed: false }
+    })
+  }
+
+  // PAY-2: verify X-Belibayar-Signature, skip withdrawal.* events, confirm via inquiry, apply.
+  async handleWebhook(
+    rawBody: string,
+    signatureHeader: string | undefined
+  ): Promise<{ ignored: boolean; changed: boolean }> {
+    if (!this.verifyWebhookSignature(rawBody, signatureHeader)) {
+      throw new Exception('Signature webhook tidak valid.', { status: 403 })
+    }
+
+    let payload: Record<string, unknown>
+    try {
+      payload = JSON.parse(rawBody) as Record<string, unknown>
+    } catch {
+      throw new Exception('Payload webhook tidak valid.', { status: 400 })
+    }
+
+    // Belibayar sends withdrawal.* webhooks with an `event` key to the same URL; acknowledge 200.
+    if (Object.hasOwn(payload, 'event')) {
+      return { ignored: true, changed: false }
+    }
+
+    const reference = typeof payload.reference === 'string' ? payload.reference.trim() : ''
+    if (!reference) {
+      throw new Exception('Referensi webhook tidak ditemukan.', { status: 400 })
+    }
+
+    const inquiry = await this.inquiryStatus(reference)
+    const result = await this.applyBelibayarStatus(reference, inquiry)
+    return { ignored: false, changed: result.changed }
+  }
+
+  // STAFF-14, PAY-4: counter cash payment without calling Belibayar; cancels any live QRIS after commit.
+  async recordCashPayment(orderId: number, cashReceived: number, actor: User): Promise<Payment> {
+    const methods = await this.settings.getPaymentMethodSettings()
+    if (!methods.cash) {
+      throw new Exception('Pembayaran tunai sedang dinonaktifkan.', { status: 409 })
+    }
+
+    const created = await db.transaction(async (trx) => {
+      const order = await Order.query({ client: trx })
+        .where('id', orderId)
+        .forUpdate()
+        .firstOrFail()
+
+      if (order.status !== OrderStatus.AWAITING_PAYMENT) {
+        throw new Exception(`Pesanan ${order.number()} tidak sedang menunggu pembayaran.`, {
+          status: 409,
+        })
+      }
+
+      const activeBill = await Bill.query({ client: trx })
+        .where('order_id', order.id)
+        .whereNull('replaced_at')
+        .first()
+
+      if (!activeBill) {
+        throw new Exception(`Tagihan aktif untuk pesanan ${order.number()} belum ada.`, {
+          status: 409,
+        })
+      }
+
+      if (cashReceived < activeBill.total) {
+        throw new Exception('Uang tunai yang diterima kurang dari total tagihan.', {
+          status: 422,
+        })
+      }
+
+      let payment: Payment
+      try {
+        payment = await Payment.create(
+          {
+            orderId: order.id,
+            billId: activeBill.id,
+            method: PaymentMethod.CASH,
+            channel: 'Tunai',
+            status: PaymentStatus.PAID,
+            amount: activeBill.total,
+            settledAmount: activeBill.total,
+            cashReceived,
+            changeAmount: cashReceived - activeBill.total,
+            paidAt: DateTime.now(),
+            recordedById: actor.id,
+          },
+          { client: trx }
+        )
+      } catch (error) {
+        const pgCode = (error as { code?: string; constraint?: string })?.code
+        const constraint = (error as { constraint?: string })?.constraint
+        if (pgCode === '23505' && constraint === 'payments_one_paid_per_order_unique') {
+          throw new Exception('Pesanan ini sudah dibayar.', { status: 409 })
+        }
+        throw error
+      }
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          orderId: order.id,
+          category: 'payments',
+          action: 'payments.cash',
+          description: `${order.number()}: pembayaran tunai Rp${activeBill.total.toLocaleString('id-ID')} diterima`,
+          isSensitive: false,
+        },
+        { client: trx }
+      )
+
+      await this.orderService.transitionOrder(
+        order,
+        OrderStatus.IN_CLEANING,
+        { actor, note: 'Pembayaran tunai diterima' },
+        trx
+      )
+
+      return payment
+    })
+
+    await this.cancelLiveQrisPayments(orderId, 'Pesanan dibayar tunai', actor)
+    return created
+  }
+
+  // PAY-4: cancel any live pending QRIS charges after commit (never throws to caller).
+  async cancelLiveQrisPayments(
+    orderId: number,
+    reason: string,
+    actor: User | null = null
+  ): Promise<void> {
+    const pendingQris = await Payment.query()
+      .where('order_id', orderId)
+      .where('method', PaymentMethod.QRIS)
+      .where('status', PaymentStatus.PENDING)
+      .whereNotNull('reference')
+
+    for (const payment of pendingQris) {
+      if (!payment.reference) continue
+      const ok = await this.cancelCharge(payment.reference, reason)
+      await db.transaction(async (trx) => {
+        const locked = await Payment.query({ client: trx })
+          .where('id', payment.id)
+          .forUpdate()
+          .first()
+        if (!locked || locked.status !== PaymentStatus.PENDING) {
+          return
+        }
+        await this.transitionPayment(
+          locked,
+          ok ? PaymentStatus.CANCELLED : PaymentStatus.CANCEL_FAILED,
+          { actor, note: reason },
+          trx
+        )
+      })
+    }
+  }
+}

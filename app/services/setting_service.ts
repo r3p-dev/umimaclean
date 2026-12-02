@@ -24,9 +24,16 @@ export type OpeningHoursSetting = {
   }
 }
 
+export interface PaymentMethodsSetting {
+  [key: string]: boolean
+  qris: boolean
+  cash: boolean
+}
+
 export interface SettingValues {
   store: StoreInfoSetting
   opening_hours: OpeningHoursSetting
+  payment_methods: PaymentMethodsSetting
 }
 
 export type SettingKey = keyof SettingValues
@@ -50,9 +57,15 @@ export const DEFAULT_OPENING_HOURS: OpeningHoursSetting = {
   closure: { isClosed: false, startsAt: null, endsAt: null, note: null },
 }
 
+export const DEFAULT_PAYMENT_METHODS: PaymentMethodsSetting = {
+  qris: true,
+  cash: true,
+}
+
 export const DEFAULT_SETTINGS: SettingValues = {
   store: DEFAULT_STORE_SETTING,
   opening_hours: DEFAULT_OPENING_HOURS,
+  payment_methods: DEFAULT_PAYMENT_METHODS,
 }
 
 @inject()
@@ -68,6 +81,14 @@ export default class SettingService {
       ...validated,
       lat: validated.lat ?? DEFAULT_STORE_SETTING.lat,
       lng: validated.lng ?? DEFAULT_STORE_SETTING.lng,
+    }
+  }
+
+  async getPaymentMethodSettings(): Promise<PaymentMethodsSetting> {
+    const row = await Setting.findBy('key', 'payment_methods')
+    return {
+      ...DEFAULT_PAYMENT_METHODS,
+      ...((row?.value as Record<string, boolean> | undefined) ?? {}),
     }
   }
 
