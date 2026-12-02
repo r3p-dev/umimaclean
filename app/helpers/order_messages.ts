@@ -36,3 +36,9 @@ export function billReadyText(order: { id: number; number: string }, total: numb
   const baseUrl = env.get('APP_URL').replace(/\/$/, '')
   return `Tagihan pesanan ${order.number} sudah siap, total ${formatRupiah(total)}. Rincian dan pembayaran: ${baseUrl}/pesanan/${order.id}`
 }
+
+// MSG-1.4 (PAY-6, online orders only): payment reminder while awaiting_payment.
+export function paymentReminderText(order: { id: number; number: string }, total: number) {
+  const baseUrl = env.get('APP_URL').replace(/\/$/, '')
+  return `Pengingat pembayaran pesanan ${order.number} sebesar ${formatRupiah(total)}. Rincian dan pembayaran: ${baseUrl}/pesanan/${order.id}/bayar`
+}

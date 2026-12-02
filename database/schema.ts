@@ -302,6 +302,7 @@ export class OrderSchema extends BaseModel {
     'createdAt',
     'deliveredToName',
     'id',
+    'lastPaymentRemindedAt',
     'note',
     'pickupDate',
     'pickupEndsAt',
@@ -323,6 +324,8 @@ export class OrderSchema extends BaseModel {
   declare deliveredToName: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column.dateTime()
+  declare lastPaymentRemindedAt: DateTime | null
   @column()
   declare note: string | null
   @column.date()

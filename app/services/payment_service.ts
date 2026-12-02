@@ -5,9 +5,12 @@ import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
+import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
 import { PaymentMethod } from '#enums/payment_method_enum'
 import { PaymentStatus, PaymentStatusLabel } from '#enums/payment_status_enum'
+import { ZONE } from '#helpers/opening_hours'
+import { paymentReminderText } from '#helpers/order_messages'
 import { normalizePhone } from '#helpers/phone'
 import ActivityLog from '#models/activity_log'
 import Bill from '#models/bill'
@@ -16,6 +19,7 @@ import Payment from '#models/payment'
 import User from '#models/user'
 import OrderService from '#services/order_service'
 import SettingService from '#services/setting_service'
+import WhatsAppService from '#services/whatsapp_service'
 import env from '#start/env'
 
 const BELIBAYAR_BASE_URL = 'https://api.belibayar.id'
@@ -23,6 +27,29 @@ const REQUEST_TIMEOUT_MS = 10_000
 const QRIS_EXPIRY_MINUTES = 15
 const QRIS_MAX_CHARGES_PER_WINDOW = 5
 const QRIS_RATE_WINDOW_MINUTES = 15
+const REMINDER_WINDOW_START_HOUR = 10
+const REMINDER_WINDOW_END_HOUR = 15
+
+// PAY-6: first reminder 24h after bill, then every 2 days; clamped to 10:00–15:00 Asia/Jakarta.
+export function nextPaymentReminderAt(
+  billCreatedAt: DateTime,
+  lastRemindedAt: DateTime | null
+): DateTime {
+  const rawDue = lastRemindedAt
+    ? lastRemindedAt.plus({ days: 2 })
+    : billCreatedAt.plus({ hours: 24 })
+  const jakarta = rawDue.setZone(ZONE)
+
+  if (jakarta.hour < REMINDER_WINDOW_START_HOUR) {
+    return jakarta.set({ hour: REMINDER_WINDOW_START_HOUR, minute: 0, second: 0, millisecond: 0 })
+  }
+  if (jakarta.hour >= REMINDER_WINDOW_END_HOUR) {
+    return jakarta
+      .plus({ days: 1 })
+      .set({ hour: REMINDER_WINDOW_START_HOUR, minute: 0, second: 0, millisecond: 0 })
+  }
+  return jakarta
+}
 
 export type BelibayarPaymentStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'failed'
 
@@ -107,7 +134,8 @@ function mapBelibayarStatus(raw: string | undefined): BelibayarPaymentStatus {
 export default class PaymentService {
   constructor(
     protected orderService: OrderService,
-    protected settings: SettingService
+    protected settings: SettingService,
+    protected whatsapp: WhatsAppService
   ) {}
 
   #getApiKey(): string | undefined {
@@ -500,15 +528,15 @@ export default class PaymentService {
       return payment
     }
 
-    const gatewayStatus = await this.inquiryStatus(payment.reference)
-    const result = await this.applyBelibayarStatus(payment.reference, gatewayStatus)
+    const belibayarStatus = await this.inquiryStatus(payment.reference)
+    const result = await this.applyBelibayarStatus(payment.reference, belibayarStatus)
     return result.payment
   }
 
   // PAY-2, PAY-4, PAY-7: idempotently apply Belibayar status confirmed via inquiry.
   async applyBelibayarStatus(
     reference: string,
-    gatewayResult: BelibayarStatusResult
+    belibayarResult: BelibayarStatusResult
   ): Promise<{ payment: Payment | null; changed: boolean }> {
     return db.transaction(async (trx) => {
       const payment = await Payment.query({ client: trx })
@@ -544,22 +572,22 @@ export default class PaymentService {
         .first()
 
       if (currentStatus === PaymentStatus.CANCEL_FAILED) {
-        if (gatewayResult.status === 'paid') {
+        if (belibayarResult.status === 'paid') {
           const updated = await this.transitionPayment(
             payment,
             PaymentStatus.REFUND_DUE,
             {
               actor: null,
-              settledAmount: gatewayResult.amount,
-              transactionId: gatewayResult.transactionId ?? payment.transactionId,
-              paidAt: gatewayResult.paidAt ?? DateTime.now(),
+              settledAmount: belibayarResult.amount,
+              transactionId: belibayarResult.transactionId ?? payment.transactionId,
+              paidAt: belibayarResult.paidAt ?? DateTime.now(),
               note: 'Pembayaran masuk setelah pembatalan gagal',
             },
             trx
           )
           return { payment: updated, changed: true }
         }
-        if (gatewayResult.status === 'cancelled') {
+        if (belibayarResult.status === 'cancelled') {
           const updated = await this.transitionPayment(
             payment,
             PaymentStatus.CANCELLED,
@@ -572,7 +600,7 @@ export default class PaymentService {
       }
 
       // currentStatus === 'pending'
-      if (gatewayResult.status === 'paid') {
+      if (belibayarResult.status === 'paid') {
         if (
           existingPaid ||
           order.status === OrderStatus.CANCELLED ||
@@ -584,9 +612,9 @@ export default class PaymentService {
             PaymentStatus.REFUND_DUE,
             {
               actor: null,
-              settledAmount: gatewayResult.amount,
-              transactionId: gatewayResult.transactionId ?? payment.transactionId,
-              paidAt: gatewayResult.paidAt ?? DateTime.now(),
+              settledAmount: belibayarResult.amount,
+              transactionId: belibayarResult.transactionId ?? payment.transactionId,
+              paidAt: belibayarResult.paidAt ?? DateTime.now(),
               note: 'Pembayaran QRIS masuk untuk pesanan yang sudah dibayar/dibatalkan/diganti',
             },
             trx
@@ -594,16 +622,16 @@ export default class PaymentService {
           return { payment: updated, changed: true }
         }
 
-        if (gatewayResult.amount !== activeBill.total) {
+        if (belibayarResult.amount !== activeBill.total) {
           const updated = await this.transitionPayment(
             payment,
             PaymentStatus.AMOUNT_MISMATCH,
             {
               actor: null,
-              settledAmount: gatewayResult.amount,
-              transactionId: gatewayResult.transactionId ?? payment.transactionId,
-              paidAt: gatewayResult.paidAt ?? DateTime.now(),
-              note: `Nominal Belibayar (${gatewayResult.amount}) berbeda dengan tagihan (${activeBill.total})`,
+              settledAmount: belibayarResult.amount,
+              transactionId: belibayarResult.transactionId ?? payment.transactionId,
+              paidAt: belibayarResult.paidAt ?? DateTime.now(),
+              note: `Nominal Belibayar (${belibayarResult.amount}) berbeda dengan tagihan (${activeBill.total})`,
             },
             trx
           )
@@ -615,9 +643,9 @@ export default class PaymentService {
           PaymentStatus.PAID,
           {
             actor: null,
-            settledAmount: gatewayResult.amount,
-            transactionId: gatewayResult.transactionId ?? payment.transactionId,
-            paidAt: gatewayResult.paidAt ?? DateTime.now(),
+            settledAmount: belibayarResult.amount,
+            transactionId: belibayarResult.transactionId ?? payment.transactionId,
+            paidAt: belibayarResult.paidAt ?? DateTime.now(),
           },
           trx
         )
@@ -634,7 +662,7 @@ export default class PaymentService {
         return { payment: updated, changed: true }
       }
 
-      if (gatewayResult.status === 'expired') {
+      if (belibayarResult.status === 'expired') {
         const updated = await this.transitionPayment(
           payment,
           PaymentStatus.EXPIRED,
@@ -644,7 +672,7 @@ export default class PaymentService {
         return { payment: updated, changed: true }
       }
 
-      if (gatewayResult.status === 'failed') {
+      if (belibayarResult.status === 'failed') {
         const updated = await this.transitionPayment(
           payment,
           PaymentStatus.FAILED,
@@ -654,7 +682,7 @@ export default class PaymentService {
         return { payment: updated, changed: true }
       }
 
-      if (gatewayResult.status === 'cancelled') {
+      if (belibayarResult.status === 'cancelled') {
         const updated = await this.transitionPayment(
           payment,
           PaymentStatus.CANCELLED,
@@ -819,5 +847,59 @@ export default class PaymentService {
         )
       })
     }
+  }
+
+  // PAY-6: send due payment reminders for online orders in 10:00–15:00 Asia/Jakarta. Never calls Belibayar.
+  async sendDuePaymentReminders(now: DateTime = DateTime.now()): Promise<{
+    checked: number
+    sent: number
+    skippedOutsideWindow: boolean
+  }> {
+    const jakartaNow = now.setZone(ZONE)
+    if (
+      jakartaNow.hour < REMINDER_WINDOW_START_HOUR ||
+      jakartaNow.hour >= REMINDER_WINDOW_END_HOUR
+    ) {
+      return { checked: 0, sent: 0, skippedOutsideWindow: true }
+    }
+
+    const candidates = await Order.query()
+      .where('source', OrderSource.ONLINE)
+      .where('status', OrderStatus.AWAITING_PAYMENT)
+      .preload('user')
+      .preload('bills', (bills) => bills.whereNull('replaced_at'))
+      .preload('payments')
+
+    let sent = 0
+    for (const order of candidates) {
+      const activeBill = order.bills[0]
+      if (!activeBill || !order.user?.phone) {
+        continue
+      }
+
+      const hasPaid = order.payments.some((p) => p.status === PaymentStatus.PAID)
+      const hasMismatch = order.payments.some((p) => p.status === PaymentStatus.AMOUNT_MISMATCH)
+      if (hasPaid || hasMismatch) {
+        continue
+      }
+
+      const dueAt = nextPaymentReminderAt(activeBill.createdAt, order.lastPaymentRemindedAt)
+      if (jakartaNow < dueAt) {
+        continue
+      }
+
+      try {
+        const text = paymentReminderText({ id: order.id, number: order.number() }, activeBill.total)
+        const result = await this.whatsapp.sendMessage(order.user.phone, text, 'payment_reminder')
+        if (result.sent) {
+          await order.merge({ lastPaymentRemindedAt: now }).save()
+          sent += 1
+        }
+      } catch (error) {
+        logger.warn({ err: error, orderId: order.id }, 'Payment reminder send failed')
+      }
+    }
+
+    return { checked: candidates.length, sent, skippedOutsideWindow: false }
   }
 }
