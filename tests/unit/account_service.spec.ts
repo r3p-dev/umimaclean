@@ -1,7 +1,9 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import app from '@adonisjs/core/services/app'
+import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
+import Order from '#models/order'
 import User from '#models/user'
 import ActivityLog from '#models/activity_log'
 import AccountService, {
@@ -9,6 +11,9 @@ import AccountService, {
   SIGN_IN_FAILED_MESSAGE,
   SIGN_IN_MAX_PHONE_FAILURES,
 } from '#services/account_service'
+import { ReturnMethod } from '#enums/return_method_enum'
+import { OrderSource } from '#enums/order_source_enum'
+import { OrderStatus } from '#enums/order_status_enum'
 import { Role } from '#enums/role_enum'
 import { validationMessagesOf } from '../helpers/validation.js'
 
@@ -254,5 +259,63 @@ test.group('AccountService', (group) => {
       .where('action', 'customer.password_reset')
       .firstOrFail()
     assert.isTrue(log.isSensitive)
+  })
+
+  test('createCustomer links earlier unlinked walk-in orders with that phone (GUEST-13)', async ({
+    assert,
+  }) => {
+    const walkIn = await Order.create({
+      userId: null,
+      guestName: 'Tamu Lama',
+      guestPhone: '6281277770001',
+      status: OrderStatus.IN_INSPECTION,
+      source: OrderSource.WALK_IN,
+      returnMethod: ReturnMethod.STORE,
+      requestKey: 'guest13-link-1',
+    })
+    const otherWalkIn = await Order.create({
+      userId: null,
+      guestName: 'Tamu Lain',
+      guestPhone: '6281277770002',
+      status: OrderStatus.IN_INSPECTION,
+      source: OrderSource.WALK_IN,
+      returnMethod: ReturnMethod.STORE,
+      requestKey: 'guest13-link-2',
+    })
+
+    const service = await app.container.make(AccountService)
+    const customer = await service.createCustomer({
+      name: 'Tamu Lama',
+      phone: '6281277770001',
+      passwordHash: 'secretpassword',
+    })
+
+    await walkIn.refresh()
+    await otherWalkIn.refresh()
+    assert.equal(walkIn.userId, customer.id)
+    assert.isNull(otherWalkIn.userId)
+  })
+
+  test('changePhone links earlier unlinked walk-in orders with the new phone (CUST-13)', async ({
+    assert,
+  }) => {
+    const customer = await createUser('6281277770010')
+    const walkIn = await Order.create({
+      userId: null,
+      guestName: 'Tamu Ganti Nomor',
+      guestPhone: '6281277770011',
+      status: OrderStatus.COMPLETED,
+      source: OrderSource.WALK_IN,
+      returnMethod: ReturnMethod.STORE,
+      requestKey: 'cust13-link-1',
+    })
+
+    const service = await app.container.make(AccountService)
+    await db.transaction(async (trx) => {
+      await service.changePhone(customer.id, '6281277770011', trx)
+    })
+
+    await walkIn.refresh()
+    assert.equal(walkIn.userId, customer.id)
   })
 })

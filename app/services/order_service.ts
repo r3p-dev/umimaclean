@@ -1,4 +1,5 @@
 import { inject } from '@adonisjs/core'
+import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import { Exception } from '@adonisjs/core/exceptions'
 import logger from '@adonisjs/core/services/logger'
 import limiter from '@adonisjs/limiter/services/main'
@@ -8,21 +9,27 @@ import { DateTime } from 'luxon'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
+import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus, OrderStatusLabel } from '#enums/order_status_enum'
+import { PhotoKind } from '#enums/photo_kind_enum'
+import { ReturnMethod } from '#enums/return_method_enum'
+import { Role } from '#enums/role_enum'
 import { ZONE } from '#helpers/opening_hours'
 import { orderReceivedText } from '#helpers/order_messages'
+import { normalizePhone } from '#helpers/phone'
 import { fieldError } from '#helpers/validation'
 import ActivityLog from '#models/activity_log'
-import type CustomerAddress from '#models/customer_address'
+import CustomerAddress from '#models/customer_address'
 import Order from '#models/order'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
 import PickupSlot from '#models/pickup_slot'
-import type User from '#models/user'
+import User from '#models/user'
 import AddressService from '#services/address_service'
 import AreaService from '#services/area_service'
 import PickupSlotService from '#services/pickup_slot_service'
+import ProofPhotoService from '#services/proof_photo_service'
 import WhatsAppService from '#services/whatsapp_service'
 import type { OrderDraft } from '#validators/order_validator'
 
@@ -41,14 +48,38 @@ function unlockWaitMessage(seconds: number) {
 
 type Transition = { actor: User | null; note?: string }
 
-// Orders (ORD-1…ORD-3, CUST-4, CUST-6). `transitionOrder` is the only writer of an order's status
-// after it is placed (docs/ARCHITECTURE.md §5).
+export interface WalkInDeliveryAddressInput {
+  addressText: string
+  details?: string | null
+  lat: number
+  lng: number
+  street?: string | null
+  kelurahan?: string | null
+}
+
+export interface WalkInOrderInput {
+  phone: string
+  name?: string | null
+  shoeCount: number
+  bagCount: number
+  helmetCount: number
+  returnMethod: ReturnMethod
+  deliveryAddressId?: number | null
+  deliveryAddress?: WalkInDeliveryAddressInput | null
+  note?: string | null
+  photos: MultipartFile[]
+  requestKey: string
+}
+
+// Orders (ORD-1…ORD-3, CUST-4, CUST-6, STAFF-12, STAFF-13). `transitionOrder` is the only writer
+// of an order's status after it is placed (docs/ARCHITECTURE.md §5).
 @inject()
 export default class OrderService {
   constructor(
     protected addressService: AddressService,
     protected areaService: AreaService,
     protected pickupSlotService: PickupSlotService,
+    protected proofPhotos: ProofPhotoService,
     protected whatsapp: WhatsAppService
   ) {}
 
@@ -308,7 +339,8 @@ export default class OrderService {
     }
 
     const order = await Order.query().where('id', orderId).preload('user').first()
-    if (!order || order.user.phone.slice(-4) !== digits) {
+    const phone = order?.customerPhone()
+    if (!order || !phone || phone.slice(-4) !== digits) {
       await ipLimiter.increment(ipKey)
       await order15mLimiter.increment(order15mKey)
       await order24hLimiter.increment(order24hKey)
@@ -316,6 +348,251 @@ export default class OrderService {
     }
 
     return order
+  }
+
+  // STAFF-12, GUEST-7: lookup existing customer by phone for walk-in auto-fill.
+  async lookupWalkInCustomerByPhone(rawPhone: string) {
+    const phone = normalizePhone(rawPhone)
+    if (!phone) {
+      return { found: false as const, phone: '' }
+    }
+
+    const user = await User.query().where('phone', phone).where('role', Role.CUSTOMER).first()
+
+    if (!user) {
+      return { found: false as const, phone }
+    }
+
+    const addresses = await CustomerAddress.query()
+      .where('user_id', user.id)
+      .orderBy('is_primary', 'desc')
+      .orderBy('id', 'desc')
+    const primary = addresses.find((a) => a.isPrimary) ?? addresses[0] ?? null
+    return {
+      found: true as const,
+      userId: user.id,
+      name: user.fullName,
+      phone: user.phone,
+      primaryAddress: primary
+        ? {
+            id: primary.id,
+            label: primary.label,
+            recipientName: primary.recipientName,
+            recipientPhone: primary.recipientPhone,
+            addressText: primary.addressText,
+            details: primary.details,
+            lat: primary.lat,
+            lng: primary.lng,
+            street: primary.street,
+            kelurahan: primary.kelurahan,
+            kecamatan: primary.kecamatan,
+            city: primary.city,
+          }
+        : null,
+    }
+  }
+
+  // STAFF-12, STAFF-13, GUEST-7: create a walk-in order at `in_inspection` with 1–3 intake photos.
+  // Sends no WhatsApp message (MSG-1.1 walk-in goes only after counter payment).
+  async placeWalkInOrder(
+    actor: User,
+    input: WalkInOrderInput
+  ): Promise<{ order: Order; created: boolean }> {
+    const totalItems = input.shoeCount + input.bagCount + input.helmetCount
+    if (totalItems < 1 || totalItems > 60) {
+      fieldError('shoeCount', 'Total barang walk-in harus antara 1 sampai 60.', 'items.range')
+    }
+    if (input.photos.length < 1 || input.photos.length > 3) {
+      fieldError('photos', 'Ambil 1 sampai 3 foto penerimaan barang.', 'photos.range')
+    }
+
+    const phone = normalizePhone(input.phone)
+    const customer = await User.query().where('phone', phone).where('role', Role.CUSTOMER).first()
+
+    const trimmedName = input.name?.trim() ?? ''
+    if (!customer && !trimmedName) {
+      fieldError('name', 'Nama pelanggan wajib diisi.', 'name.required')
+    }
+
+    const userId = customer ? customer.id : null
+    const guestName = customer ? null : trimmedName
+    const guestPhone = customer ? null : phone
+
+    let savedDeliveryAddress: CustomerAddress | null = null
+    let typedDeliveryAddress: {
+      addressText: string
+      details: string | null
+      lat: number
+      lng: number
+      street: string | null
+      kelurahan: string | null
+      kecamatan: string
+      city: string
+    } | null = null
+
+    if (input.returnMethod === ReturnMethod.DELIVERY) {
+      if (input.deliveryAddressId) {
+        if (!customer) {
+          fieldError('deliveryAddressId', 'Alamat tersimpan hanya untuk akun terdaftar.', 'address')
+        }
+        savedDeliveryAddress = await this.addressService.findAddressOf(
+          customer!,
+          input.deliveryAddressId
+        )
+        await this.#refuseOutsideArea(savedDeliveryAddress, 'deliveryAddressId', 'antar')
+      } else if (input.deliveryAddress) {
+        const coverage = await this.areaService.checkCoverage(
+          input.deliveryAddress.lat,
+          input.deliveryAddress.lng
+        )
+        if (!coverage.isCovered || !coverage.district) {
+          fieldError(
+            'deliveryAddress',
+            'Titik alamat antar di luar area layanan. Geser pin ke dalam area layanan.',
+            'area.outside'
+          )
+        }
+        typedDeliveryAddress = {
+          addressText: input.deliveryAddress.addressText.trim(),
+          details: input.deliveryAddress.details?.trim() || null,
+          lat: input.deliveryAddress.lat,
+          lng: input.deliveryAddress.lng,
+          street: input.deliveryAddress.street?.trim() || null,
+          kelurahan: input.deliveryAddress.kelurahan?.trim() || null,
+          kecamatan: coverage.district!.name,
+          city: coverage.district!.city,
+        }
+      } else {
+        fieldError('deliveryAddress', 'Alamat antar wajib diisi.', 'address.required')
+      }
+    }
+
+    const storedPaths: string[] = []
+    try {
+      return await db.transaction(async (trx) => {
+        const existing = userId
+          ? await Order.query({ client: trx })
+              .where('user_id', userId)
+              .where('request_key', input.requestKey)
+              .first()
+          : await Order.query({ client: trx })
+              .whereNull('user_id')
+              .where('request_key', input.requestKey)
+              .first()
+        if (existing) {
+          return { order: existing, created: false }
+        }
+
+        const order = await Order.create(
+          {
+            userId,
+            guestName,
+            guestPhone,
+            status: OrderStatus.IN_INSPECTION,
+            source: OrderSource.WALK_IN,
+            returnMethod: input.returnMethod,
+            pickupDate: null,
+            pickupSlotId: null,
+            pickupStartsAt: null,
+            pickupEndsAt: null,
+            note: input.note?.trim() || null,
+            requestKey: input.requestKey,
+          },
+          { client: trx }
+        )
+
+        if (input.returnMethod === ReturnMethod.DELIVERY) {
+          if (savedDeliveryAddress) {
+            await OrderAddress.create(
+              this.#copyAddress(order, savedDeliveryAddress, OrderAddressKind.DELIVERY),
+              { client: trx }
+            )
+          } else if (typedDeliveryAddress) {
+            await OrderAddress.create(
+              {
+                orderId: order.id,
+                kind: OrderAddressKind.DELIVERY,
+                label: 'Alamat antar',
+                recipientName: customer ? customer.fullName : guestName!,
+                recipientPhone: customer ? customer.phone : guestPhone!,
+                addressText: typedDeliveryAddress.addressText,
+                details: typedDeliveryAddress.details,
+                lat: typedDeliveryAddress.lat,
+                lng: typedDeliveryAddress.lng,
+                street: typedDeliveryAddress.street,
+                kelurahan: typedDeliveryAddress.kelurahan,
+                kecamatan: typedDeliveryAddress.kecamatan,
+                city: typedDeliveryAddress.city,
+              },
+              { client: trx }
+            )
+          }
+        }
+
+        const itemRows: Array<{
+          orderId: number
+          phase: OrderItemPhase
+          itemKind: ItemKind
+          type: string
+        }> = []
+        const counts: Array<[ItemKind, number, string]> = [
+          [ItemKind.SHOE, input.shoeCount, 'Sepatu'],
+          [ItemKind.BAG, input.bagCount, 'Tas'],
+          [ItemKind.HELMET, input.helmetCount, 'Helm'],
+        ]
+        for (const [kind, count, defaultType] of counts) {
+          for (let i = 0; i < count; i += 1) {
+            itemRows.push({
+              orderId: order.id,
+              phase: OrderItemPhase.DECLARED,
+              itemKind: kind,
+              type: defaultType,
+            })
+          }
+        }
+        await OrderItem.createMany(itemRows, { client: trx })
+
+        for (const file of input.photos) {
+          const photo = await this.proofPhotos.storeUploadedPhoto(
+            order,
+            actor,
+            PhotoKind.INTAKE,
+            file,
+            trx
+          )
+          storedPaths.push(photo.diskPath)
+        }
+
+        await OrderEvent.create(
+          {
+            orderId: order.id,
+            status: OrderStatus.IN_INSPECTION,
+            actorId: actor.id,
+            note: 'Pesanan walk-in diterima di toko',
+          },
+          { client: trx }
+        )
+
+        await ActivityLog.create(
+          {
+            userId: actor.id,
+            orderId: order.id,
+            category: 'orders',
+            action: 'orders.walk_in',
+            description: `${order.number()}: pesanan walk-in diterima`,
+            isSensitive: false,
+          },
+          { client: trx }
+        )
+
+        return { order, created: true }
+      })
+    } catch (error) {
+      for (const diskPath of storedPaths) {
+        await this.proofPhotos.removeStoredFile(diskPath)
+      }
+      throw error
+    }
   }
 
   async #refuseOutsideArea(address: CustomerAddress, field: string, use: string) {
@@ -355,9 +632,9 @@ export default class OrderService {
         orderReceivedText(user.fullName, {
           id: order.id,
           number: order.number(),
-          pickupDate: order.pickupDate,
-          pickupStartsAt: order.pickupStartsAt,
-          pickupEndsAt: order.pickupEndsAt,
+          pickupDate: order.pickupDate!,
+          pickupStartsAt: order.pickupStartsAt!,
+          pickupEndsAt: order.pickupEndsAt!,
         }),
         'order_received'
       )

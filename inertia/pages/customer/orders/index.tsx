@@ -62,8 +62,9 @@ function OrderMobileCard({ order }: { order: Data.OrderSummary }) {
         <span className="font-mono text-sm font-semibold">{order.number}</span>
         <span className="text-sm text-muted-foreground">{itemsSummaryText(order.items)}</span>
         <span className="text-xs text-muted-foreground">
-          Penjemputan: {formatPickupDate(order.pickupDate)},{' '}
-          {formatSlotTime(order.pickupStartsAt, order.pickupEndsAt)}
+          {order.pickupDate && order.pickupStartsAt && order.pickupEndsAt
+            ? `Penjemputan: ${formatPickupDate(order.pickupDate)}, ${formatSlotTime(order.pickupStartsAt, order.pickupEndsAt)}`
+            : 'Walk-in (diantar ke toko)'}
         </span>
       </Link>
     </li>
@@ -268,8 +269,9 @@ export default function CustomerOrdersIndex({
                         </td>
                         <td className="px-4 py-3.5">{itemsSummaryText(order.items)}</td>
                         <td className="px-4 py-3.5 text-muted-foreground">
-                          {formatPickupDate(order.pickupDate)},{' '}
-                          {formatSlotTime(order.pickupStartsAt, order.pickupEndsAt)}
+                          {order.pickupDate && order.pickupStartsAt && order.pickupEndsAt
+                            ? `${formatPickupDate(order.pickupDate)}, ${formatSlotTime(order.pickupStartsAt, order.pickupEndsAt)}`
+                            : 'Walk-in (diantar ke toko)'}
                         </td>
                         <td className="px-6 py-3.5">
                           <OrderStatusBadge status={order.status} />

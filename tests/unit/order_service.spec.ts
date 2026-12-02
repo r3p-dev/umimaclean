@@ -1,3 +1,6 @@
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
@@ -6,7 +9,10 @@ import { DateTime } from 'luxon'
 import { BagSize } from '#enums/bag_size_enum'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
+import { ReturnMethod } from '#enums/return_method_enum'
+import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PhotoKind } from '#enums/photo_kind_enum'
 import { Role } from '#enums/role_enum'
 import { ZONE } from '#helpers/opening_hours'
 import CustomerAddress from '#models/customer_address'
@@ -14,10 +20,12 @@ import Order from '#models/order'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
+import OrderPhoto from '#models/order_photo'
 import PickupSlot from '#models/pickup_slot'
 import User from '#models/user'
 import AreaService from '#services/area_service'
 import OrderService, { SLOT_FULL_MESSAGE } from '#services/order_service'
+import ProofPhotoService from '#services/proof_photo_service'
 import WhatsAppService from '#services/whatsapp_service'
 import type { OrderDraft } from '#validators/order_validator'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
@@ -105,7 +113,7 @@ test.group(
       )
 
       assert.equal(order.status, OrderStatus.AWAITING_PICKUP)
-      assert.equal(order.pickupDate.toISODate(), TUESDAY)
+      assert.equal(order.pickupDate?.toISODate(), TUESDAY)
       assert.deepEqual(
         [order.pickupSlotId, order.pickupStartsAt, order.pickupEndsAt],
         [slot.id, '09:00', '12:00']
@@ -530,5 +538,151 @@ test.group('OrderService.verifyUnlockDigits (GUEST-4, GUEST-5)', (group) => {
       service.verifyUnlockDigits(order.id, '9876', '10.21.0.99')
     )
     assert.match(orderBlocked[0].message, /Terlalu banyak percobaan/)
+  })
+})
+
+const VALID_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46])
+
+test.group('OrderService walk-in orders (STAFF-12, STAFF-13, GUEST-7, GUEST-4)', (group) => {
+  let tmpDir: string
+
+  group.each.setup(async () => {
+    await testUtils.db().seed()
+    fakeWhatsApp.clear()
+    app.container.swap(WhatsAppService, () => fakeWhatsApp)
+    tmpDir = path.resolve('tmp/test-walkin-photos')
+    await mkdir(tmpDir, { recursive: true })
+    return testUtils.db().wrapInGlobalTransaction()
+  })
+
+  group.each.teardown(async () => {
+    app.container.swap(WhatsAppService, () => fakeWhatsApp)
+    await rm(tmpDir, { recursive: true, force: true })
+    await rm(new ProofPhotoService().storageRoot(), { recursive: true, force: true })
+  })
+
+  async function makePhotoStub(name = 'intake.jpg'): Promise<MultipartFile> {
+    const filePath = path.join(tmpDir, name)
+    await writeFile(filePath, VALID_JPEG)
+    return { tmpPath: filePath, size: VALID_JPEG.length } as unknown as MultipartFile
+  }
+
+  test('creates unlinked walk-in at in_inspection with typed delivery address, intake photos, and no message', async ({
+    assert,
+  }) => {
+    const staff = await User.create({
+      fullName: 'Staf Konter',
+      phone: '6281300009001',
+      password: 'password123',
+      role: Role.STAFF,
+      isActive: true,
+    })
+    const service = await app.container.make(OrderService)
+
+    const { order, created } = await service.placeWalkInOrder(staff, {
+      phone: '081234569001',
+      name: 'Budi Walkin',
+      shoeCount: 2,
+      bagCount: 1,
+      helmetCount: 1,
+      returnMethod: ReturnMethod.DELIVERY,
+      deliveryAddress: {
+        addressText: 'Jl. Dago No. 10',
+        details: 'Pagar hitam',
+        lat: COBLONG.lat,
+        lng: COBLONG.lng,
+      },
+      note: 'Hati-hati sol',
+      photos: [await makePhotoStub('1.jpg'), await makePhotoStub('2.jpg')],
+      requestKey: 'walkin-unit-1',
+    })
+
+    assert.isTrue(created)
+    assert.isNull(order.userId)
+    assert.equal(order.guestName, 'Budi Walkin')
+    assert.equal(order.guestPhone, '6281234569001')
+    assert.equal(order.status, OrderStatus.IN_INSPECTION)
+    assert.equal(order.source, OrderSource.WALK_IN)
+    assert.equal(order.returnMethod, ReturnMethod.DELIVERY)
+    assert.isNull(order.pickupDate)
+    assert.isNull(order.pickupStartsAt)
+    assert.isNull(order.pickupEndsAt)
+
+    const items = await OrderItem.query().where('order_id', order.id).orderBy('id', 'asc')
+    assert.lengthOf(items, 4)
+    assert.deepEqual(
+      items.map((i) => `${i.itemKind}:${i.type}`),
+      ['shoe:Sepatu', 'shoe:Sepatu', 'bag:Tas', 'helmet:Helm']
+    )
+
+    const delivery = await OrderAddress.query()
+      .where('order_id', order.id)
+      .where('kind', OrderAddressKind.DELIVERY)
+      .firstOrFail()
+    assert.equal(delivery.label, 'Alamat antar')
+    assert.equal(delivery.recipientName, 'Budi Walkin')
+    assert.equal(delivery.recipientPhone, '6281234569001')
+    assert.equal(delivery.kecamatan, 'Coblong')
+
+    const photos = await OrderPhoto.query().where('order_id', order.id)
+    assert.lengthOf(photos, 2)
+    assert.isTrue(photos.every((p) => p.kind === PhotoKind.INTAKE))
+
+    // STAFF-13: no WhatsApp message sent yet.
+    assert.lengthOf(fakeWhatsApp.getDispatchedMessages(), 0)
+
+    // GUEST-4: 4-digit unlock works using guestPhone.
+    const unlocked = await service.verifyUnlockDigits(order.id, '9001', '10.30.0.1')
+    assert.equal(unlocked.id, order.id)
+
+    // Idempotent on repeat requestKey.
+    const repeat = await service.placeWalkInOrder(staff, {
+      phone: '081234569001',
+      name: 'Budi Walkin',
+      shoeCount: 2,
+      bagCount: 1,
+      helmetCount: 1,
+      returnMethod: ReturnMethod.STORE,
+      photos: [await makePhotoStub('3.jpg')],
+      requestKey: 'walkin-unit-1',
+    })
+    assert.isFalse(repeat.created)
+    assert.equal(repeat.order.id, order.id)
+  })
+
+  test('links walk-in to existing customer account and lookupWalkInCustomerByPhone returns primary address (GUEST-7)', async ({
+    assert,
+  }) => {
+    const staff = await User.create({
+      fullName: 'Staf Konter',
+      phone: '6281300009002',
+      password: 'password123',
+      role: Role.STAFF,
+      isActive: true,
+    })
+    const customer = await createCustomer('6281200009002', 'Siti Pelanggan')
+    const primary = await createAddress(customer, 'Rumah')
+    const service = await app.container.make(OrderService)
+
+    const lookup = await service.lookupWalkInCustomerByPhone('081200009002')
+    assert.isTrue(lookup.found)
+    if (lookup.found) {
+      assert.equal(lookup.name, 'Siti Pelanggan')
+      assert.equal(lookup.primaryAddress?.id, primary.id)
+    }
+
+    const { order } = await service.placeWalkInOrder(staff, {
+      phone: '081200009002',
+      shoeCount: 1,
+      bagCount: 0,
+      helmetCount: 0,
+      returnMethod: ReturnMethod.STORE,
+      photos: [await makePhotoStub('linked.jpg')],
+      requestKey: 'walkin-unit-linked',
+    })
+
+    assert.equal(order.userId, customer.id)
+    assert.isNull(order.guestName)
+    assert.isNull(order.guestPhone)
   })
 })

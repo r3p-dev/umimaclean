@@ -150,10 +150,12 @@ export default class TripsController {
           orderId: stop.order.id,
           orderNumber: stop.order.number(),
           pickupDateLabel: stop.order.pickupDate
-            .setZone(ZONE)
-            .setLocale('id')
-            .toFormat('d LLL yyyy'),
-          pickupSlotLabel: `${displayTime(stop.order.pickupStartsAt)}–${displayTime(stop.order.pickupEndsAt)}`,
+            ? stop.order.pickupDate.setZone(ZONE).setLocale('id').toFormat('d LLL yyyy')
+            : 'Walk-in',
+          pickupSlotLabel:
+            stop.order.pickupStartsAt && stop.order.pickupEndsAt
+              ? `${displayTime(stop.order.pickupStartsAt)}–${displayTime(stop.order.pickupEndsAt)}`
+              : 'Diantar ke alamat',
           recipientName: stop.address.recipientName,
           addressText: stop.address.addressText,
           kecamatan: stop.address.kecamatan,
@@ -171,9 +173,9 @@ export default class TripsController {
                   orderReceivedText(stop.address.recipientName, {
                     id: stop.order.id,
                     number: stop.order.number(),
-                    pickupDate: stop.order.pickupDate,
-                    pickupStartsAt: stop.order.pickupStartsAt,
-                    pickupEndsAt: stop.order.pickupEndsAt,
+                    pickupDate: stop.order.pickupDate!,
+                    pickupStartsAt: stop.order.pickupStartsAt!,
+                    pickupEndsAt: stop.order.pickupEndsAt!,
                   })
                 )
               : null,
@@ -198,10 +200,12 @@ export default class TripsController {
             orderId: active.order.id,
             orderNumber: active.order.number(),
             pickupDateLabel: active.order.pickupDate
-              .setZone(ZONE)
-              .setLocale('id')
-              .toFormat('cccc, d LLL yyyy'),
-            pickupSlotLabel: `${displayTime(active.order.pickupStartsAt)}–${displayTime(active.order.pickupEndsAt)}`,
+              ? active.order.pickupDate.setZone(ZONE).setLocale('id').toFormat('cccc, d LLL yyyy')
+              : 'Walk-in',
+            pickupSlotLabel:
+              active.order.pickupStartsAt && active.order.pickupEndsAt
+                ? `${displayTime(active.order.pickupStartsAt)}–${displayTime(active.order.pickupEndsAt)}`
+                : 'Diantar ke alamat',
             note: active.order.note,
             holderName: active.order.tripStaff?.fullName ?? 'Staf',
             isHeldByMe: active.order.tripStaffId === user.id,

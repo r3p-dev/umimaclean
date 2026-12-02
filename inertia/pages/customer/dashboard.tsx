@@ -283,8 +283,9 @@ export default function CustomerDashboard({
                   <span className="text-sm text-muted-foreground">
                     {itemsSummaryText(activeOrder.items)}
                     <span className="max-sm:hidden">
-                      {' '}
-                      · dijemput {formatPickupDate(activeOrder.pickupDate)}
+                      {activeOrder.pickupDate
+                        ? ` · dijemput ${formatPickupDate(activeOrder.pickupDate)}`
+                        : ' · walk-in'}
                     </span>
                   </span>
                 </div>

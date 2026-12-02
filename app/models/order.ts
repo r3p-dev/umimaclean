@@ -11,14 +11,14 @@ import Payment from '#models/payment'
 import User from '#models/user'
 
 // PostgreSQL returns a `time` as "09:00:00"; the app speaks "09:00" (D103).
-const clock = { consume: (value: string) => value.slice(0, 5) }
+const clock = { consume: (value: string | null) => (value ? value.slice(0, 5) : null) }
 
 export default class Order extends OrderSchema {
   @column(clock)
-  declare pickupStartsAt: string
+  declare pickupStartsAt: string | null
 
   @column(clock)
-  declare pickupEndsAt: string
+  declare pickupEndsAt: string | null
 
   @belongsTo(() => User)
   declare user: BelongsTo<typeof User>
@@ -117,5 +117,14 @@ export default class Order extends OrderSchema {
   // ORD-3.
   canTransitionTo(status: OrderStatus) {
     return ORDER_TRANSITIONS[this.status].includes(status)
+  }
+
+  // Linked account takes precedence over typed walk-in guest fields (GUEST-7, GUEST-13).
+  customerPhone(): string | null {
+    return this.user?.phone ?? this.guestPhone ?? null
+  }
+
+  customerName(): string {
+    return this.user?.fullName ?? this.guestName ?? 'Pelanggan'
   }
 }

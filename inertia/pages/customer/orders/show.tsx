@@ -121,8 +121,9 @@ export default function CustomerOrderShow({
                       Kec. {pickup.kecamatan}, {pickup.city}
                     </span>
                     <span className="text-sm font-medium">
-                      {formatPickupDate(order.pickupDate, 'full')},{' '}
-                      {formatSlotTime(order.pickupStartsAt, order.pickupEndsAt)}
+                      {order.pickupDate && order.pickupStartsAt && order.pickupEndsAt
+                        ? `${formatPickupDate(order.pickupDate, 'full')}, ${formatSlotTime(order.pickupStartsAt, order.pickupEndsAt)}`
+                        : 'Walk-in (diantar ke toko)'}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       Kontak: {pickup.recipientName} · {pickup.recipientPhone}

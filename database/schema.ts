@@ -301,6 +301,8 @@ export class OrderSchema extends BaseModel {
   static $columns = [
     'createdAt',
     'deliveredToName',
+    'guestName',
+    'guestPhone',
     'id',
     'lastPaymentRemindedAt',
     'note',
@@ -322,6 +324,10 @@ export class OrderSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare deliveredToName: string | null
+  @column()
+  declare guestName: string | null
+  @column()
+  declare guestPhone: string | null
   @column({ isPrimary: true })
   declare id: number
   @column.dateTime()
@@ -329,13 +335,13 @@ export class OrderSchema extends BaseModel {
   @column()
   declare note: string | null
   @column.date()
-  declare pickupDate: DateTime
+  declare pickupDate: DateTime | null
   @column()
-  declare pickupEndsAt: string
+  declare pickupEndsAt: string | null
   @column()
   declare pickupSlotId: number | null
   @column()
-  declare pickupStartsAt: string
+  declare pickupStartsAt: string | null
   @column()
   declare requestKey: string
   @column()
@@ -351,7 +357,7 @@ export class OrderSchema extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()
-  declare userId: number
+  declare userId: number | null
 }
 
 export class OtpCodeSchema extends BaseModel {

@@ -9,7 +9,9 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { errors as vineErrors } from '@vinejs/vine'
 import { DateTime } from 'luxon'
 import User from '#models/user'
+import Order from '#models/order'
 import ActivityLog from '#models/activity_log'
+import { OrderSource } from '#enums/order_source_enum'
 import { Role } from '#enums/role_enum'
 import { maskPhone } from '#helpers/phone'
 import type { CreateSessionInput } from '#validators/auth'
@@ -42,20 +44,41 @@ function waitMessage(seconds: number) {
 export default class AccountService {
   constructor(protected sessions: SessionCollection) {}
 
+  async #linkWalkInOrders(
+    userId: number,
+    phone: string,
+    transaction: TransactionClientContract
+  ): Promise<void> {
+    await Order.query({ client: transaction })
+      .whereNull('user_id')
+      .where('source', OrderSource.WALK_IN)
+      .where('guest_phone', phone)
+      .update({ userId })
+  }
+
   async createCustomer(
     data: { name: string; phone: string; passwordHash: string },
     transaction?: TransactionClientContract
   ): Promise<User> {
-    return User.createQuietly(
-      {
-        fullName: data.name,
-        phone: data.phone,
-        password: data.passwordHash,
-        role: Role.CUSTOMER,
-        isActive: true,
-      },
-      { client: transaction }
-    )
+    const run = async (trx: TransactionClientContract) => {
+      const user = await User.createQuietly(
+        {
+          fullName: data.name,
+          phone: data.phone,
+          password: data.passwordHash,
+          role: Role.CUSTOMER,
+          isActive: true,
+        },
+        { client: trx }
+      )
+      await this.#linkWalkInOrders(user.id, data.phone, trx)
+      return user
+    }
+
+    if (transaction) {
+      return run(transaction)
+    }
+    return db.transaction(run)
   }
 
   async verifyCustomerCredentials(input: CreateSessionInput, ip: string): Promise<User> {
@@ -206,6 +229,9 @@ export default class AccountService {
     const user = await User.findOrFail(userId, { client: transaction })
     user.phone = phone
     await user.save()
+    if (user.role === Role.CUSTOMER) {
+      await this.#linkWalkInOrders(user.id, phone, transaction)
+    }
     return user
   }
 
