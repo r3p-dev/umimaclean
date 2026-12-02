@@ -50,8 +50,8 @@ export default function Privacy() {
             <li>Fonnte, untuk mengirim pesan WhatsApp: nomor WhatsApp dan isi pesan.</li>
           )}
           <li>
-            Midtrans, untuk pembayaran QRIS: nomor pesanan, jumlah tagihan, serta nama dan nomor
-            WhatsApp Anda.
+            Belibayar, untuk pembayaran QRIS: nomor referensi tagihan, jumlah tagihan, serta nama
+            Anda.
           </li>
           {turnstileEnabled && (
             <li>

@@ -55,10 +55,10 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 **M8: Payments** (section M8 below). M7 is done (release `0.7.0`, 2026-12-02).
 
-**Handoff** (M7, 2026-12-02):
+**Handoff** (M8 Stop 2, 2026-12-02):
 
-- Done, M7 (`0.7.0`): `orders` (`source`, `return_method`), `order_items` (`phase` `declared`/`inspected`, `name`, `condition_note`, `washed_at`), `bills` & `bill_lines` (`SVC-3` price snapshot, partial unique active bill), `WorkshopService` & `WorkshopController` (`/staf/proses`, `/staf/proses/:id/periksa`, `/staf/proses/:id/cuci` with required `PhotoKind.WASHING` proof photo, `/staf/proses/:id/serahkan` in-store handover, `/staf/cetak/:id/label` & `/staf/cetak/:id/struk` pre-M8 bill view), `MSG-1.3` (`billReadyText` via Fonnte when `WHATSAPP_ENABLED=true` or `wa.me` buttons via `whatsappMessageUrl` on `/staf/proses/:id/periksa` and `awaiting_payment` rows on `/staf/proses` when `false`), `OrderSeeder` workshop bills/items, D119, unit/functional/browser tests, 360/1440 px screenshots (`tmp/evidence/M7-stop1/`, `tmp/evidence/M7-stop2/`), `docs/evidence/M7/EVIDENCE.md`, `CHANGELOG.md`, version `0.7.0`.
-- Next: M8 (`PAY-1`…`PAY-7`, `CUST-10`, `CUST-11`, `payments:remind`). When M8 adds `payments` and `PaymentService.cancelLiveQrisPayments`, wire it into `WorkshopService.saveInspection` on re-inspection (`PAY-4`) and fill `receipt.payment` in `WorkshopController.printReceipt`. Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b.
+- Done, M8 Stop 1 & Stop 2: replaced Midtrans references with Belibayar Direct API v1 (`D120`), renamed `TurnstileGateway` → `TurnstileService`, added `BELIBAYAR_API_KEY`/`BELIBAYAR_SECRET`/`BELIBAYAR_SANDBOX` env vars, `payments` table (`payments_one_paid_per_order_unique`), `Payment` model, `payment_status_enum` (`PAYMENT_TRANSITIONS` + exhaustive unit tests) & `payment_method_enum`, `PaymentService` (Belibayar QRIS charge/inquiry/cancel/webhook verification + `transitionPayment`, `startQrisPayment`, `checkQrisStatus`, `applyBelibayarStatus`, `handleWebhook`, `recordCashPayment`, `cancelLiveQrisPayments`), `BelibayarWebhooksController` (`POST /webhooks/belibayar`, CSRF-exempt), `PaymentsController` (`/pesanan/:id/bayar`, `/pesanan/:id/bayar/cek`, `/pesanan/:id/struk`), `CounterPaymentsController` (`POST /staf/proses/:id/tunai`), `WorkshopService.saveInspection` re-inspection QRIS cancel (`PAY-4`), `WorkshopController.printReceipt` `receipt.payment`, `pay.tsx` (self-rendered QR via `qrcode`, countdown from `expired_at`), `receipt.tsx`, `show.tsx` Bayar/Struk CTAs, `queue.tsx` "Terima Tunai" dialog, unit/functional/browser tests, 360/1440 px screenshots (`tmp/evidence/M8-stop2/screenshots/`), `docs/evidence/M8/EVIDENCE.md`.
+- Next: M8 Stop 3 (`node ace payments:remind` for `PAY-6`, 1x Belibayar Sandbox verification after IP whitelist, `0.8.0` version bump & `CHANGELOG.md`). Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b.
 
 ## M0: Spikes and plan
 
@@ -279,13 +279,13 @@ PAY-1…PAY-7, CUST-10, CUST-11, the payment reminders job.
 Acceptance criteria:
 
 - The payment state machine of `docs/ARCHITECTURE.md` §5.2 in one table and one writer method, with the unit test over every status pair; at most one `paid` payment per order enforced by the database.
-- PAY-1, CUST-10: a QRIS charge only on "Bayar"; 15-minute QR with countdown; a live QR is shown again; at most 5 new QRs per order per 15 minutes; the bill itemized.
-- PAY-2: notifications verified by signature, confirmed with Midtrans, idempotent (the same notification twice changes nothing); "Cek status" asks Midtrans; a paid QRIS moves the order to `in_cleaning`.
-- PAY-4, PAY-7: live QRIS cancelled when the bill is replaced (re-inspection) and when the order is paid another way or cancelled; `cancel_failed`, `refund_due` and `amount_mismatch` reached exactly as the table says (functional tests with the Midtrans fake for each row).
-- PAY-5: without Midtrans keys QRIS shows as unavailable with a hint to pay at the shop.
-- PAY-6: `node ace payments:remind` sends the reminder 24 hours after the bill, then every 2 days after the last sent one, only 10:00–15:00 Asia/Jakarta (a due reminder outside the window goes at the next window start), online orders only, until paid, and never while the order has a payment in `amount_mismatch`; only a sent message counts; never calls Midtrans (tests with a fixed clock).
+- PAY-1, CUST-10: a QRIS charge only on "Bayar"; request 15-minute expiry and display returned `expired_at` with countdown; render QR from `qr_content` (`qr_url` fallback); a live QR is shown again; at most 5 new QRs per order per 15 minutes; the bill itemized.
+- PAY-2: webhooks verified by `X-Belibayar-Signature`, confirmed with Belibayar inquiry, idempotent (the same webhook twice changes nothing); "Cek status" asks Belibayar; a paid QRIS moves the order to `in_cleaning`.
+- PAY-4, PAY-7: live QRIS cancelled when the bill is replaced (re-inspection) and when the order is paid another way or cancelled; `cancel_failed`, `refund_due` and `amount_mismatch` reached exactly as the table says (functional tests with HTTP stubs for each row).
+- PAY-5: without Belibayar keys QRIS shows as unavailable with a hint to pay at the shop.
+- PAY-6: `node ace payments:remind` sends the reminder 24 hours after the bill, then every 2 days after the last sent one, only 10:00–15:00 Asia/Jakarta (a due reminder outside the window goes at the next window start), online orders only, until paid, and never while the order has a payment in `amount_mismatch`; only a sent message counts; never calls Belibayar (tests with a fixed clock).
 - CUST-11: receipt only for `completed` orders.
-- Verified once against the Midtrans sandbox with sandbox keys (the evidence shows the charge and notification).
+- Verified once against the Belibayar sandbox with sandbox keys and `POST /direct/v1/sandbox/payment/simulate` (the evidence shows the charge and webhook).
 
 ## M9 (0.9.0): Walk-in orders
 

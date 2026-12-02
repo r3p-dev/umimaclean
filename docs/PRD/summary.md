@@ -64,4 +64,4 @@ Use these words consistently in code (English) and UI (Indonesian).
 
 ## 5. Out of scope for v1.0.0
 
-Shifts, staff types, assigning work to a specific staff member, several courier trips at the same time, bank transfer, Midtrans Snap, EDC, refunds through Midtrans (refunds happen outside the app and are recorded), promotions and loyalty, multiple branches, native apps, English UI, third-party maps or geocoders, WhatsApp messages to staff or owner.
+Shifts, staff types, assigning work to a specific staff member, several courier trips at the same time, bank transfer, Belibayar Payment Link / VA / e-wallet, EDC, refunds through Belibayar (refunds happen outside the app and are recorded), promotions and loyalty, multiple branches, native apps, English UI, third-party maps or geocoders, WhatsApp messages to staff or owner.

@@ -93,33 +93,33 @@ Bag rows are two services each (kanvas and kulit). Sizes: Small < 25 cm, Medium 
 
 ## 6. Payments (`PAY`)
 
-- **PAY-1** QRIS payments go through **Midtrans Core API**. A charge is created **only when someone presses "Bayar"** (the customer online, or staff at the counter). A QR code lives **15 minutes**; pressing again while one is live shows the same QR. At most 5 new QR codes per order per 15 minutes.
-- **PAY-2** Midtrans notifications are verified (signature), the status is confirmed with Midtrans, and processing is idempotent. A paid QRIS moves the order to `in_cleaning`. Pages showing a QR also offer "Cek status", which asks Midtrans directly.
+- **PAY-1** QRIS payments go through **Belibayar Direct API** (`POST /direct/v1/payment/charge` with `pay_method: { method: "qris" }`). A charge is created **only when someone presses "Bayar"** (the customer online, or staff at the counter). We request a **15-minute** expiry (`expired_time`) and display the `expired_at` returned by Belibayar; pressing again while one is live shows the same QR. At most 5 new QR codes per order per 15 minutes.
+- **PAY-2** Belibayar webhooks are verified (`X-Belibayar-Signature` HMAC-SHA256), the status is confirmed with Belibayar (`GET /direct/v1/payment/status/:reference`), and processing is idempotent. A paid QRIS moves the order to `in_cleaning`. Pages showing a QR also offer "Cek status", which asks Belibayar directly.
 - **PAY-3** Payment statuses: `pending` (Menunggu), `paid` (Lunas), `expired` (Kedaluwarsa), `cancelled` (Dibatalkan), `failed` (Gagal), `cancel_failed` (Gagal dibatalkan), `refund_due` (Perlu refund), `amount_mismatch` (Nominal tidak cocok), `refunded` (Sudah dikembalikan). **At most one `paid` payment per order**, guaranteed by the database.
-- **PAY-4** A QRIS always carries the current bill amount: when a bill is replaced (re-inspection before payment) or an order is paid another way (cash, owner correction) or cancelled, any live QRIS of that order is cancelled at Midtrans; if that fails the payment becomes `cancel_failed`. A QRIS settled after the order was already paid becomes `refund_due`. A settled amount different from the bill becomes `amount_mismatch`; with dynamic QRIS this should never happen, so it is a safety check that sends the payment to reconciliation.
+- **PAY-4** A QRIS always carries the current bill amount: when a bill is replaced (re-inspection before payment) or an order is paid another way (cash, owner correction) or cancelled, any live QRIS of that order is cancelled at Belibayar (`POST /direct/v1/payment/cancel`); if that fails the payment becomes `cancel_failed`. A QRIS settled after the order was already paid becomes `refund_due`. A settled amount different from the bill becomes `amount_mismatch`; with dynamic QRIS this should never happen, so it is a safety check that sends the payment to reconciliation.
 - **PAY-7** Payment status transitions (nothing else is possible; `expired`, `failed`, `cancelled` and `refunded` are final except for an owner correction):
 
 | From | To | When |
 | --- | --- | --- |
 | (new) | `pending` | A QRIS charge is created (PAY-1) |
 | (new) | `paid` | Cash is received at the counter (`staff.md` STAFF-14) |
-| `pending` | `paid` | Midtrans reports settlement, the amount equals the bill, and the order has no paid payment and isn't cancelled |
-| `pending` | `amount_mismatch` | Midtrans reports settlement with an amount different from the bill |
-| `pending` | `refund_due` | Midtrans reports settlement but the order is already paid or cancelled |
-| `pending` | `expired` | Midtrans reports expiry (or a status check after the 15 minutes confirms it) |
-| `pending` | `failed` | Midtrans reports deny or failure |
-| `pending` | `cancelled` | The charge is cancelled at Midtrans because the order was paid another way or cancelled (PAY-4) |
+| `pending` | `paid` | Belibayar reports `paid`, the amount equals the bill, and the order has no paid payment and isn't cancelled |
+| `pending` | `amount_mismatch` | Belibayar reports `paid` with an amount different from the bill |
+| `pending` | `refund_due` | Belibayar reports `paid` but the order is already paid or cancelled |
+| `pending` | `expired` | Belibayar reports `expired` (or a status check after expiry confirms it) |
+| `pending` | `failed` | Belibayar reports failure |
+| `pending` | `cancelled` | The charge is cancelled at Belibayar because the order was paid another way or cancelled (PAY-4) |
 | `pending` | `cancel_failed` | That cancellation request failed |
 | `cancel_failed` | `cancelled` | A retry succeeds, or the owner marks it handled (`owner.md` OWN-5) |
-| `cancel_failed` | `refund_due` | Midtrans reports it was settled after all |
+| `cancel_failed` | `refund_due` | Belibayar reports it was `paid` after all |
 | `amount_mismatch` | `paid` | The owner accepts the amount while the order still has no paid payment (OWN-5) |
 | `amount_mismatch` | `refunded` | The owner records a refund made outside the app (OWN-5) |
 | `refund_due` | `refunded` | The owner records a refund made outside the app (OWN-5) |
 | `paid` | `refund_due` | The owner cancels an order that was already paid (OWN-3) |
 | `pending`, `expired`, `failed`, `cancelled`, `cancel_failed` | `paid` | The owner corrects the payment because the money was in fact received, e.g. a QRIS recorded as cash (OWN-4), and the order has no other paid payment |
 
-- **PAY-5** Each payment method (QRIS, cash) can be switched off by the owner (`owner.md` OWN-8). Without Midtrans keys, QRIS shows as unavailable with a hint to pay at the shop.
-- **PAY-6** **Payment reminders** (online orders only): while an order is `awaiting_payment` without a paid payment, a WhatsApp reminder goes **24 hours after the bill, then every 2 days after the last sent reminder**, only **between 10:00 and 15:00 Asia/Jakarta**, until paid. A reminder that falls due outside that window goes at the start of the next window (a bill at 17:00 gets its first reminder at 10:00 two days later). No reminder goes while the order has a payment in `amount_mismatch` (it waits for the owner's reconciliation). Only a successfully sent message counts; a failed send is retried on the next run. Reminders never call Midtrans.
+- **PAY-5** Each payment method (QRIS, cash) can be switched off by the owner (`owner.md` OWN-8). Without Belibayar keys, QRIS shows as unavailable with a hint to pay at the shop.
+- **PAY-6** **Payment reminders** (online orders only): while an order is `awaiting_payment` without a paid payment, a WhatsApp reminder goes **24 hours after the bill, then every 2 days after the last sent reminder**, only **between 10:00 and 15:00 Asia/Jakarta**, until paid. A reminder that falls due outside that window goes at the start of the next window (a bill at 17:00 gets its first reminder at 10:00 two days later). No reminder goes while the order has a payment in `amount_mismatch` (it waits for the owner's reconciliation). Only a successfully sent message counts; a failed send is retried on the next run. Reminders never call Belibayar.
 
 ## 7. WhatsApp messages (`MSG`)
 
@@ -163,7 +163,7 @@ Rules for every account, whatever the role.
 | Service | Used for | Data sent |
 | --- | --- | --- |
 | Fonnte | WhatsApp messages and OTP | Phone number, message text |
-| Midtrans Core API | QRIS charge, status, cancel, notifications | Order reference, amount, customer name and phone |
+| Belibayar Direct API | QRIS charge, status, cancel, webhooks | Order reference, amount, customer name and deterministic placeholder email |
 | Cloudflare Turnstile | Bot check on public forms | The Turnstile token and client IP |
 | OSRM (self-hosted) | Route lines, distance, queue order | Nothing leaves our servers |
 | Google Maps / Waze | Navigation, opened by staff on their phone | Destination coordinates only (no name, phone or order) |
@@ -179,7 +179,7 @@ The privacy page lists these. No other outside service receives personal data; t
 - **NFR-1 Security**: see `docs/ARCHITECTURE.md` §1.2.
 - **NFR-2 Accessibility**: keyboard reachable, visible focus, a label on every field, native headings, WCAG 2.1 AA contrast.
 - **NFR-3 Performance**: public pages server-rendered and fast on a mid-range phone over 4G; no map or heavy script on pages that don't need it.
-- **NFR-4 Reliability**: an outside service being down (Fonnte, Midtrans, OSRM, map data) degrades one feature with a clear message; it never breaks unrelated pages or actions.
+- **NFR-4 Reliability**: an outside service being down (Fonnte, Belibayar, OSRM, map data) degrades one feature with a clear message; it never breaks unrelated pages or actions.
 - **NFR-5 Auditability**: every status change and every staff/owner action is recorded (ORD-4, `owner.md` OWN-1).
 - **NFR-6 Language**: the whole UI, every message and every user-facing error is Indonesian. No language switcher.
 - **NFR-7 Devices**: mobile first. Staff screens are designed for a phone; owner screens for a laptop and still usable on a phone.

@@ -42,6 +42,7 @@ Rules (`docs/CONVENTIONS.md` §14):
 | `maplibre-gl` | Map UI (WebGL vector maps, BSD-3-Clause), loaded only by the map component on pages with a map (MAP-2, NFR-3), since M4a |
 | `@internationalized/date` | Date and time values (`Time`, `CalendarDateTime`) for the React Aria time and date-time fields of the opening hours (D103). Already installed by `react-aria-components` at the same version; listed directly because the app imports it, since M4a-fix2 |
 | `pmtiles`, `@protomaps/basemaps` | Read the self-hosted PMTiles file in MapLibre (`pmtiles` protocol) and give its base map layers (`layers()`, flavor `light`; Styles 5 go with the Tiles 4 file, D96), since M4a |
+| `qrcode` | Render Belibayar's `qr_content` EMV string as a QR image in `/pesanan/:id/bayar` (`CUST-10`); neither the browser platform nor AdonisJS includes an ISO 18004 QR encoder, since M8 |
 
 ### Development
 
@@ -60,7 +61,7 @@ Rules (`docs/CONVENTIONS.md` §14):
 | `eslint-plugin-tailwind-canonical-classes` | ESLint rule enforcing canonical Tailwind v4 class names across Inertia TSX components |
 | `@axe-core/playwright` | Accessibility checks (WCAG 2.1 A and AA rules of axe-core, by Deque, MPL-2.0) on every page a milestone touches, in the browser tests, since M1c |
 | `knip` | Unused files, exports and dependencies audit (`npm run knip`, configured in `knip.json`), since M5b |
-| `@types/luxon`, `@types/node`, `@types/pg`, `@types/proxy-addr`, `@types/react`, `@types/react-dom` | Types |
+| `@types/luxon`, `@types/node`, `@types/pg`, `@types/proxy-addr`, `@types/qrcode`, `@types/react`, `@types/react-dom` | Types |
 
 ## 2. Approved to add
 

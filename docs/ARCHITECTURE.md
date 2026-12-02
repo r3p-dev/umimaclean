@@ -18,7 +18,7 @@
 | Local services | **PostgreSQL + PostGIS: my existing development container** (shared by my projects, not part of this repo, so no duplicate database instance). The project uses its own databases there (development and test) and enables the extensions it needs itself. **The PostgreSQL and PostGIS versions are chosen for production** (a current, supported, comfortable-to-run release); if my container runs an older version, it is upgraded to match production, never the other way round. **Rootless Podman** in this repo runs only the other local services (OSRM, data tools), with one reproducible, documented way to start, stop and reset them. No Docker-only features. |
 | Maps | **Fully self-hosted.** **MapLibre GL JS** with the `pmtiles` protocol and the `@protomaps/basemaps` style, drawing a self-hosted PMTiles extract of Bandung Raya, loaded only on pages that show a map. Place search and labels from an `osm` schema in our PostgreSQL, filled from an OpenStreetMap extract by an ace command. Routing from a self-hosted **OSRM** with a motorbike profile. Map and OSM data files are never committed. |
 | WhatsApp | **Fonnte**, called only from one service class. Without a token (outside production), messages go to the log. |
-| Payments | **Midtrans Core API** (QRIS: charge, status, cancel, notification signature) over `fetch`, from one gateway class. Sandbox only in development. |
+| Payments | **Belibayar Direct API** (QRIS: charge, status, cancel, webhook signature) over `fetch`, from one gateway class. Sandbox only in development (`BELIBAYAR_SANDBOX=true`). |
 | Bot protection | **Cloudflare Turnstile** on public forms, on by default; Cloudflare's test keys in development and tests. |
 | Scheduled jobs | Ace commands (`docs/PRD/shared.md` §10). |
 | Uploads | Proof photos on disk outside `public/`, path from env, served through an authorized route. |
@@ -31,7 +31,7 @@
 2. Authorization through **Bouncer policies**, checked on every route. Functional tests prove each role is refused where it doesn't belong (guest vs customer vs staff vs owner, and a customer vs another customer's order).
 3. Rate limits exactly as the PRD states (ACC-2, ACC-3, ACC-4, GUEST-5, PAY-1), plus per-IP limits on the public area check and per-user limits on place search.
 4. OTP stored only as a keyed hash, compared in constant time, never logged.
-5. Midtrans notifications: verify the signature, confirm the status with Midtrans, process idempotently, never trust amounts from the client. At most one paid payment per order, enforced by the database.
+5. Belibayar webhooks: verify the `X-Belibayar-Signature` HMAC-SHA256 signature on the raw body, confirm the status with Belibayar (`GET /direct/v1/payment/status/:reference`), process idempotently, never trust amounts or redirects from the client. At most one paid payment per order, enforced by the database.
 6. Uploads: validate type and size; store outside `public/`; serve only to users allowed to see that order.
 7. Secrets only in env, validated in `start/env.ts`; `.env` is never committed. Phone numbers masked in logs.
 8. No personal data to any outside service except what `docs/PRD/shared.md` §11 lists.
@@ -55,7 +55,7 @@ flowchart LR
   osrm["OSRM<br/>(self-hosted)"]
   tiles["public/tiles/*.pmtiles<br/>(static file)"]
   fonnte["Fonnte<br/>(WhatsApp)"]
-  midtrans["Midtrans Core API<br/>(QRIS)"]
+  belibayar["Belibayar Direct API<br/>(QRIS)"]
   turnstile["Cloudflare Turnstile"]
 
   browser -- "Inertia visits, form posts" --> http
@@ -65,15 +65,15 @@ flowchart LR
   jobs --> services
   services --> osrm
   services --> fonnte
-  services --> midtrans
+  services --> belibayar
   services --> turnstile
-  midtrans -- "payment notifications" --> http
+  belibayar -- "payment webhooks" --> http
 ```
 
 - **Pages**: Inertia + React. The public pages (landing, terms, privacy, sign-in, sign-up) are server-rendered (Inertia SSR, `config/inertia.ts`), so they show at once on a phone and link previews read their tags (NFR-3, GUEST-3); signed-in pages render in the browser. Pages are grouped by role (`inertia/pages/{auth,customer,staff,admin}`); everything else is organized by domain.
 - **Database**: PostgreSQL 18 with PostGIS 3.6, the versions chosen for production (§6.1, D17). In development the app uses its own databases on a shared local PostgreSQL server; production runs the same image.
 - **Maps**: MapLibre GL JS draws the vector tiles of a PMTiles file in `public/tiles/` (read through the `pmtiles` protocol, styled with `@protomaps/basemaps`), loaded only on pages that show a map (MAP-2, NFR-3). The browser only talks to our own server: place search comes from the `osm` schema (MAP-1), routes from our OSRM (STAFF-6, STAFF-7).
-- **Outside services**: Fonnte, Midtrans and Turnstile are called only from their gateway classes (§4.2). Each one failing degrades one feature, never the whole app (NFR-4).
+- **Outside services**: Fonnte, Belibayar and Turnstile are called only from their service classes (§4.2). Each one failing degrades one feature, never the whole app (NFR-4).
 - **Live updates**: Transmit (SSE) sends a small "changed" signal; the page reloads its own props over normal, authorized HTTP (§4.4).
 - **Scheduled jobs**: ace commands, run by a system timer in production (§6.5).
 
@@ -125,7 +125,7 @@ This section is the map of the code. It lists the planned modules by domain; eac
 | Staff trips | `trips_controller` (M6 stop 2) | `TripService` (home summary, queues with OSRM `N×N` greedy nearest-neighbor and in-memory per-staff cache, one active trip per queue team-wide, arrived/finish/skip, `MSG-1.2`; D116, D117) | `Order` (`tripStaffId`, `tripArrivedAt`, `deliveredToName`, partial unique index on active trip statuses) | staff ability; active trip actor or owner | M6 |
 | Proof photos | `proof_photos_controller` (`/foto-bukti/:id`, M6 stop 1) | `ProofPhotoService` (validate magic bytes & ≤ 8 MB, store outside `public/` in `UPLOAD_DIR`, serve; prune in M11) | `OrderPhoto` | `OrderPolicy` (`view` allows customer owner, staff, owner) | M6 |
 | Workshop | `workshop_controller` (M7: `/staf/proses`, `/staf/proses/:id/periksa`, `/staf/proses/:id/cuci`, `/staf/proses/:id/serahkan`, `/staf/cetak/:id/{label,struk}`) | `WorkshopService` (`listWorkshopQueue`, `startInspection`, `saveInspection`, `finishWashing`, `handOverOrder`, `getLabelContext`, `getReceiptContext`, `MSG-1.3`) | `Bill`, `BillLine`, `OrderItem` (`phase`: `declared` / `inspected`, `washedAt`) | staff ability | M7 |
-| Payments | `payments_controller` (customer QRIS), `counter_payments_controller`, `midtrans_notifications_controller`, `payment_reconciliation_controller` | `PaymentService`: QRIS, cash, owner corrections, reconciliation, and **the only place a payment changes status** (§5.2) | `Payment` | `OrderPolicy` | M8 |
+| Payments | `payments_controller` (customer QRIS), `counter_payments_controller`, `belibayar_webhooks_controller`, `payment_reconciliation_controller` | `PaymentService`: QRIS, cash, owner corrections, reconciliation, and **the only place a payment changes status** (§5.2) | `Payment` | `OrderPolicy` | M8 |
 | Walk-in orders | `walk_in_orders_controller` | `OrderService` (walk-in placement) | as orders | staff ability | M9 |
 | Owner area | `owner_summary_controller`, `customers_controller`, `reports_controller`, `operating_costs_controller`, `activity_logs_controller`, `staff_accounts_controller`, `come_back_reminders_controller`, `exports_controller` | `ReportService`, `StaffAccountService`, `ReminderService` (payment and come-back reminders) | `OperatingCost`, `ActivityLog` | owner ability | M10 |
 | Public pages | `home_controller`, `legal_controller`, `seo_controller` | `SettingService` |  | none | M1, M3 |
@@ -135,8 +135,8 @@ This section is the map of the code. It lists the planned modules by domain; eac
 | Class | Calls | Without configuration |
 | --- | --- | --- |
 | `FonnteGateway` | `POST https://api.fonnte.com/send` | no token outside production → the message is written to the log (MSG-4) |
-| `MidtransGateway` | Core API: charge (`payment_type: qris`), status, cancel; verifies notification signatures | no server key → QRIS shown as unavailable (PAY-5) |
-| `TurnstileGateway` | `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` | Cloudflare test keys in development and tests |
+| `PaymentService` | Belibayar Direct API: QRIS charge, status inquiry, cancel; verifies webhook signatures | no API key/secret → QRIS shown as unavailable (PAY-5) |
+| `TurnstileService` | `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` | Cloudflare test keys in development and tests |
 | `OsrmGateway` | our OSRM: `/route`, `/table` | no `OSRM_URL` or OSRM down → straight-line estimate marked "±", queue "Urutan belum dioptimasi" (STAFF-6, STAFF-7) |
 
 **Other backend pieces**
@@ -193,20 +193,20 @@ Rules that hold for every flow:
 1. **Validation and authorization at the edge.** Every route has a validator for its input and a Bouncer check (`docs/ARCHITECTURE.md` §1.2 rule 2). Customers can only reach their own records; guests reach an order only after the 4-digit unlock (GUEST-4).
 2. **One transaction per business action.** The status change, its timeline event and its activity log entry are written together, or not at all (ORD-4, NFR-5).
 3. **Concurrency is decided by the database**, not by checks before the transaction: row locks (`FOR UPDATE`) on the order or payment being changed, a lock per pickup slot for capacity (SLOT-3), a lock per queue for the single active trip (STAFF-3), and a partial unique index for "one paid payment per order" (PAY-3).
-4. **Outside calls happen after commit** (messages, Midtrans cancels, live signals), so a slow or failing service never holds a lock or rolls back a finished action (MSG-3, NFR-4). The one exception is the QRIS charge, which must succeed before a payment row can be `pending`.
+4. **Outside calls happen after commit** (messages, Belibayar cancels, live signals), so a slow or failing service never holds a lock or rolls back a finished action (MSG-3, NFR-4). The one exception is the QRIS charge, which must succeed before a payment row can be `pending`.
 
 ### 4.2 Outside services
 
 | Service | Called from | When | Data sent (`docs/PRD/shared.md` §11) | When it fails |
 | --- | --- | --- | --- | --- |
 | Fonnte | `FonnteGateway` | OTP codes; the six customer messages (MSG-1) | phone number, message text | logged with context; the action continues (MSG-3); OTP screens say the code could not be sent |
-| Midtrans Core API | `MidtransGateway` | "Bayar" pressed (charge), "Cek status", live QR cancel (PAY-4), reconciliation re-check | order reference, amount, customer name and phone | charge: error shown, no payment row; cancel: payment becomes `cancel_failed` (PAY-7) |
-| Midtrans notifications | `midtrans_notifications_controller` → `PaymentService` | Midtrans posts a status | — | signature checked (SHA-512 of `order_id + status_code + gross_amount + server key`), status confirmed with `GET /v2/{order_id}/status`, processed idempotently; non-2xx makes Midtrans retry (up to 5 times over about 6 hours) |
-| Turnstile | `TurnstileGateway` | public forms (sign-up, forgot password, OTP resend, order unlock); not sign-in, which the ACC-3 rate limits protect (D64) | token, client IP | the form shows "verification failed, try again" |
+| Belibayar Direct API | `PaymentService` | "Bayar" pressed (QRIS charge), "Cek status", live QR cancel (PAY-4), reconciliation re-check | order reference, amount, customer name and deterministic placeholder email | charge: error shown, no payment row; cancel: payment becomes `cancel_failed` (PAY-7) |
+| Belibayar webhooks | `belibayar_webhooks_controller` → `PaymentService` | Belibayar posts a status | — | signature checked (`X-Belibayar-Signature` HMAC-SHA256 of raw body), status confirmed with `GET /direct/v1/payment/status/:reference`, processed idempotently; `withdrawal.*` events ignored with 200 |
+| Turnstile | `TurnstileService` | public forms (sign-up, forgot password, OTP resend, order unlock); not sign-in, which the ACC-3 rate limits protect (D64) | token, client IP | the form shows "verification failed, try again" |
 | OSRM | `OsrmGateway` | queue order, route line, distance/ETA | nothing leaves our servers | estimate "±", "Urutan belum dioptimasi" |
 | Map data | `PlaceService`, static tiles | address search, pin label, base map | nothing leaves our servers | without the `osm` schema the search says "Pencarian tempat belum tersedia", the label is empty and the pin is placed by hand (MAP-1, D110); maps show a plain background (MAP-2) |
 
-Midtrans facts that shape the design (checked 2026-11-13 in the Midtrans docs): a QRIS charge is `POST /v2/charge` with `payment_type: "qris"`; the response carries the QR image URL in `actions` (`generate-qr-code`) and the QR text in `qr_string`; the default QRIS expiry is 15 minutes, and `custom_expiry` can set it explicitly (we set 15 minutes, PAY-1). Statuses we act on: `pending`, `settlement`, `expire`, `cancel`, `deny`, `failure`. The exact response fields are verified against the sandbox in M8 before they are relied on.
+Belibayar facts that shape the design (checked 2026-12-02 in `docs.belibayar.id`): a dynamic QRIS charge is `POST /direct/v1/payment/charge` (sandbox `/direct/v1/sandbox/payment/charge`) with `pay_method: { method: "qris" }`, `static_qr: false`, `expired_time` (unix seconds; we request +15 minutes), `customer_name`, and `customer_email` (D120: deterministic placeholder); auth uses `X-Api-Key` (`byr_test_*`/`byr_live_*`) and `X-Signature` (HMAC-SHA256 of raw JSON body). Response `data` carries `transaction_id`, `qr_content` (EMV string), `qr_url` (PNG), `status`, and `expired_at` (unix seconds, always shown to the customer). Status inquiry `GET /direct/v1/payment/status/:reference` uses legacy v1 auth (`X-Timestamp` + `X-Signature` = HMAC-SHA256 of `":" + timestamp`). Cancel is `POST /direct/v1/payment/cancel` with `{ reference, reason }` (raw-body `X-Signature`). Webhooks arrive with `X-Belibayar-Signature` (HMAC-SHA256 of raw body); `withdrawal.*` events have an `event` field while payment webhooks do not (`status`: `paid`, `expired`, `cancelled`). IP whitelisting is required even in sandbox; sandbox simulation uses `POST /direct/v1/sandbox/payment/simulate`.
 
 ### 4.3 Money and time
 
@@ -279,7 +279,7 @@ stateDiagram-v2
   pending --> refund_due: settlement, order already paid or cancelled
   pending --> expired: expiry
   pending --> failed: deny / failure
-  pending --> cancelled: cancelled at Midtrans (PAY-4)
+  pending --> cancelled: cancelled at Belibayar (PAY-4)
   pending --> cancel_failed: cancel request failed
   cancel_failed --> cancelled: retry succeeds / owner marks handled
   cancel_failed --> refund_due: settled after all
@@ -302,10 +302,10 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- |
 | (new) | `pending` | "Bayar" pressed (customer online, staff at the counter); at most 5 new charges per order per 15 minutes; a live QR is shown again instead of a new one | `PaymentService.startQrisPayment` | PAY-1, CUST-10, STAFF-14 |
 | (new) | `paid` | cash received at the counter | `PaymentService.recordCashPayment` | STAFF-14, PAY-4 |
-| `pending` | `paid` / `amount_mismatch` / `refund_due` / `expired` / `failed` | a verified Midtrans notification or "Cek status", decided by the status Midtrans confirms | `PaymentService.applyMidtransStatus` | PAY-2, PAY-4, PAY-7 |
-| `pending` | `cancelled` / `cancel_failed` | the bill was replaced, or the order was paid another way or cancelled; after commit the live charge is cancelled at Midtrans and the confirmed status decides | `PaymentService.cancelLiveQrisPayments` | PAY-4 |
+| `pending` | `paid` / `amount_mismatch` / `refund_due` / `expired` / `failed` | a verified Belibayar webhook or "Cek status", decided by the status Belibayar confirms | `PaymentService.applyGatewayStatus` | PAY-2, PAY-4, PAY-7 |
+| `pending` | `cancelled` / `cancel_failed` | the bill was replaced, or the order was paid another way or cancelled; after commit the live charge is cancelled at Belibayar and the confirmed status decides | `PaymentService.cancelLiveQrisPayments` | PAY-4 |
 | `cancel_failed` | `cancelled` | retry succeeds, or the owner marks it handled | `PaymentService.retryCancel`, `PaymentService.markCancelHandled` | OWN-5 |
-| `cancel_failed` | `refund_due` | Midtrans reports it was settled | `PaymentService.applyMidtransStatus` | PAY-7 |
+| `cancel_failed` | `refund_due` | Belibayar reports it was `paid` | `PaymentService.applyGatewayStatus` | PAY-7 |
 | `amount_mismatch` | `paid` | owner accepts while the order has no paid payment (the order then moves to `in_cleaning`) | `PaymentService.acceptMismatch` | OWN-5 |
 | `amount_mismatch`, `refund_due` | `refunded` | owner records a refund made outside the app, with a note | `PaymentService.recordRefund` | OWN-5 |
 | `paid` | `refund_due` | owner cancels a paid order | `OrderService.cancelOrdersByOwner` → `PaymentService.transitionPayment` | OWN-3, PAY-7 |
@@ -593,7 +593,7 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
 - **D57** (2026-11-16): Multi-tiered OTP security controls: 5-attempt retry exhaustion locks code permanently; 60 s resend cooldown; hourly rate limits of 5 sends/number and 20 sends/IP via `@adonisjs/limiter`
   - **Why:** Protects against brute-force code guessing and prevents SMS/WhatsApp gateway credit exhaustion or SMS bombing attacks (ACC-2)
   - **Alternatives:** client-side only countdown, simple single rate limit
-- **D58** (2026-11-16): Server-side Cloudflare Turnstile token verification (`TurnstileGateway`) on `/daftar`, `/lupa-kata-sandi` and the OTP resend; tests replace the gateway as described in D62
+- **D58** (2026-11-16): Server-side Cloudflare Turnstile token verification (`TurnstileService`) on `/daftar`, `/lupa-kata-sandi` and the OTP resend; tests replace the service as described in D62
   - **Why:** Protects the public sign-up and password reset endpoints against automated bots; uses Cloudflare test keys in local development. `TURNSTILE_ENABLED=false` exists only for local development without keys (D62)
   - **Alternatives:** reCAPTCHA (privacy concerns), client-only verification
 - **D59** (2026-11-16): Browser tests exclude Cloudflare Turnstile third-party iframe from Axe accessibility audits and wait for `load` event instead of `networkidle`
@@ -842,5 +842,6 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
   - **Why:** enables zero-cost production deployment with real users when paid WhatsApp/Turnstile services are switched off, while keeping both integrations intact and reversible by env flag
   - **Alternatives:** removing Fonnte/Turnstile code (hard to re-enable); putting `MSG-1.1` on the customer order confirmation page (staff needs the operational trigger)
 - **D119** (2026-12-01): Re-inspection before payment (`STAFF-9` clarifying `ORD-3`) and `order_items.phase`, M7 stop 1. (1) No `awaiting_payment → in_inspection` transition is added to `ORD-3`: while an order is `awaiting_payment`, staff can reopen `/staf/proses/:id/periksa`, and saving replaces the active `bills` row in place (`replaced_at` set on the previous bill, enforced by partial unique index `bills_one_active_per_order_unique`), keeps status at `awaiting_payment`, appends an `order_events` entry and an `activity_logs` entry (recording any raised `"mulai dari"` prices), and triggers `MSG-1.3` (`billReadyText`) for online orders (via Fonnte when `WHATSAPP_ENABLED=true`, or `wa.me` buttons via `whatsappMessageUrl` on both `/staf/proses/:id/periksa` and `awaiting_payment` rows on `/staf/proses` when `false`). (2) `order_items` adds `phase` (`declared` vs `inspected`), `name`, `condition_note`, and `washed_at` so customer-declared items remain untouched for comparison on inspection and in customer order views (`OrderSummaryTransformer`, `OrderDetailTransformer`, `listRepeatItems`).
+- **D120** (2026-12-02): Switch payment gateway from Midtrans Core API to **Belibayar Direct API v1** (faster merchant approval), M8 stop 1. `PaymentService` calls Belibayar directly over `fetch` + `node:crypto` HMAC-SHA256 (matching `WhatsAppService`), using `BELIBAYAR_API_KEY` (`byr_test_*`/`byr_live_*`), `BELIBAYAR_SECRET`, and `BELIBAYAR_SANDBOX` (boolean); tests stub `globalThis.fetch` so no test calls the real API. Because Belibayar `POST /direct/v1/payment/charge` requires `customer_email` while Umima.Clean accounts use phone numbers only, `PaymentService` sends a deterministic placeholder email (`<phone>@pelanggan.umimaclean.id`) so no personal email is collected or stored. Status inquiry (`GET /direct/v1/payment/status/:reference`) uses Belibayar's legacy v1 `X-Timestamp` + `HMAC-SHA256(":" + timestamp)` header scheme, whereas charge and cancel use raw-body `X-Signature` and webhooks use `X-Belibayar-Signature` on the raw body.
   - **Why:** keeps the `ORD-3` state machine strict while allowing bill corrections before payment, and preserves the customer's original declaration alongside staff inspection findings
   - **Alternatives:** adding `awaiting_payment → in_inspection` to `ORD-3` (unnecessary status churn); creating a separate `inspected_items` table (duplicates item columns)
