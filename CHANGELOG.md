@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
+### Added
+
+- Belibayar Direct API v1 QRIS payments (`PAY-1`..`PAY-5`, `PAY-7`, **D120**): `payments` table with partial unique `paid` index (`payments_one_paid_per_order_unique`), `Payment` model, `PAYMENT_TRANSITIONS` state machine, and `PaymentService` calling Belibayar directly via `fetch` + `node:crypto` HMAC-SHA256.
+- Customer payment & receipt pages (`CUST-10`, `CUST-11`): `/pesanan/:id/bayar` (self-rendered QRIS via `qrcode`, countdown from `expired_at`, "Cek status", "Buat QR baru", unavailable notice when unconfigured), `/pesanan/:id/struk` (only for `completed` orders), and Bayar/Struk actions on `/pesanan/:id`.
+- Belibayar webhook handler (`POST /webhooks/belibayar`, CSRF-exempt): verifies `X-Belibayar-Signature` in constant time, ignores `withdrawal.*` events, confirms status via inquiry, checks amount == active bill total, and processes idempotently.
+- Staff counter cash payment (`POST /staf/proses/:id/tunai`) with "Terima Tunai" dialog on `/staf/proses`, automatic cancellation of live QRIS charges on cash payment or re-inspection (`PAY-4`), and populated `receipt.payment` on `/staf/cetak/:id/struk`.
+- Payment reminders (`PAY-6`): `orders.last_payment_reminded_at` migration and `node ace payments:remind` (24h after bill, then every 2 days, 10:00–15:00 Asia/Jakarta, online-only, skips `amount_mismatch`, retries failed sends).
+
+### Changed
+
+- Renamed `TurnstileGateway`, `OsrmGateway`, and `FakeTurnstileGateway` to `TurnstileService`, `OsrmService`, and `FakeTurnstileService` for naming consistency.
+
 ## [0.7.0] - 2026-12-02
 
 ### Added
