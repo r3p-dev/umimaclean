@@ -18,7 +18,7 @@
 | Local services | **PostgreSQL + PostGIS: my existing development container** (shared by my projects, not part of this repo, so no duplicate database instance). The project uses its own databases there (development and test) and enables the extensions it needs itself. **The PostgreSQL and PostGIS versions are chosen for production** (a current, supported, comfortable-to-run release); if my container runs an older version, it is upgraded to match production, never the other way round. **Rootless Podman** in this repo runs only the other local services (OSRM, data tools), with one reproducible, documented way to start, stop and reset them. No Docker-only features. |
 | Maps | **Fully self-hosted.** **MapLibre GL JS** with the `pmtiles` protocol and the `@protomaps/basemaps` style, drawing a self-hosted PMTiles extract of Bandung Raya, loaded only on pages that show a map. Place search and labels from an `osm` schema in our PostgreSQL, filled from an OpenStreetMap extract by an ace command. Routing from a self-hosted **OSRM** with a motorbike profile. Map and OSM data files are never committed. |
 | WhatsApp | **Fonnte**, called only from one service class. Without a token (outside production), messages go to the log. |
-| Payments | **Belibayar Direct API** (QRIS: charge, status, cancel, webhook signature) over `fetch`, from one gateway class. Sandbox only in development (`BELIBAYAR_SANDBOX=true`). |
+| Payments | **Belibayar Direct API** (QRIS: charge, status, cancel, webhook signature) over `fetch`, from one service class. Sandbox only in development (`BELIBAYAR_SANDBOX=true`). |
 | Bot protection | **Cloudflare Turnstile** on public forms, on by default; Cloudflare's test keys in development and tests. |
 | Scheduled jobs | Ace commands (`docs/PRD/shared.md` §10). |
 | Uploads | Proof photos on disk outside `public/`, path from env, served through an authorized route. |
@@ -84,7 +84,7 @@ This section is the map of the code. It lists the planned modules by domain; eac
 **Code map** (directories that exist today; start here to find a file):
 
 - `app/controllers/`: one controller per page or action group; validates, authorizes, calls one service
-- `app/services/`: business processes and gateways to outside services (`*_gateway.ts`, WhatsApp)
+- `app/services/`: business processes and integrations with outside services (`*_service.ts`)
 - `app/models/`: Lucid models with entity rules and reusable queries
 - `app/validators/`: VineJS validators, one per action, and shared rules (`rules.ts`)
 - `app/transformers/`: shape model data into page props
@@ -130,14 +130,14 @@ This section is the map of the code. It lists the planned modules by domain; eac
 | Owner area | `owner_summary_controller`, `customers_controller`, `reports_controller`, `operating_costs_controller`, `activity_logs_controller`, `staff_accounts_controller`, `come_back_reminders_controller`, `exports_controller` | `ReportService`, `StaffAccountService`, `ReminderService` (payment and come-back reminders) | `OperatingCost`, `ActivityLog` | owner ability | M10 |
 | Public pages | `home_controller`, `legal_controller`, `seo_controller` | `SettingService` |  | none | M1, M3 |
 
-**Gateways** (one class per outside service, swapped for a fake in every test with `app.container.swap`, CONVENTIONS §0 rule 4):
+**Outside service classes** (one class per outside service, swapped for a fake or stubbed in tests, CONVENTIONS §0 rule 4):
 
 | Class | Calls | Without configuration |
 | --- | --- | --- |
-| `FonnteGateway` | `POST https://api.fonnte.com/send` | no token outside production → the message is written to the log (MSG-4) |
+| `WhatsAppService` | `POST https://api.fonnte.com/send` | no token outside production → the message is written to the log (MSG-4) |
 | `PaymentService` | Belibayar Direct API: QRIS charge, status inquiry, cancel; verifies webhook signatures | no API key/secret → QRIS shown as unavailable (PAY-5) |
 | `TurnstileService` | `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` | Cloudflare test keys in development and tests |
-| `OsrmGateway` | our OSRM: `/route`, `/table` | no `OSRM_URL` or OSRM down → straight-line estimate marked "±", queue "Urutan belum dioptimasi" (STAFF-6, STAFF-7) |
+| `OsrmService` | our OSRM: `/route`, `/table` | no `OSRM_URL` or OSRM down → straight-line estimate marked "±", queue "Urutan belum dioptimasi" (STAFF-6, STAFF-7) |
 
 **Other backend pieces**
 
@@ -175,7 +175,7 @@ sequenceDiagram
   participant C as Controller
   participant S as Service
   participant M as Models / PostgreSQL
-  participant X as Gateways (after commit)
+  participant X as External services (after commit)
   B->>R: Inertia form post (CSRF token, session cookie)
   R->>R: bodyparser, session, Shield (CSRF), auth, role/limit middleware
   R->>C: matched route
@@ -199,11 +199,11 @@ Rules that hold for every flow:
 
 | Service | Called from | When | Data sent (`docs/PRD/shared.md` §11) | When it fails |
 | --- | --- | --- | --- | --- |
-| Fonnte | `FonnteGateway` | OTP codes; the six customer messages (MSG-1) | phone number, message text | logged with context; the action continues (MSG-3); OTP screens say the code could not be sent |
+| Fonnte | `WhatsAppService` | OTP codes; the six customer messages (MSG-1) | phone number, message text | logged with context; the action continues (MSG-3); OTP screens say the code could not be sent |
 | Belibayar Direct API | `PaymentService` | "Bayar" pressed (QRIS charge), "Cek status", live QR cancel (PAY-4), reconciliation re-check | order reference, amount, customer name and deterministic placeholder email | charge: error shown, no payment row; cancel: payment becomes `cancel_failed` (PAY-7) |
 | Belibayar webhooks | `belibayar_webhooks_controller` → `PaymentService` | Belibayar posts a status | — | signature checked (`X-Belibayar-Signature` HMAC-SHA256 of raw body), status confirmed with `GET /direct/v1/payment/status/:reference`, processed idempotently; `withdrawal.*` events ignored with 200 |
 | Turnstile | `TurnstileService` | public forms (sign-up, forgot password, OTP resend, order unlock); not sign-in, which the ACC-3 rate limits protect (D64) | token, client IP | the form shows "verification failed, try again" |
-| OSRM | `OsrmGateway` | queue order, route line, distance/ETA | nothing leaves our servers | estimate "±", "Urutan belum dioptimasi" |
+| OSRM | `OsrmService` | queue order, route line, distance/ETA | nothing leaves our servers | estimate "±", "Urutan belum dioptimasi" |
 | Map data | `PlaceService`, static tiles | address search, pin label, base map | nothing leaves our servers | without the `osm` schema the search says "Pencarian tempat belum tersedia", the label is empty and the pin is placed by hand (MAP-1, D110); maps show a plain background (MAP-2) |
 
 Belibayar facts that shape the design (checked 2026-12-02 in `docs.belibayar.id`): a dynamic QRIS charge is `POST /direct/v1/payment/charge` (sandbox `/direct/v1/sandbox/payment/charge`) with `pay_method: { method: "qris" }`, `static_qr: false`, `expired_time` (unix seconds; we request +15 minutes), `customer_name`, and `customer_email` (D120: deterministic placeholder); auth uses `X-Api-Key` (`byr_test_*`/`byr_live_*`) and `X-Signature` (HMAC-SHA256 of raw JSON body). Response `data` carries `transaction_id`, `qr_content` (EMV string), `qr_url` (PNG), `status`, and `expired_at` (unix seconds, always shown to the customer). Status inquiry `GET /direct/v1/payment/status/:reference` uses legacy v1 auth (`X-Timestamp` + `X-Signature` = HMAC-SHA256 of `":" + timestamp`). Cancel is `POST /direct/v1/payment/cancel` with `{ reference, reason }` (raw-body `X-Signature`). Webhooks arrive with `X-Belibayar-Signature` (HMAC-SHA256 of raw body); `withdrawal.*` events have an `event` field while payment webhooks do not (`status`: `paid`, `expired`, `cancelled`). IP whitelisting is required even in sandbox; sandbox simulation uses `POST /direct/v1/sandbox/payment/simulate`.
@@ -302,10 +302,10 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- |
 | (new) | `pending` | "Bayar" pressed (customer online, staff at the counter); at most 5 new charges per order per 15 minutes; a live QR is shown again instead of a new one | `PaymentService.startQrisPayment` | PAY-1, CUST-10, STAFF-14 |
 | (new) | `paid` | cash received at the counter | `PaymentService.recordCashPayment` | STAFF-14, PAY-4 |
-| `pending` | `paid` / `amount_mismatch` / `refund_due` / `expired` / `failed` | a verified Belibayar webhook or "Cek status", decided by the status Belibayar confirms | `PaymentService.applyGatewayStatus` | PAY-2, PAY-4, PAY-7 |
+| `pending` | `paid` / `amount_mismatch` / `refund_due` / `expired` / `failed` | a verified Belibayar webhook or "Cek status", decided by the status Belibayar confirms | `PaymentService.applyBelibayarStatus` | PAY-2, PAY-4, PAY-7 |
 | `pending` | `cancelled` / `cancel_failed` | the bill was replaced, or the order was paid another way or cancelled; after commit the live charge is cancelled at Belibayar and the confirmed status decides | `PaymentService.cancelLiveQrisPayments` | PAY-4 |
 | `cancel_failed` | `cancelled` | retry succeeds, or the owner marks it handled | `PaymentService.retryCancel`, `PaymentService.markCancelHandled` | OWN-5 |
-| `cancel_failed` | `refund_due` | Belibayar reports it was `paid` | `PaymentService.applyGatewayStatus` | PAY-7 |
+| `cancel_failed` | `refund_due` | Belibayar reports it was `paid` | `PaymentService.applyBelibayarStatus` | PAY-7 |
 | `amount_mismatch` | `paid` | owner accepts while the order has no paid payment (the order then moves to `in_cleaning`) | `PaymentService.acceptMismatch` | OWN-5 |
 | `amount_mismatch`, `refund_due` | `refunded` | owner records a refund made outside the app, with a note | `PaymentService.recordRefund` | OWN-5 |
 | `paid` | `refund_due` | owner cancels a paid order | `OrderService.cancelOrdersByOwner` → `PaymentService.transitionPayment` | OWN-3, PAY-7 |
@@ -605,7 +605,7 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
 - **D61** (2026-11-16): Centralized session tagging in `SilentAuthMiddleware` (ACC-5): active sessions are tagged with `user.id` upon any sign-in (customer `/masuk`, staff `/staf/masuk`, remember-me restoration) and untagged on logout in one shared middleware
   - **Why:** Guarantees that `signOutOtherDevices` finds and deletes every active database session for a user upon password reset, regardless of which route or mechanism authenticated the session, without duplicating tag logic across controllers
   - **Alternatives:** manually tagging sessions in every auth controller (error-prone, misses remember-me restores)
-- **D62** (2026-11-16): Turnstile tested via container swap (`FakeTurnstileGateway`) and browser-client mock decorator instead of disabled in tests; `TURNSTILE_ENABLED` retained solely for local dev without keys
+- **D62** (2026-11-16): Turnstile tested via container swap (`FakeTurnstileService`) and browser-client mock decorator instead of disabled in tests; `TURNSTILE_ENABLED` retained solely for local dev without keys
   - **Why:** Exercises the real controller verification path in tests without external network calls, runs the real React widget in browser tests by intercepting Cloudflare script requests and fulfilling with a local fake script, and aborts any other outside host requests
   - **Alternatives:** turning Turnstile off entirely with `TURNSTILE_ENABLED=false` in tests (leaves verification paths unexercised), calling Cloudflare's live verify endpoint in CI
 - **D63** (2026-11-16): Validation errors reach the page only through the framework's own path: `request.validateUsing`, or a VineJS `E_VALIDATION_ERROR` thrown by a service for a business rule on a field. `@adonisjs/session` flashes them to `inputErrorsBag` and the Inertia middleware passes them as the `errors` prop. Tests follow the redirect and assert that prop with `assertInertiaPropsContains` (`tests/helpers/inertia.ts`). Replaces D48: the exception handler override and the sign-in controller's manual flashes were removed
@@ -835,7 +835,7 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
 - **D116** (2026-12-01): Shop origin coordinates and trip state on `orders`, M6 stop 1. `StoreInfoSetting` adds `lat` and `lng` (seeded to `-6.955556443884507, 107.65394261018174` for Jl. Margacinta No. 132), optional in `storeSettingValidator` so the existing store form keeps working until the owner coordinate editor is added. `orders` adds `trip_staff_id`, `trip_arrived_at`, `delivered_to_name`, and the partial unique index `orders_one_active_trip_per_queue_unique` on `(status) WHERE status IN ('courier_en_route', 'in_delivery')` (STAFF-3). `OrderService.transitionOrder` clears `trip_staff_id` and `trip_arrived_at` on `CANCELLED` so an owner cancellation frees the active trip slot (OWN-3). `delivered_to_name` is stored on `orders` and echoed in the `completed` event note (STAFF-4). `courierOnTheWayText` in `app/helpers/order_messages.ts` formats `MSG-1.2` without a staff name and `WhatsAppService` logs it under kind `courier_en_route`
   - **Why:** enforces the team-wide single active pickup/delivery at the database level without a separate trips table, keeps recipient name queryable on the order, and lets staff fall back to the shop coordinates whenever GPS is unavailable
   - **Alternatives:** a separate `trips` table (duplicates status already on `orders`); storing shop coordinates only in `.env` (not editable by the owner later)
-- **D117** (2026-12-01): Queue optimization cache and proof photo storage, M6 stop 1. `OsrmGateway` calls `/table/v1/driving` (`N×N` including origin) and `/route/v1/driving`, returning `null` on timeout/error/missing `OSRM_URL` so `TripService` falls back to scheduled order (`isOptimized: false`) and Haversine straight-line estimates at 25 km/h (`isEstimate: true`). `TripService.listQueue` orders stops within each block (overdue first, then date/slot; skipped-today stops last) using greedy nearest-neighbor and caches each staff member's computed plan in an in-memory `Map` (5-minute TTL, invalidated on `startTrip`/`finishTrip`/`skipTrip`, signature-checked against queue orders/events and >200 m origin drift, or bypassed with `forceRefresh`). `ProofPhotoService` validates JPEG/PNG/WebP magic bytes and ≤ 8 MB size, writes to `UPLOAD_DIR` (default `storage/uploads`, `tmp/test-uploads` in test) outside `public/`, and `ProofPhotosController` serves `/foto-bukti/:id` to signed-in users authorized by `OrderPolicy.view` (customer owner, staff, owner)
+- **D117** (2026-12-01): Queue optimization cache and proof photo storage, M6 stop 1. `OsrmService` calls `/table/v1/driving` (`N×N` including origin) and `/route/v1/driving`, returning `null` on timeout/error/missing `OSRM_URL` so `TripService` falls back to scheduled order (`isOptimized: false`) and Haversine straight-line estimates at 25 km/h (`isEstimate: true`). `TripService.listQueue` orders stops within each block (overdue first, then date/slot; skipped-today stops last) using greedy nearest-neighbor and caches each staff member's computed plan in an in-memory `Map` (5-minute TTL, invalidated on `startTrip`/`finishTrip`/`skipTrip`, signature-checked against queue orders/events and >200 m origin drift, or bypassed with `forceRefresh`). `ProofPhotoService` validates JPEG/PNG/WebP magic bytes and ≤ 8 MB size, writes to `UPLOAD_DIR` (default `storage/uploads`, `tmp/test-uploads` in test) outside `public/`, and `ProofPhotosController` serves `/foto-bukti/:id` to signed-in users authorized by `OrderPolicy.view` (customer owner, staff, owner)
   - **Why:** matches single-process AdonisJS deployment without adding a database plan table or cache server, prevents spoofed MIME types, and keeps proof photos private outside `public/`
   - **Alternatives:** a `staff_trip_plans` table (unnecessary persistence for a short-lived route order); trusting client-reported MIME types (security risk)
 - **D118** (2026-12-01): Dependency refresh, framework opt-ins, and deployment toggles (`WHATSAPP_ENABLED`, `TURNSTILE_ENABLED`), patch 0.6.1. (1) `config/bodyparser.ts` sets `json.maxDepth: 32` to guard against deeply nested JSON payloads, and `config/static.ts` sets `prefixes: ['/assets', '/icons', '/images', '/tiles', '/site.webmanifest']` so non-asset routes skip filesystem lookups (`router.matcher: 'tree'` was already active). (2) `WHATSAPP_ENABLED` (default `true` in `start/env.ts`) and `TURNSTILE_ENABLED` (already present) allow disabling Fonnte/OTP and Turnstile without removing code: when `WHATSAPP_ENABLED=false`, `WhatsAppService` never calls Fonnte and never logs OTPs, `/daftar` creates customers directly via `AccountService.createCustomer`, `/profil/nomor` verifies only the current password, `/lupa-kata-sandi` shows a single `"Hubungi admin"` `wa.me` button to `ADMIN_PHONE` (falling back to `store.whatsapp`), OTP/reset routes redirect to `/lupa-kata-sandi` with a flash error, and `/privasi` hides disabled third-party services. (3) Owner temporary customer password reset (`POST /admin/pelanggan/reset-kata-sandi`, `AccountService.adminResetCustomerPassword`) is always visible on `/admin`, generates a 10-character temporary password shown once, clears all customer sessions/remember-me tokens (ACC-5), and logs a sensitive `customer.password_reset` entry to `activity_logs`; this will move to `/admin/pelanggan` in M10b. (4) `whatsappMessageUrl(phone, text)` in `app/helpers/order_messages.ts` is the reusable `wa.me` builder for `MSG-1.*` when `WHATSAPP_ENABLED=false`, used now for `MSG-1.1` on `/staf/jemput` and `MSG-1.2` on `/staf/jemput/tugas`, and to be reused for `MSG-1.3`..`MSG-1.6` in M7–M10b

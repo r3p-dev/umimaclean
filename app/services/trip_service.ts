@@ -18,7 +18,7 @@ import type OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import type User from '#models/user'
 import OrderService from '#services/order_service'
-import OsrmGateway from '#services/osrm_gateway'
+import OsrmService from '#services/osrm_service'
 import ProofPhotoService from '#services/proof_photo_service'
 import SettingService from '#services/setting_service'
 import WhatsAppService from '#services/whatsapp_service'
@@ -135,7 +135,7 @@ export default class TripService {
 
   constructor(
     protected orderService: OrderService,
-    protected osrm: OsrmGateway,
+    protected osrm: OsrmService,
     protected proofPhotos: ProofPhotoService,
     protected settings: SettingService,
     protected whatsapp: WhatsAppService

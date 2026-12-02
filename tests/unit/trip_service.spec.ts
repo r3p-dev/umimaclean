@@ -19,7 +19,7 @@ import OrderEvent from '#models/order_event'
 import OrderPhoto from '#models/order_photo'
 import User from '#models/user'
 import OrderService from '#services/order_service'
-import OsrmGateway, { type OsrmRouteResult } from '#services/osrm_gateway'
+import OsrmService, { type OsrmRouteResult } from '#services/osrm_service'
 import ProofPhotoService from '#services/proof_photo_service'
 import TripService from '#services/trip_service'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
@@ -38,7 +38,7 @@ function fakeOsrm(options: {
     async route(from: GeoPoint, to: GeoPoint) {
       return options.route ? options.route(from, to) : null
     },
-  } as unknown as OsrmGateway
+  } as unknown as OsrmService
 }
 
 test.group('TripService (STAFF-2..STAFF-7, MSG-1.2)', (group) => {
@@ -54,7 +54,7 @@ test.group('TripService (STAFF-2..STAFF-7, MSG-1.2)', (group) => {
   })
 
   group.each.teardown(async () => {
-    app.container.restore(OsrmGateway)
+    app.container.restore(OsrmService)
     fakeWhatsApp.clear()
     TripService.clearPlanCache()
     await rm(tmpDir, { recursive: true, force: true })
@@ -158,7 +158,7 @@ test.group('TripService (STAFF-2..STAFF-7, MSG-1.2)', (group) => {
       suffix: 'd1',
     })
 
-    app.container.swap(OsrmGateway, () => fakeOsrm({}))
+    app.container.swap(OsrmService, () => fakeOsrm({}))
 
     const tripService = await app.container.make(TripService)
     await tripService.startTrip(staff1, 'pickup', order1.id)
@@ -285,7 +285,7 @@ test.group('TripService (STAFF-2..STAFF-7, MSG-1.2)', (group) => {
       point: { lat: -6.88, lng: 107.61 },
     })
 
-    app.container.swap(OsrmGateway, () =>
+    app.container.swap(OsrmService, () =>
       fakeOsrm({
         table: (points) =>
           points.map((_, i) => points.map((__, j) => (i === j ? 0 : (i + 1) * 60))),
@@ -340,7 +340,7 @@ test.group('TripService (STAFF-2..STAFF-7, MSG-1.2)', (group) => {
     })
 
     let tableCalls = 0
-    app.container.swap(OsrmGateway, () =>
+    app.container.swap(OsrmService, () =>
       fakeOsrm({
         table: (points) => {
           tableCalls += 1
@@ -386,7 +386,7 @@ test.group('TripService (STAFF-2..STAFF-7, MSG-1.2)', (group) => {
     const order1 = await createTripOrder(customer, OrderStatus.AWAITING_PICKUP, { suffix: 'fb1' })
     const order2 = await createTripOrder(customer, OrderStatus.AWAITING_PICKUP, { suffix: 'fb2' })
 
-    app.container.swap(OsrmGateway, () => fakeOsrm({}))
+    app.container.swap(OsrmService, () => fakeOsrm({}))
 
     const tripService = await app.container.make(TripService)
     const queue = await tripService.listQueue(staff1, 'pickup', { now: NOW })

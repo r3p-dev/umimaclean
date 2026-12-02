@@ -16,7 +16,7 @@ import WhatsAppService from '#services/whatsapp_service'
 import { fakeWhatsApp } from './helpers/fake_whatsapp_service.js'
 import TurnstileService from '#services/turnstile_service'
 import env from '#start/env'
-import { fakeTurnstile, TEST_TURNSTILE_TOKEN } from './helpers/fake_turnstile_gateway.js'
+import { fakeTurnstile, TEST_TURNSTILE_TOKEN } from './helpers/fake_turnstile_service.js'
 
 // Browser decorator: serves a local fake script for Cloudflare Turnstile
 // and aborts any other request to a non-localhost host so browser tests run fully isolated.

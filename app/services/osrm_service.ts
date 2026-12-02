@@ -26,9 +26,9 @@ type OsrmRouteResponse = {
 
 const DEFAULT_TIMEOUT_MS = 3000
 
-// Self-hosted OSRM gateway (STAFF-6, STAFF-7). Returns `null` when unconfigured or unreachable so
+// Self-hosted OSRM service (STAFF-6, STAFF-7). Returns `null` when unconfigured or unreachable so
 // callers can fall back to scheduled order / straight-line estimates (NFR-4).
-export default class OsrmGateway {
+export default class OsrmService {
   protected baseUrl(): string | null {
     const raw = env.get('OSRM_URL')
     if (!raw) {

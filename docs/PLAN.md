@@ -21,7 +21,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M5b | 0.5.0 | Order pages and tracking | done | v0.5.0 | 12 |
 | M6 | 0.6.0 | Courier trips | done (patch 0.6.1) | – | 24 |
 | M7 | 0.7.0 | Workshop | done | – | 16 |
-| M8 | 0.8.0 | Payments | not started | – | 24 |
+| M8 | 0.8.0 | Payments | done | – | 24 |
 | M9 | 0.9.0 | Walk-in orders | not started | – | 16 |
 | M10a | 0.10.0 | Owner area: orders, money, activity | not started | – | 18 |
 | M10b | 0.10.0 | Owner area: customers, reports, staff accounts | not started | – | 18 |
@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M8: Payments** (section M8 below). M7 is done (release `0.7.0`, 2026-12-02).
+**M9: Walk-in orders** (section M9 below). M8 is done (release `0.8.0`, 2026-12-02).
 
-**Handoff** (M8 Stop 2, 2026-12-02):
+**Handoff** (M8, 2026-12-02):
 
-- Done, M8 Stop 1 & Stop 2: replaced Midtrans references with Belibayar Direct API v1 (`D120`), renamed `TurnstileGateway` → `TurnstileService`, added `BELIBAYAR_API_KEY`/`BELIBAYAR_SECRET`/`BELIBAYAR_SANDBOX` env vars, `payments` table (`payments_one_paid_per_order_unique`), `Payment` model, `payment_status_enum` (`PAYMENT_TRANSITIONS` + exhaustive unit tests) & `payment_method_enum`, `PaymentService` (Belibayar QRIS charge/inquiry/cancel/webhook verification + `transitionPayment`, `startQrisPayment`, `checkQrisStatus`, `applyBelibayarStatus`, `handleWebhook`, `recordCashPayment`, `cancelLiveQrisPayments`), `BelibayarWebhooksController` (`POST /webhooks/belibayar`, CSRF-exempt), `PaymentsController` (`/pesanan/:id/bayar`, `/pesanan/:id/bayar/cek`, `/pesanan/:id/struk`), `CounterPaymentsController` (`POST /staf/proses/:id/tunai`), `WorkshopService.saveInspection` re-inspection QRIS cancel (`PAY-4`), `WorkshopController.printReceipt` `receipt.payment`, `pay.tsx` (self-rendered QR via `qrcode`, countdown from `expired_at`), `receipt.tsx`, `show.tsx` Bayar/Struk CTAs, `queue.tsx` "Terima Tunai" dialog, unit/functional/browser tests, 360/1440 px screenshots (`tmp/evidence/M8-stop2/screenshots/`), `docs/evidence/M8/EVIDENCE.md`.
-- Next: M8 Stop 3 (`node ace payments:remind` for `PAY-6`, 1x Belibayar Sandbox verification after IP whitelist, `0.8.0` version bump & `CHANGELOG.md`). Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b.
+- Done, M8 (`0.8.0`): switched payment provider to Belibayar Direct API v1 (`D120`), renamed `TurnstileGateway` → `TurnstileService`, `OsrmGateway` → `OsrmService`, `FakeTurnstileGateway` → `FakeTurnstileService`; added `BELIBAYAR_API_KEY`/`BELIBAYAR_SECRET`/`BELIBAYAR_SANDBOX`, `payments` table (`payments_one_paid_per_order_unique`), `orders.last_payment_reminded_at`, `Payment` model, `payment_{method,status}_enum` (`PAYMENT_TRANSITIONS`), `PaymentService` (Belibayar QRIS charge/inquiry/cancel/webhook signature + `transitionPayment`, `startQrisPayment`, `checkQrisStatus`, `applyBelibayarStatus`, `handleWebhook`, `recordCashPayment`, `cancelLiveQrisPayments`, `sendDuePaymentReminders`), `BelibayarWebhooksController` (`POST /webhooks/belibayar`, CSRF-exempt), `PaymentsController` (`/pesanan/:id/bayar`, `/pesanan/:id/bayar/cek`, `/pesanan/:id/struk`), `CounterPaymentsController` (`POST /staf/proses/:id/tunai`), `WorkshopService.saveInspection` re-inspection QRIS cancel (`PAY-4`), `WorkshopController.printReceipt` `receipt.payment`, `commands/payments_remind.ts` (`node ace payments:remind`, `PAY-6`), `pay.tsx` (self-rendered QR via `qrcode`), `receipt.tsx`, `show.tsx` Bayar/Struk CTAs, `queue.tsx` "Terima Tunai" dialog, unit/functional/browser tests, 360/1440 px screenshots (`tmp/evidence/M8-stop2/screenshots/`), `docs/evidence/M8/EVIDENCE.md`, `CHANGELOG.md`, version `0.8.0`.
+- Next: M9 (`STAFF-12`…`STAFF-15`, `GUEST-7`…`GUEST-9`, `GUEST-13`, `CUST-13` walk-in linking). Move owner customer password reset from `/admin` to `/admin/pelanggan` in M10b. Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
 
 ## M0: Spikes and plan
 
@@ -128,11 +128,11 @@ Acceptance criteria:
 
 ## M2b (checkpoint of 0.2.0): Registration, WhatsApp OTP, password reset, Turnstile
 
-GUEST-10 (registration with Turnstile and WhatsApp OTP), GUEST-12 and ACC-5 (forgot password with WhatsApp OTP and signing out other devices), ACC-2 (OTP keyed hash, expiry, retry limits, FonnteGateway log driver), and database session store for pending registration data.
+GUEST-10 (registration with Turnstile and WhatsApp OTP), GUEST-12 and ACC-5 (forgot password with WhatsApp OTP and signing out other devices), ACC-2 (OTP keyed hash, expiry, retry limits, WhatsAppService log driver), and database session store for pending registration data.
 
 Acceptance criteria:
 
-- ACC-2: OTP of 6 digits, 5 minutes validity, 5 wrong attempts limit, 60 s resend cooldown, at most 5 sends per number and 20 per IP per hour; stored only as keyed hash, compared in constant time, tied to purpose (`register`, `reset_password`). Sent through `FonnteGateway` (log driver outside production).
+- ACC-2: OTP of 6 digits, 5 minutes validity, 5 wrong attempts limit, 60 s resend cooldown, at most 5 sends per number and 20 per IP per hour; stored only as keyed hash, compared in constant time, tied to purpose (`register`, `reset_password`). Sent through `WhatsAppService` (log driver outside production).
 - GUEST-10: register (`/daftar`) with name, WhatsApp number, password + confirmation, terms checkbox, and Turnstile; pending data kept in server database session; account created only after OTP confirmation on `/verifikasi`; existing numbers refused.
 - GUEST-12, ACC-5: forgot password (`/lupa-kata-sandi` → `/verifikasi` → `/kata-sandi-baru`); response never reveals if number exists; successful reset invalidates other active device sessions and tokens.
 - Evidence in `docs/evidence/M2b/EVIDENCE.md` with screenshots, axe audit, and tests.

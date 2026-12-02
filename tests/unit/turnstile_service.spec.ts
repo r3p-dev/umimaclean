@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import TurnstileService from '#services/turnstile_service'
 import env from '#start/env'
-import { fakeTurnstile, TEST_TURNSTILE_TOKEN } from '../helpers/fake_turnstile_gateway.js'
+import { fakeTurnstile, TEST_TURNSTILE_TOKEN } from '../helpers/fake_turnstile_service.js'
 
 test.group('TurnstileService', () => {
   test('verifyToken returns true when disabled', async ({ assert }) => {
@@ -43,7 +43,7 @@ test.group('TurnstileService', () => {
     }
   })
 
-  test('FakeTurnstileGateway accepts TEST_TURNSTILE_TOKEN and refuses anything else', async ({
+  test('FakeTurnstileService accepts TEST_TURNSTILE_TOKEN and refuses anything else', async ({
     assert,
   }) => {
     assert.isTrue(await fakeTurnstile.verifyToken(TEST_TURNSTILE_TOKEN))

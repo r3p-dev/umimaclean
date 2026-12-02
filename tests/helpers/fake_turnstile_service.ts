@@ -3,7 +3,7 @@ import env from '#start/env'
 
 export const TEST_TURNSTILE_TOKEN = 'test-turnstile-token'
 
-export class FakeTurnstileGateway {
+export class FakeTurnstileService {
   isEnabled(): boolean {
     return env.get('TURNSTILE_ENABLED', true) !== false
   }
@@ -29,4 +29,4 @@ export class FakeTurnstileGateway {
   }
 }
 
-export const fakeTurnstile = new FakeTurnstileGateway()
+export const fakeTurnstile = new FakeTurnstileService()

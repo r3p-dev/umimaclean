@@ -3,7 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import User from '#models/user'
 import { Role } from '#enums/role_enum'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
-import { TEST_TURNSTILE_TOKEN } from '../helpers/fake_turnstile_gateway.js'
+import { TEST_TURNSTILE_TOKEN } from '../helpers/fake_turnstile_service.js'
 import OtpCode from '#models/otp_code'
 import { visitRedirect } from '../helpers/inertia.js'
 
