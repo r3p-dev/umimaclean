@@ -5,12 +5,12 @@ import { IconArrowLeft, IconDeviceMobile } from '@tabler/icons-react'
 import CsrfField from '~/components/atoms/csrf_field'
 import OtpInput from '~/components/molecules/otp_input'
 import SeoHead from '~/components/molecules/seo_head'
-import TurnstileWidget from '~/components/molecules/turnstile_widget'
+import CaptchaWidget from '~/components/molecules/captcha_widget'
 import AuthLayout from '~/components/templates/auth_layout'
 import { Button } from '~/components/ui/button'
 import { PROFILE_ROUTES, type ProfileArea } from '~/lib/navigation/profile_links'
 import { useResendTimer } from '~/lib/shared/countdown'
-import { useTurnstile } from '~/lib/shared/turnstile'
+import { useCaptcha } from '~/lib/shared/captcha'
 
 export default function OtpPage({
   purpose,
@@ -27,7 +27,7 @@ export default function OtpPage({
   isLocked: boolean
   profileArea: ProfileArea
 }) {
-  const turnstile = useTurnstile()
+  const captcha = useCaptcha()
   const page = usePage<{
     flash?: { success?: string; error?: string }
     errors?: Record<string, string>
@@ -68,12 +68,12 @@ export default function OtpPage({
     setIsResending(true)
     router.post(
       '/verifikasi/kirim-ulang',
-      { turnstile: turnstile.token },
+      { captcha: captcha.token },
       {
         preserveScroll: true,
         onFinish: () => {
           setIsResending(false)
-          turnstile.reset()
+          captcha.reset()
         },
       }
     )
@@ -142,15 +142,15 @@ export default function OtpPage({
               </Link>
             </div>
 
-            {turnstile.isEnabled && (
+            {captcha.isEnabled && (
               <div className="flex flex-col gap-1.5">
-                <TurnstileWidget
-                  container={turnstile.container}
-                  token={turnstile.token}
-                  isEnabled={turnstile.isEnabled}
+                <CaptchaWidget
+                  container={captcha.container}
+                  token={captcha.token}
+                  isEnabled={captcha.isEnabled}
                 />
                 {page.props.errors?.turnstile && (
-                  <p className="text-sm text-destructive">{page.props.errors.turnstile}</p>
+                  <p className="text-sm text-destructive">{page.props.errors.captcha}</p>
                 )}
               </div>
             )}

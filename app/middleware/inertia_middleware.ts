@@ -19,7 +19,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     // A page can render before the auth and Shield middleware ran (a 404, for example), so these may be missing.
     const { auth, request } = ctx as Partial<HttpContext>
 
-    const isTurnstileEnabled = env.get('TURNSTILE_ENABLED', true) !== false
+    const isCaptchaEnabled = env.get('TURNSTILE_ENABLED', true) !== false
     const isWhatsAppEnabled = env.get('WHATSAPP_ENABLED', true) !== false
 
     const settingService = await ctx.containerResolver.make(SettingService)
@@ -43,8 +43,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       // Lets a form submitted before the page's scripts have loaded pass the CSRF check (CsrfField).
       csrfToken: ctx.inertia.always(request?.csrfToken),
       user: ctx.inertia.always(auth?.user ? UserTransformer.transform(auth.user) : undefined),
-      turnstileEnabled: isTurnstileEnabled,
-      turnstileSiteKey: isTurnstileEnabled ? env.get('TURNSTILE_SITE_KEY') : undefined,
+      captchaEnabled: isCaptchaEnabled,
+      captchaSiteKey: isCaptchaEnabled ? env.get('TURNSTILE_SITE_KEY') : undefined,
       whatsappEnabled: isWhatsAppEnabled,
       adminWhatsapp,
       store: ctx.inertia.always(store),

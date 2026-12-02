@@ -3,7 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import User from '#models/user'
 import { Role } from '#enums/role_enum'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
-import { TEST_TURNSTILE_TOKEN } from '../helpers/fake_turnstile_service.js'
+import { TEST_CAPTCHA_TOKEN } from '../helpers/fake_captcha_service.js'
 import OtpCode from '#models/otp_code'
 import { visitRedirect } from '../helpers/inertia.js'
 
@@ -41,7 +41,7 @@ test.group('Registration (GUEST-10)', (group) => {
         password: 'password123',
         passwordConfirmation: 'password123',
         terms: true,
-        turnstile: TEST_TURNSTILE_TOKEN,
+        captcha: TEST_CAPTCHA_TOKEN,
       })
 
     response.assertStatus(302)
@@ -66,14 +66,14 @@ test.group('Registration (GUEST-10)', (group) => {
         password: 'password123',
         passwordConfirmation: 'password123',
         terms: true,
-        turnstile: 'invalid_token',
+        captcha: 'invalid_token',
       })
 
     response.assertStatus(302)
     response.assertHeader('location', '/daftar')
     const page = await visitRedirect(client, response)
     page.assertInertiaPropsContains({
-      errors: { turnstile: 'Selesaikan verifikasi keamanan, lalu coba lagi.' },
+      errors: { captcha: 'Selesaikan verifikasi keamanan, lalu coba lagi.' },
     })
   })
 
@@ -91,7 +91,7 @@ test.group('Registration (GUEST-10)', (group) => {
         password: 'password123',
         passwordConfirmation: 'password123',
         terms: false,
-        turnstile: TEST_TURNSTILE_TOKEN,
+        captcha: TEST_CAPTCHA_TOKEN,
       })
 
     response.assertStatus(302)
@@ -116,7 +116,7 @@ test.group('Registration (GUEST-10)', (group) => {
         password: 'password123',
         passwordConfirmation: 'differentpassword',
         terms: true,
-        turnstile: TEST_TURNSTILE_TOKEN,
+        captcha: TEST_CAPTCHA_TOKEN,
       })
 
     response.assertStatus(302)
@@ -141,7 +141,7 @@ test.group('Registration (GUEST-10)', (group) => {
       password: 'securepassword123',
       passwordConfirmation: 'securepassword123',
       terms: true,
-      turnstile: TEST_TURNSTILE_TOKEN,
+      captcha: TEST_CAPTCHA_TOKEN,
     })
 
     regResponse.assertStatus(302)

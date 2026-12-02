@@ -8,7 +8,7 @@ export const createRegistrationValidator = vine.create({
   password: passwordRule(),
   passwordConfirmation: vine.string().sameAs('password'),
   terms: vine.accepted(),
-  turnstile: vine.string().optional(),
+  captcha: vine.string().optional(),
 })
 
 export type CreateRegistrationInput = Infer<typeof createRegistrationValidator>

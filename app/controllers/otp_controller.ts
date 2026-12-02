@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import OtpService, { OTP_LOCKED_MESSAGE } from '#services/otp_service'
 import { OTP_TTL_MINUTES } from '#models/otp_code'
 import { OtpPurpose } from '#enums/otp_purpose_enum'
-import TurnstileService from '#services/turnstile_service'
+import CaptchaService from '#services/captcha_service'
 import AccountService from '#services/account_service'
 import WhatsAppService from '#services/whatsapp_service'
 import { maskPhone } from '#helpers/phone'
@@ -18,7 +18,7 @@ const WHATSAPP_DISABLED_OTP_MESSAGE =
 export default class OtpController {
   constructor(
     protected otpService: OtpService,
-    protected turnstile: TurnstileService,
+    protected captcha: CaptchaService,
     protected accountService: AccountService,
     protected whatsapp: WhatsAppService
   ) {}
@@ -125,8 +125,8 @@ export default class OtpController {
     }
 
     const payload = await request.validateUsing(resendOtpValidator)
-    const turnstileToken = payload.turnstile || request.input('cf-turnstile-response')
-    await this.turnstile.assertToken(turnstileToken, request.ip())
+    const captchaToken = payload.captcha || request.input('cf-turnstile-response')
+    await this.captcha.assertToken(captchaToken, request.ip())
     await this.otpService.resendOtp(session, flow, request.ip())
 
     session.flash('success', 'Kode baru dikirim via WhatsApp.')

@@ -6,7 +6,7 @@ import { usePage } from '@inertiajs/react'
 const PHOTO_RETENTION_DAYS = 90
 
 export default function Privacy() {
-  const { store, whatsappEnabled = true, turnstileEnabled = true } = usePage().props
+  const { store, whatsappEnabled = true, captchaEnabled = true } = usePage().props
   const storeName = store?.name ?? 'Umima Clean'
 
   return (
@@ -53,7 +53,7 @@ export default function Privacy() {
             Belibayar, untuk pembayaran QRIS: nomor referensi tagihan, jumlah tagihan, serta nama
             Anda.
           </li>
-          {turnstileEnabled && (
+          {captchaEnabled && (
             <li>
               Cloudflare Turnstile, untuk pemeriksaan anti-bot di formulir: token pemeriksaan dan
               alamat IP.

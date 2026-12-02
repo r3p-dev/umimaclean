@@ -4,7 +4,7 @@ import { errors } from '@vinejs/vine'
 
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
-export default class TurnstileService {
+export default class CaptchaService {
   isEnabled(): boolean {
     return env.get('TURNSTILE_ENABLED', true) !== false
   }
@@ -60,9 +60,9 @@ export default class TurnstileService {
     if (!isValid) {
       throw new errors.E_VALIDATION_ERROR([
         {
-          field: 'turnstile',
+          field: 'captcha',
           message: 'Selesaikan verifikasi keamanan, lalu coba lagi.',
-          rule: 'turnstile',
+          rule: 'captcha',
         },
       ])
     }

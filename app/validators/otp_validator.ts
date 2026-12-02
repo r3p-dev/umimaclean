@@ -9,7 +9,7 @@ export const verifyOtpValidator = vine.create({
 })
 
 export const resendOtpValidator = vine.create({
-  turnstile: vine.string().optional(),
+  captcha: vine.string().optional(),
 })
 
 export type VerifyOtpInput = Infer<typeof verifyOtpValidator>

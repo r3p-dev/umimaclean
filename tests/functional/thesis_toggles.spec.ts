@@ -36,13 +36,13 @@ test.group('Thesis toggles (WHATSAPP_ENABLED, TURNSTILE_ENABLED, owner reset)', 
 
     const registerPage = await client.get('/daftar').withInertia()
     registerPage.assertStatus(200)
-    assert.isFalse(registerPage.inertiaProps.turnstileEnabled)
-    assert.isUndefined(registerPage.inertiaProps.turnstileSiteKey)
+    assert.isFalse(registerPage.inertiaProps.captchaEnabled)
+    assert.isUndefined(registerPage.inertiaProps.captchaSiteKey)
 
     const forgotPage = await client.get('/lupa-kata-sandi').withInertia()
     forgotPage.assertStatus(200)
-    assert.isFalse(forgotPage.inertiaProps.turnstileEnabled)
-    assert.isUndefined(forgotPage.inertiaProps.turnstileSiteKey)
+    assert.isFalse(forgotPage.inertiaProps.captchaEnabled)
+    assert.isUndefined(forgotPage.inertiaProps.captchaSiteKey)
 
     // Register without Turnstile token succeeds (still goes to OTP when WHATSAPP_ENABLED=true).
     const regResponse = await client.post('/daftar').redirects(0).withCsrfToken().form({
@@ -160,7 +160,7 @@ test.group('Thesis toggles (WHATSAPP_ENABLED, TURNSTILE_ENABLED, owner reset)', 
     const offRes = await client.get('/privasi').withInertia()
     offRes.assertStatus(200)
     assert.isFalse(offRes.inertiaProps.whatsappEnabled)
-    assert.isFalse(offRes.inertiaProps.turnstileEnabled)
+    assert.isFalse(offRes.inertiaProps.captchaEnabled)
 
     env.set('WHATSAPP_ENABLED', true)
     env.set('TURNSTILE_ENABLED', true)
@@ -168,7 +168,7 @@ test.group('Thesis toggles (WHATSAPP_ENABLED, TURNSTILE_ENABLED, owner reset)', 
     const onRes = await client.get('/privasi').withInertia()
     onRes.assertStatus(200)
     assert.isTrue(onRes.inertiaProps.whatsappEnabled)
-    assert.isTrue(onRes.inertiaProps.turnstileEnabled)
+    assert.isTrue(onRes.inertiaProps.captchaEnabled)
   })
 
   test('owner resets customer password from /admin and logs to activity_logs', async ({
@@ -294,9 +294,9 @@ test.group('Thesis toggles (WHATSAPP_ENABLED, TURNSTILE_ENABLED, owner reset)', 
     const expectedMsg1 = orderReceivedText('Budi Santoso', {
       id: order.id,
       number: order.number(),
-      pickupDate: order.pickupDate,
-      pickupStartsAt: order.pickupStartsAt,
-      pickupEndsAt: order.pickupEndsAt,
+      pickupDate: order.pickupDate!,
+      pickupStartsAt: order.pickupStartsAt!,
+      pickupEndsAt: order.pickupEndsAt!,
     })
     assert.equal(
       disabledBlocks[0].stops[0].whatsappUrl,

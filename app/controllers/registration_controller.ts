@@ -5,7 +5,7 @@ import { errors as vineErrors } from '@vinejs/vine'
 import User from '#models/user'
 import AccountService from '#services/account_service'
 import OtpService from '#services/otp_service'
-import TurnstileService from '#services/turnstile_service'
+import CaptchaService from '#services/captcha_service'
 import WhatsAppService from '#services/whatsapp_service'
 import { createRegistrationValidator } from '#validators/registration_validator'
 
@@ -17,7 +17,7 @@ export default class RegistrationController {
   constructor(
     protected otpService: OtpService,
     protected accountService: AccountService,
-    protected turnstile: TurnstileService,
+    protected captcha: CaptchaService,
     protected whatsapp: WhatsAppService
   ) {}
 
@@ -27,9 +27,9 @@ export default class RegistrationController {
 
   async store({ auth, request, response, session }: HttpContext) {
     const payload = await request.validateUsing(createRegistrationValidator)
-    const turnstileToken = payload.turnstile || request.input('cf-turnstile-response')
+    const captchaToken = payload.captcha || request.input('cf-turnstile-response')
 
-    await this.turnstile.assertToken(turnstileToken, request.ip())
+    await this.captcha.assertToken(captchaToken, request.ip())
 
     if (!this.whatsapp.isEnabled()) {
       if (await User.isPhoneTaken(payload.phone)) {

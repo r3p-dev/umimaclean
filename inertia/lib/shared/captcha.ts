@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePage } from '@inertiajs/react'
 
-interface TurnstileApi {
+interface CaptchaApi {
   render: (element: HTMLElement, options: Record<string, unknown>) => string
   reset: (widgetId: string) => void
   remove: (widgetId: string) => void
@@ -9,15 +9,15 @@ interface TurnstileApi {
 
 declare global {
   interface Window {
-    turnstile?: TurnstileApi
+    turnstile?: CaptchaApi
   }
 }
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
-let scriptPromise: Promise<TurnstileApi> | null = null
+let scriptPromise: Promise<CaptchaApi> | null = null
 
-function loadTurnstileScript(): Promise<TurnstileApi> {
+function loadCaptchaScript(): Promise<CaptchaApi> {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('Cannot load Turnstile on server'))
   }
@@ -26,7 +26,7 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
     return Promise.resolve(window.turnstile)
   }
 
-  scriptPromise ??= new Promise<TurnstileApi>((resolve, reject) => {
+  scriptPromise ??= new Promise<CaptchaApi>((resolve, reject) => {
     const existing = document.querySelector(`script[src="${SCRIPT_URL}"]`)
     if (existing) {
       if (window.turnstile) {
@@ -55,12 +55,12 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
   return scriptPromise
 }
 
-export function useTurnstile() {
-  const page = usePage<{ turnstileSiteKey?: string }>()
-  const siteKey = page.props.turnstileSiteKey
+export function useCaptcha() {
+  const page = usePage<{ captchaSiteKey?: string }>()
+  const siteKey = page.props.captchaSiteKey
   const container = useRef<HTMLDivElement | null>(null)
   const widgetId = useRef<string | null>(null)
-  const api = useRef<TurnstileApi | null>(null)
+  const api = useRef<CaptchaApi | null>(null)
   const [token, setToken] = useState<string | null>(null)
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export function useTurnstile() {
     }
 
     let isMounted = true
-    loadTurnstileScript()
+    loadCaptchaScript()
       .then((turnstile) => {
         if (!isMounted || !container.current) {
           return
@@ -78,7 +78,7 @@ export function useTurnstile() {
         widgetId.current = turnstile.render(container.current, {
           'sitekey': siteKey,
           'language': 'id',
-          'response-field-name': 'turnstile',
+          'response-field-name': 'captcha',
           'callback': (newToken: string) => {
             if (isMounted) {
               setToken(newToken)

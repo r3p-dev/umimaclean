@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import { cn } from 'cn'
 
-export default function TurnstileWidget({
+export default function CaptchaWidget({
   container,
   token,
   isEnabled,
@@ -19,7 +19,7 @@ export default function TurnstileWidget({
   return (
     <div className={cn('min-h-16', className)}>
       <div ref={container} />
-      {token && <input type="hidden" name="turnstile" value={token} />}
+      {token && <input type="hidden" name="captcha" value={token} />}
     </div>
   )
 }

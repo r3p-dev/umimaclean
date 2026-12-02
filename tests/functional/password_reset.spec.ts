@@ -4,7 +4,7 @@ import hash from '@adonisjs/core/services/hash'
 import User from '#models/user'
 import { Role } from '#enums/role_enum'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
-import { TEST_TURNSTILE_TOKEN } from '../helpers/fake_turnstile_service.js'
+import { TEST_CAPTCHA_TOKEN } from '../helpers/fake_captcha_service.js'
 import OtpCode from '#models/otp_code'
 import { OtpPurpose } from '#enums/otp_purpose_enum'
 import { visitRedirect } from '../helpers/inertia.js'
@@ -29,7 +29,7 @@ test.group('Password Reset (GUEST-12, ACC-5)', (group) => {
       .withCsrfToken()
       .form({
         phone: '12345',
-        turnstile: TEST_TURNSTILE_TOKEN,
+        captcha: TEST_CAPTCHA_TOKEN,
       })
 
     response.assertStatus(302)
@@ -48,14 +48,14 @@ test.group('Password Reset (GUEST-12, ACC-5)', (group) => {
       .withCsrfToken()
       .form({
         phone: '081299998888',
-        turnstile: 'invalid_token',
+        captcha: 'invalid_token',
       })
 
     response.assertStatus(302)
     response.assertHeader('location', '/lupa-kata-sandi')
     const page = await visitRedirect(client, response)
     page.assertInertiaPropsContains({
-      errors: { turnstile: 'Selesaikan verifikasi keamanan, lalu coba lagi.' },
+      errors: { captcha: 'Selesaikan verifikasi keamanan, lalu coba lagi.' },
     })
   })
 
@@ -68,7 +68,7 @@ test.group('Password Reset (GUEST-12, ACC-5)', (group) => {
 
     const response = await client.post('/lupa-kata-sandi').redirects(0).withCsrfToken().form({
       phone,
-      turnstile: TEST_TURNSTILE_TOKEN,
+      captcha: TEST_CAPTCHA_TOKEN,
     })
 
     response.assertStatus(302)
@@ -117,7 +117,7 @@ test.group('Password Reset (GUEST-12, ACC-5)', (group) => {
     // 1. Request password reset
     const forgotResponse = await client.post('/lupa-kata-sandi').redirects(0).withCsrfToken().form({
       phone,
-      turnstile: TEST_TURNSTILE_TOKEN,
+      captcha: TEST_CAPTCHA_TOKEN,
     })
     forgotResponse.assertStatus(302)
     forgotResponse.assertHeader('location', '/verifikasi')

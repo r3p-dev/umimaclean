@@ -4,16 +4,16 @@ import { IconArrowLeft, IconBrandWhatsapp } from '@tabler/icons-react'
 import CsrfField from '~/components/atoms/csrf_field'
 import PhoneInput from '~/components/molecules/phone_input'
 import SeoHead from '~/components/molecules/seo_head'
-import TurnstileWidget from '~/components/molecules/turnstile_widget'
+import CaptchaWidget from '~/components/molecules/captcha_widget'
 import AuthLayout from '~/components/templates/auth_layout'
 import { Button, buttonVariants } from '~/components/ui/button'
-import { useTurnstile } from '~/lib/shared/turnstile'
+import { useCaptcha } from '~/lib/shared/captcha'
 
 const ADMIN_RESET_TEXT = 'Halo admin, saya lupa kata sandi akun UmimaClean. Nama: ... Nomor: ...'
 
 export default function ForgotPassword() {
   const { whatsappEnabled = true, adminWhatsapp, store } = usePage().props
-  const turnstile = useTurnstile()
+  const captcha = useCaptcha()
   const adminPhone = adminWhatsapp || store?.whatsapp || ''
   const adminWhatsappHref = `https://wa.me/${adminPhone}?text=${encodeURIComponent(ADMIN_RESET_TEXT)}`
 
@@ -39,7 +39,7 @@ export default function ForgotPassword() {
           {({ errors, processing }) => (
             <>
               <CsrfField />
-              <input type="hidden" name="turnstile" value={turnstile.token ?? ''} />
+              <input type="hidden" name="captcha" value={captcha.token ?? ''} />
 
               <PhoneInput
                 id="phone"
@@ -51,16 +51,14 @@ export default function ForgotPassword() {
                 required
               />
 
-              {turnstile.isEnabled && (
+              {captcha.isEnabled && (
                 <div className="flex flex-col gap-1.5">
-                  <TurnstileWidget
-                    container={turnstile.container}
-                    token={turnstile.token}
-                    isEnabled={turnstile.isEnabled}
+                  <CaptchaWidget
+                    container={captcha.container}
+                    token={captcha.token}
+                    isEnabled={captcha.isEnabled}
                   />
-                  {errors.turnstile && (
-                    <p className="text-sm text-destructive">{errors.turnstile}</p>
-                  )}
+                  {errors.captcha && <p className="text-sm text-destructive">{errors.captcha}</p>}
                 </div>
               )}
 

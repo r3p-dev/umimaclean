@@ -4,7 +4,7 @@ import { phoneRule, passwordRule } from '#validators/rules'
 
 export const forgotPasswordValidator = vine.create({
   phone: phoneRule(),
-  turnstile: vine.string().optional(),
+  captcha: vine.string().optional(),
 })
 
 export const resetPasswordValidator = vine.create({

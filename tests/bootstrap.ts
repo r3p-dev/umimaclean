@@ -14,9 +14,9 @@ import { inertiaApiClient } from '@adonisjs/inertia/plugins/api_client'
 import { shieldApiClient } from '@adonisjs/shield/plugins/api_client'
 import WhatsAppService from '#services/whatsapp_service'
 import { fakeWhatsApp } from './helpers/fake_whatsapp_service.js'
-import TurnstileService from '#services/turnstile_service'
+import CaptchaService from '#services/captcha_service'
 import env from '#start/env'
-import { fakeTurnstile, TEST_TURNSTILE_TOKEN } from './helpers/fake_turnstile_service.js'
+import { fakeCaptcha, TEST_CAPTCHA_TOKEN } from './helpers/fake_captcha_service.js'
 
 // Browser decorator: serves a local fake script for Cloudflare Turnstile
 // and aborts any other request to a non-localhost host so browser tests run fully isolated.
@@ -34,18 +34,18 @@ decoratorsCollection.register({
                 var input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = fieldName;
-                input.value = '${TEST_TURNSTILE_TOKEN}';
+                input.value = '${TEST_CAPTCHA_TOKEN}';
                 el.appendChild(input);
                 if (fieldName !== 'cf-turnstile-response') {
                   var cfInput = document.createElement('input');
                   cfInput.type = 'hidden';
                   cfInput.name = 'cf-turnstile-response';
-                  cfInput.value = '${TEST_TURNSTILE_TOKEN}';
+                  cfInput.value = '${TEST_CAPTCHA_TOKEN}';
                   el.appendChild(cfInput);
                 }
               }
               if (options && typeof options.callback === 'function') {
-                options.callback('${TEST_TURNSTILE_TOKEN}');
+                options.callback('${TEST_CAPTCHA_TOKEN}');
               }
               return 'fake-turnstile-widget-id';
             },
@@ -94,7 +94,7 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
     () => testUtils.db().migrate(),
     () => {
       app.container.swap(WhatsAppService, () => fakeWhatsApp)
-      app.container.swap(TurnstileService, () => fakeTurnstile)
+      app.container.swap(CaptchaService, () => fakeCaptcha)
     },
   ],
   teardown: [],

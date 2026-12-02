@@ -1,9 +1,9 @@
 import { errors } from '@vinejs/vine'
 import env from '#start/env'
 
-export const TEST_TURNSTILE_TOKEN = 'test-turnstile-token'
+export const TEST_CAPTCHA_TOKEN = 'test-turnstile-token'
 
-export class FakeTurnstileService {
+export class FakeCaptchaService {
   isEnabled(): boolean {
     return env.get('TURNSTILE_ENABLED', true) !== false
   }
@@ -12,7 +12,7 @@ export class FakeTurnstileService {
     if (!this.isEnabled()) {
       return true
     }
-    return token === TEST_TURNSTILE_TOKEN
+    return token === TEST_CAPTCHA_TOKEN
   }
 
   async assertToken(token: unknown, _ip?: string): Promise<void> {
@@ -20,13 +20,13 @@ export class FakeTurnstileService {
     if (!isValid) {
       throw new errors.E_VALIDATION_ERROR([
         {
-          field: 'turnstile',
+          field: 'captcha',
           message: 'Selesaikan verifikasi keamanan, lalu coba lagi.',
-          rule: 'turnstile',
+          rule: 'captcha',
         },
       ])
     }
   }
 }
 
-export const fakeTurnstile = new FakeTurnstileService()
+export const fakeCaptcha = new FakeCaptchaService()

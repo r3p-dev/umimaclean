@@ -54,7 +54,7 @@ test.group('Thesis toggles browser journeys (0.6.1)', (group) => {
       await saveScreenshot(page, `register-no-whatsapp-${vp.name}.png`)
     }
     assert.deepEqual(await axeViolations(page), [])
-    assert.equal(await page.locator('[data-turnstile-widget]').count(), 0)
+    assert.equal(await page.locator('[data-captcha-widget]').count(), 0)
 
     await page.getByLabel('Nama lengkap').fill('Rina Skripsi')
     await page.getByLabel('Nomor WhatsApp').fill('081234560001')

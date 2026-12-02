@@ -2,7 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import OtpService from '#services/otp_service'
 import AccountService from '#services/account_service'
-import TurnstileService from '#services/turnstile_service'
+import CaptchaService from '#services/captcha_service'
 import WhatsAppService from '#services/whatsapp_service'
 import { maskPhone } from '#helpers/phone'
 import {
@@ -18,7 +18,7 @@ export default class PasswordResetController {
   constructor(
     protected otpService: OtpService,
     protected accountService: AccountService,
-    protected turnstile: TurnstileService,
+    protected captcha: CaptchaService,
     protected whatsapp: WhatsAppService
   ) {}
 
@@ -33,9 +33,9 @@ export default class PasswordResetController {
     }
 
     const payload = await request.validateUsing(forgotPasswordValidator)
-    const turnstileToken = payload.turnstile || request.input('cf-turnstile-response')
+    const captchaToken = payload.captcha || request.input('cf-turnstile-response')
 
-    await this.turnstile.assertToken(turnstileToken, request.ip())
+    await this.captcha.assertToken(captchaToken, request.ip())
     await this.otpService.startPasswordReset(session, payload.phone, request.ip())
 
     session.flash('success', 'Jika nomor terdaftar, kode dikirim via WhatsApp.')

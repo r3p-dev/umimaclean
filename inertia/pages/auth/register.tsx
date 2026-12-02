@@ -6,15 +6,15 @@ import FormField from '~/components/molecules/form_field'
 import PasswordInput from '~/components/molecules/password_input'
 import PhoneInput from '~/components/molecules/phone_input'
 import SeoHead from '~/components/molecules/seo_head'
-import TurnstileWidget from '~/components/molecules/turnstile_widget'
+import CaptchaWidget from '~/components/molecules/captcha_widget'
 import AuthLayout from '~/components/templates/auth_layout'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
-import { useTurnstile } from '~/lib/shared/turnstile'
+import { useCaptcha } from '~/lib/shared/captcha'
 
 export default function Register() {
   const { whatsappEnabled = true } = usePage().props
-  const turnstile = useTurnstile()
+  const captcha = useCaptcha()
 
   return (
     <>
@@ -31,7 +31,7 @@ export default function Register() {
         {({ errors, processing }) => (
           <>
             <CsrfField />
-            <input type="hidden" name="turnstile" value={turnstile.token ?? ''} />
+            <input type="hidden" name="captcha" value={captcha.token ?? ''} />
 
             <FormField
               id="name"
@@ -94,14 +94,14 @@ export default function Register() {
               {errors.terms && <p className="text-sm text-destructive">{errors.terms}</p>}
             </div>
 
-            {turnstile.isEnabled && (
+            {captcha.isEnabled && (
               <div className="flex flex-col gap-1.5">
-                <TurnstileWidget
-                  container={turnstile.container}
-                  token={turnstile.token}
-                  isEnabled={turnstile.isEnabled}
+                <CaptchaWidget
+                  container={captcha.container}
+                  token={captcha.token}
+                  isEnabled={captcha.isEnabled}
                 />
-                {errors.turnstile && <p className="text-sm text-destructive">{errors.turnstile}</p>}
+                {errors.captcha && <p className="text-sm text-destructive">{errors.captcha}</p>}
               </div>
             )}
 

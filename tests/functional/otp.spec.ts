@@ -7,7 +7,7 @@ import { OtpPurpose } from '#enums/otp_purpose_enum'
 import OtpCode, { OTP_MAX_PHONE_HOURLY } from '#models/otp_code'
 import OtpService, { OTP_INVALID_MESSAGE, OTP_LOCKED_MESSAGE } from '#services/otp_service'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
-import { TEST_TURNSTILE_TOKEN } from '../helpers/fake_turnstile_service.js'
+import { TEST_CAPTCHA_TOKEN } from '../helpers/fake_captcha_service.js'
 import limiter from '@adonisjs/limiter/services/main'
 import { visitRedirect } from '../helpers/inertia.js'
 
@@ -210,7 +210,7 @@ test.group('OTP (ACC-2) Functional Tests', (group) => {
       .withSession(sessionData)
       .redirects(0)
       .withCsrfToken()
-      .form({ turnstile: TEST_TURNSTILE_TOKEN })
+      .form({ captcha: TEST_CAPTCHA_TOKEN })
 
     response.assertStatus(302)
     response.assertHeader('location', '/verifikasi')
