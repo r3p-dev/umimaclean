@@ -24,7 +24,6 @@ export interface ApiDefinition {
       unlock: typeof routes['customer.orders.unlock']
       pay: typeof routes['customer.orders.pay'] & {
         qris: typeof routes['customer.orders.pay.qris']
-        check: typeof routes['customer.orders.pay.check']
       }
       receipt: typeof routes['customer.orders.receipt']
       create: typeof routes['customer.orders.create']

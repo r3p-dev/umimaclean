@@ -22,6 +22,7 @@ import env from '#start/env'
 
 const TEST_API_KEY = 'byr_test_func_key'
 const TEST_SECRET = 'func_test_secret_key'
+const TEST_WEBHOOK_SECRET = 'func_test_webhook_secret'
 
 let seq = 0
 
@@ -102,6 +103,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
     globalThis.fetch = originalFetch
     env.set('BELIBAYAR_API_KEY', '')
     env.set('BELIBAYAR_SECRET', '')
+    env.set('BELIBAYAR_WEBHOOK_SECRET', '')
     env.set('BELIBAYAR_SANDBOX', true)
   })
 
@@ -111,6 +113,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
   }) => {
     env.set('BELIBAYAR_API_KEY', TEST_API_KEY)
     env.set('BELIBAYAR_SECRET', TEST_SECRET)
+    env.set('BELIBAYAR_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
     const { customer, otherCustomer, order } = await seedPaymentOrder()
 
     // Guest redirected to unlock
@@ -161,6 +164,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
   }) => {
     env.set('BELIBAYAR_API_KEY', TEST_API_KEY)
     env.set('BELIBAYAR_SECRET', TEST_SECRET)
+    env.set('BELIBAYAR_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
     const { order, bill } = await seedPaymentOrder()
 
     const payment = await Payment.create({
@@ -193,7 +197,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
     // Withdrawal event -> 200 ignored
     const withdrawalBody = JSON.stringify({ event: 'withdrawal.success', status: 'paid' })
     const withdrawalSig = crypto
-      .createHmac('sha256', TEST_SECRET)
+      .createHmac('sha256', TEST_WEBHOOK_SECRET)
       .update(withdrawalBody)
       .digest('hex')
     const wRes = await client
@@ -221,7 +225,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
       )
     }) as typeof fetch
 
-    const validSig = crypto.createHmac('sha256', TEST_SECRET).update(bodyStr).digest('hex')
+    const validSig = crypto.createHmac('sha256', TEST_WEBHOOK_SECRET).update(bodyStr).digest('hex')
     const okRes = await client
       .post('/webhooks/belibayar')
       .header('Content-Type', 'application/json')
@@ -251,6 +255,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
   }) => {
     env.set('BELIBAYAR_API_KEY', TEST_API_KEY)
     env.set('BELIBAYAR_SECRET', TEST_SECRET)
+    env.set('BELIBAYAR_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
     const { staff, order, bill } = await seedPaymentOrder()
 
     const qris = await Payment.create({

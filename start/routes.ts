@@ -25,9 +25,6 @@ router
       .post('/pesanan/:id/bayar', [controllers.Payments, 'createQris'])
       .as('customer.orders.pay.qris')
     router
-      .post('/pesanan/:id/bayar/cek', [controllers.Payments, 'checkStatus'])
-      .as('customer.orders.pay.check')
-    router
       .get('/pesanan/:id/struk', [controllers.Payments, 'receipt'])
       .as('customer.orders.receipt')
   })

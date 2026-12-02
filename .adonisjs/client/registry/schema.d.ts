@@ -151,19 +151,6 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['createQris']>>>
     }
   }
-  'customer.orders.pay.check': {
-    methods: ["POST"]
-    pattern: '/pesanan/:id/bayar/cek'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['checkStatus']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['checkStatus']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['checkStatus']>>>
-    }
-  }
   'customer.orders.receipt': {
     methods: ["GET","HEAD"]
     pattern: '/pesanan/:id/struk'

@@ -74,12 +74,6 @@ const routes = {
     tokens: [[0,"pesanan"],[1,"id"],[0,"bayar"]],
     types: placeholder as Registry['customer.orders.pay.qris']['types'],
   },
-  'customer.orders.pay.check': {
-    methods: ["POST"],
-    pattern: '/pesanan/:id/bayar/cek',
-    tokens: [[0,"pesanan"],[1,"id"],[0,"bayar"],[0,"cek"]],
-    types: placeholder as Registry['customer.orders.pay.check']['types'],
-  },
   'customer.orders.receipt': {
     methods: ["GET","HEAD"],
     pattern: '/pesanan/:id/struk',

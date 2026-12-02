@@ -18,6 +18,7 @@ import env from '#start/env'
 
 const TEST_API_KEY = 'byr_test_unit_key'
 const TEST_SECRET = 'unit_test_secret_key'
+const TEST_WEBHOOK_SECRET = 'unit_test_webhook_secret'
 
 let seq = 0
 
@@ -61,6 +62,7 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
     globalThis.fetch = originalFetch
     env.set('BELIBAYAR_API_KEY', '')
     env.set('BELIBAYAR_SECRET', '')
+    env.set('BELIBAYAR_WEBHOOK_SECRET', '')
     env.set('BELIBAYAR_SANDBOX', true)
   })
 
@@ -74,15 +76,34 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
 
     env.set('BELIBAYAR_API_KEY', TEST_API_KEY)
     env.set('BELIBAYAR_SECRET', TEST_SECRET)
+    env.set('BELIBAYAR_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
     assert.isTrue(service.isBelibayarConfigured())
 
     assert.equal(placeholderEmailForPhone('08123456789'), '628123456789@pelanggan.umimaclean.id')
 
-    const rawBody = JSON.stringify({ reference: 'UMC-00001-Q1', status: 'paid', amount: 65000 })
-    const sig = crypto.createHmac('sha256', TEST_SECRET).update(rawBody).digest('hex')
-    assert.isTrue(service.verifyWebhookSignature(rawBody, sig))
-    assert.isFalse(service.verifyWebhookSignature(rawBody, '0'.repeat(64)))
-    assert.isFalse(service.verifyWebhookSignature(rawBody, undefined))
+    // Known payload shape from https://docs.belibayar.id/docs/webhooks
+    const docsPayload = JSON.stringify({
+      reference: 'INV-2026-001',
+      transaction_id: 'QROJC0TDJIKS0R5W2X',
+      merchant_id: 'BYR670455',
+      method_api: 'direct',
+      payment_method: 'virtual_account',
+      payment_channel: 'BCA',
+      amount: 200000,
+      base_amount: 200000,
+      merchant_fee: 2000,
+      fee_bearer: 'merchant',
+      net_credit: 198000,
+      status: 'paid',
+      paid_at: 1783279088,
+    })
+    const sig = crypto.createHmac('sha256', TEST_WEBHOOK_SECRET).update(docsPayload).digest('hex')
+    assert.isTrue(service.verifyWebhookSignature(docsPayload, sig))
+    // API secret must not verify webhook signature when BELIBAYAR_WEBHOOK_SECRET differs
+    const wrongKeySig = crypto.createHmac('sha256', TEST_SECRET).update(docsPayload).digest('hex')
+    assert.isFalse(service.verifyWebhookSignature(docsPayload, wrongKeySig))
+    assert.isFalse(service.verifyWebhookSignature(docsPayload, '0'.repeat(64)))
+    assert.isFalse(service.verifyWebhookSignature(docsPayload, undefined))
   })
 
   test('chargeQris and inquiryStatus sign Belibayar v2 raw body and v1 X-Timestamp', async ({

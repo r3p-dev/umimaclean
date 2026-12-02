@@ -37,5 +37,6 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   BELIBAYAR_API_KEY: Env.schema.string.optional(),
   BELIBAYAR_SECRET: Env.schema.string.optional(),
+  BELIBAYAR_WEBHOOK_SECRET: Env.schema.string.optional(),
   BELIBAYAR_SANDBOX: Env.schema.boolean.optional(),
 })

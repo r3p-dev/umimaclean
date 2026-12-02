@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Head, router, usePage } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
+import { Transmit } from '@adonisjs/transmit-client'
 import {
   IconArrowLeft,
   IconBrandWhatsapp,
   IconCheck,
   IconClock,
   IconQrcode,
-  IconRefresh,
 } from '@tabler/icons-react'
 import QRCode from 'qrcode'
 import { urlFor } from '~/client'
@@ -114,14 +114,35 @@ export default function CustomerOrderPay({ order, bill, payment, qrisAvailable }
     )
   }
 
-  function handleCheckStatus() {
-    setSubmitting(true)
-    router.post(
-      urlFor('customer.orders.pay.check', { id: order.id }),
-      {},
-      { onFinish: () => setSubmitting(false) }
-    )
-  }
+  useEffect(() => {
+    if (order.status !== 'awaiting_payment') {
+      return
+    }
+    const transmit = new Transmit({ baseUrl: window.location.origin })
+    const subscription = transmit.subscription(`orders/${order.id}/payment`)
+    let active = true
+
+    const stop = subscription.onMessage<{ status?: string }>((data) => {
+      if (!active) return
+      if (
+        data.status === 'paid' ||
+        data.status === 'expired' ||
+        data.status === 'cancelled' ||
+        data.status === 'failed'
+      ) {
+        router.reload()
+      }
+    })
+
+    subscription.create().catch(() => {})
+
+    return () => {
+      active = false
+      stop()
+      subscription.delete().catch(() => {})
+      transmit.close()
+    }
+  }, [order.id, order.status])
 
   const content = (
     <div className="mx-auto max-w-2xl px-5 pt-6 pb-10 lg:pt-10">
@@ -225,17 +246,6 @@ export default function CustomerOrderPay({ order, bill, payment, qrisAvailable }
                   {formatCountdown(remainingSeconds)}
                 </span>
               </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11 w-full gap-2"
-                isDisabled={submitting}
-                onPress={handleCheckStatus}
-              >
-                <IconRefresh aria-hidden="true" className="size-4" />
-                Cek status
-              </Button>
             </CardContent>
           </Card>
         ) : (
@@ -260,19 +270,6 @@ export default function CustomerOrderPay({ order, bill, payment, qrisAvailable }
                 <IconQrcode aria-hidden="true" className="size-5" />
                 {isExpired ? 'Buat QR baru' : 'Bayar'}
               </Button>
-
-              {isExpired && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11 w-full gap-2"
-                  isDisabled={submitting}
-                  onPress={handleCheckStatus}
-                >
-                  <IconRefresh aria-hidden="true" className="size-4" />
-                  Cek status
-                </Button>
-              )}
             </CardContent>
           </Card>
         )}

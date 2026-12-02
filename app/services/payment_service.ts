@@ -4,6 +4,7 @@ import { Exception } from '@adonisjs/core/exceptions'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import transmit from '@adonisjs/transmit/services/main'
 import { DateTime } from 'luxon'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
@@ -149,6 +150,11 @@ export default class PaymentService {
     return secret || undefined
   }
 
+  #getWebhookSecret(): string | undefined {
+    const secret = env.get('BELIBAYAR_WEBHOOK_SECRET')?.trim()
+    return secret || undefined
+  }
+
   #apiPrefix(): string {
     const sandbox = env.get('BELIBAYAR_SANDBOX') ?? true
     return sandbox ? '/direct/v1/sandbox' : '/direct/v1'
@@ -169,18 +175,36 @@ export default class PaymentService {
   }
 
   verifyWebhookSignature(rawBody: string | Buffer, signatureHeader: string | undefined): boolean {
-    const secret = this.#getSecret()
-    if (!secret || !signatureHeader) {
+    const secret = this.#getWebhookSecret()
+    if (!secret) {
+      logger.warn({ reason: 'missing_webhook_secret' }, 'Belibayar webhook signature rejected')
+      return false
+    }
+    if (!signatureHeader) {
+      logger.warn({ reason: 'missing_signature_header' }, 'Belibayar webhook signature rejected')
       return false
     }
 
     const trimmed = signatureHeader.trim().toLowerCase()
     if (!/^[0-9a-f]{64}$/.test(trimmed)) {
+      logger.warn({ reason: 'invalid_signature_format' }, 'Belibayar webhook signature rejected')
       return false
     }
 
     const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex')
-    return crypto.timingSafeEqual(Buffer.from(trimmed, 'hex'), Buffer.from(expected, 'hex'))
+    const valid = crypto.timingSafeEqual(Buffer.from(trimmed, 'hex'), Buffer.from(expected, 'hex'))
+    if (!valid) {
+      logger.warn({ reason: 'signature_mismatch' }, 'Belibayar webhook signature rejected')
+    }
+    return valid
+  }
+
+  #broadcastPaymentUpdate(orderId: number, status: string): void {
+    try {
+      transmit.broadcast(`orders/${orderId}/payment`, { status })
+    } catch (error) {
+      logger.warn({ err: error, orderId, status }, 'Failed to broadcast payment update')
+    }
   }
 
   async chargeQris(input: {
@@ -513,37 +537,12 @@ export default class PaymentService {
     })
   }
 
-  // PAY-2: manual "Cek status" inquiry against Belibayar.
-  async checkQrisStatus(orderId: number): Promise<Payment | null> {
-    const payment = await Payment.query()
-      .where('order_id', orderId)
-      .where('method', PaymentMethod.QRIS)
-      .whereNotNull('reference')
-      .orderBy('id', 'desc')
-      .first()
-
-    if (!payment || !payment.reference) {
-      return null
-    }
-
-    if (
-      payment.status !== PaymentStatus.PENDING &&
-      payment.status !== PaymentStatus.CANCEL_FAILED
-    ) {
-      return payment
-    }
-
-    const belibayarStatus = await this.inquiryStatus(payment.reference)
-    const result = await this.applyBelibayarStatus(payment.reference, belibayarStatus)
-    return result.payment
-  }
-
   // PAY-2, PAY-4, PAY-7: idempotently apply Belibayar status confirmed via inquiry.
   async applyBelibayarStatus(
     reference: string,
     belibayarResult: BelibayarStatusResult
   ): Promise<{ payment: Payment | null; changed: boolean }> {
-    return db.transaction(async (trx) => {
+    const outcome = await db.transaction(async (trx) => {
       const payment = await Payment.query({ client: trx })
         .where('reference', reference)
         .forUpdate()
@@ -699,6 +698,12 @@ export default class PaymentService {
 
       return { payment, changed: false }
     })
+
+    if (outcome.changed && outcome.payment) {
+      this.#broadcastPaymentUpdate(outcome.payment.orderId, outcome.payment.status)
+    }
+
+    return outcome
   }
 
   // PAY-2: verify X-Belibayar-Signature, skip withdrawal.* events, confirm via inquiry, apply.
@@ -706,6 +711,10 @@ export default class PaymentService {
     rawBody: string,
     signatureHeader: string | undefined
   ): Promise<{ ignored: boolean; changed: boolean }> {
+    if (!rawBody) {
+      logger.warn({ reason: 'missing_raw_body' }, 'Belibayar webhook rejected')
+      throw new Exception('Payload webhook kosong.', { status: 400 })
+    }
     if (!this.verifyWebhookSignature(rawBody, signatureHeader)) {
       throw new Exception('Signature webhook tidak valid.', { status: 403 })
     }
@@ -818,6 +827,7 @@ export default class PaymentService {
     })
 
     await this.cancelLiveQrisPayments(orderId, 'Pesanan dibayar tunai', actor)
+    this.#broadcastPaymentUpdate(orderId, PaymentStatus.PAID)
     return created
   }
 

@@ -15,7 +15,6 @@ export type ScannedRoutes = {
     'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer.orders.pay.check': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.create': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
@@ -213,7 +212,6 @@ export type ScannedRoutes = {
     'webhooks.belibayar': { paramsTuple?: []; params?: {} }
     'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer.orders.pay.check': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.storeStaff': { paramsTuple?: []; params?: {} }
     'register.store': { paramsTuple?: []; params?: {} }

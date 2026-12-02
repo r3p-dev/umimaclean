@@ -106,31 +106,6 @@ export default class PaymentsController {
     return ctx.response.redirect().toRoute('customer.orders.pay', { id: order.id })
   }
 
-  // PAY-2: manual "Cek status" inquiry against Belibayar.
-  async checkStatus(ctx: HttpContext) {
-    const orderId = Number(ctx.params.id)
-    const order = await Order.findOrFail(orderId)
-    if (!(await this.#authorizeOrderAccess(ctx, order))) {
-      return
-    }
-
-    try {
-      const updated = await this.paymentService.checkQrisStatus(order.id)
-      if (updated?.status === PaymentStatus.PAID) {
-        ctx.session.flash('success', 'Pembayaran QRIS diterima. Pesanan masuk tahap pencucian.')
-      } else if (updated?.status === PaymentStatus.EXPIRED) {
-        ctx.session.flash('error', 'Kode QRIS sudah kedaluwarsa. Silakan buat QR baru.')
-      } else {
-        ctx.session.flash('info', 'Pembayaran belum diterima. Coba cek beberapa saat lagi.')
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal memeriksa status pembayaran.'
-      ctx.session.flash('error', message)
-    }
-
-    return ctx.response.redirect().toRoute('customer.orders.pay', { id: order.id })
-  }
-
   // CUST-11: customer receipt page, only for completed orders.
   async receipt(ctx: HttpContext) {
     const orderId = Number(ctx.params.id)
