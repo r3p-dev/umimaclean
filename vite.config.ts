@@ -22,6 +22,7 @@ export default defineConfig({
   },
 
   server: {
+    allowedHosts: ['localhost', 'webhook.r3p.dev'],
     watch: {
       ignored: ['**/storage/**', '**/tmp/**'],
     },
