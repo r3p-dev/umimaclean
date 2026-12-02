@@ -86,17 +86,17 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/seo_controller').default['sitemap']>>>
     }
   }
-  'webhooks.belibayar': {
+  'webhooks.payment': {
     methods: ["POST"]
-    pattern: '/webhooks/belibayar'
+    pattern: '/webhooks/payment'
     types: {
       body: {}
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/belibayar_webhooks_controller').default['handle']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/belibayar_webhooks_controller').default['handle']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/belibayar_webhooks_controller').default['handle']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payment_webhooks_controller').default['handle']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payment_webhooks_controller').default['handle']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_webhooks_controller').default['handle']>>>
     }
   }
   'customer.orders.show': {

@@ -188,7 +188,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
 
     // Invalid signature -> 403
     const badRes = await client
-      .post('/webhooks/belibayar')
+      .post('/webhooks/payment')
       .header('Content-Type', 'application/json')
       .header('X-Belibayar-Signature', '0'.repeat(64))
       .json(JSON.parse(bodyStr))
@@ -201,7 +201,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
       .update(withdrawalBody)
       .digest('hex')
     const wRes = await client
-      .post('/webhooks/belibayar')
+      .post('/webhooks/payment')
       .header('Content-Type', 'application/json')
       .header('X-Belibayar-Signature', withdrawalSig)
       .json(JSON.parse(withdrawalBody))
@@ -227,7 +227,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
 
     const validSig = crypto.createHmac('sha256', TEST_WEBHOOK_SECRET).update(bodyStr).digest('hex')
     const okRes = await client
-      .post('/webhooks/belibayar')
+      .post('/webhooks/payment')
       .header('Content-Type', 'application/json')
       .header('X-Belibayar-Signature', validSig)
       .json(JSON.parse(bodyStr))
@@ -241,7 +241,7 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
 
     // Repeat webhook -> 200 idempotent
     const repeatRes = await client
-      .post('/webhooks/belibayar')
+      .post('/webhooks/payment')
       .header('Content-Type', 'application/json')
       .header('X-Belibayar-Signature', validSig)
       .json(JSON.parse(bodyStr))

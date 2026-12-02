@@ -52,33 +52,33 @@ export function nextPaymentReminderAt(
   return jakarta
 }
 
-export type BelibayarPaymentStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'failed'
+export type QrisPaymentStatus = 'pending' | 'paid' | 'expired' | 'cancelled' | 'failed'
 
-export interface BelibayarChargeResult {
+export interface QrisChargeResult {
   reference: string
   transactionId: string
   qrContent: string | null
   qrUrl: string | null
-  status: BelibayarPaymentStatus
+  status: QrisPaymentStatus
   expiresAt: DateTime
 }
 
-export interface BelibayarStatusResult {
+export interface PaymentStatusResult {
   reference: string
   transactionId: string | null
-  status: BelibayarPaymentStatus
+  status: QrisPaymentStatus
   amount: number
   paidAt: DateTime | null
   expiresAt: DateTime | null
 }
 
-interface BelibayarApiResponse<T> {
+interface PaymentApiResponse<T> {
   success?: boolean
   messages?: string
   data?: T
 }
 
-interface BelibayarChargeData {
+interface QrisChargeData {
   reference?: string
   transaction_id?: string
   qr_content?: string
@@ -88,7 +88,7 @@ interface BelibayarChargeData {
   expired_at?: number
 }
 
-interface BelibayarStatusData {
+interface PaymentStatusData {
   reference?: string
   transaction_id?: string
   status?: string
@@ -110,7 +110,7 @@ export function placeholderEmailForPhone(phone: string): string {
   return `${normalized}@pelanggan.umimaclean.id`
 }
 
-function mapBelibayarStatus(raw: string | undefined): BelibayarPaymentStatus {
+function mapQrisStatus(raw: string | undefined): QrisPaymentStatus {
   switch (raw?.toLowerCase()) {
     case 'paid':
     case 'settlement':
@@ -170,7 +170,7 @@ export default class PaymentService {
     return crypto.createHmac('sha256', secret).update(`:${timestamp}`).digest('hex')
   }
 
-  isBelibayarConfigured(): boolean {
+  isQrisConfigured(): boolean {
     return Boolean(this.#getApiKey() && this.#getSecret())
   }
 
@@ -214,7 +214,7 @@ export default class PaymentService {
     customerPhone: string
     expiredTimeSeconds: number
     callbackUrl?: string
-  }): Promise<BelibayarChargeResult> {
+  }): Promise<QrisChargeResult> {
     const apiKey = this.#getApiKey()
     const secret = this.#getSecret()
     if (!apiKey || !secret) {
@@ -249,7 +249,7 @@ export default class PaymentService {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
 
-    const json = (await response.json()) as BelibayarApiResponse<BelibayarChargeData>
+    const json = (await response.json()) as PaymentApiResponse<QrisChargeData>
     if (!response.ok || !json.success || !json.data) {
       logger.warn(
         { status: response.status, reference: input.reference, messages: json.messages },
@@ -274,12 +274,12 @@ export default class PaymentService {
       transactionId: data.transaction_id,
       qrContent: data.qr_content ?? null,
       qrUrl: data.qr_url ?? data.qr_code ?? null,
-      status: mapBelibayarStatus(data.status),
+      status: mapQrisStatus(data.status),
       expiresAt: DateTime.fromSeconds(data.expired_at),
     }
   }
 
-  async inquiryStatus(reference: string): Promise<BelibayarStatusResult> {
+  async inquiryStatus(reference: string): Promise<PaymentStatusResult> {
     const apiKey = this.#getApiKey()
     const secret = this.#getSecret()
     if (!apiKey || !secret) {
@@ -300,7 +300,7 @@ export default class PaymentService {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
 
-    const json = (await response.json()) as BelibayarApiResponse<BelibayarStatusData>
+    const json = (await response.json()) as PaymentApiResponse<PaymentStatusData>
     if (!response.ok || !json.success || !json.data) {
       logger.warn(
         { status: response.status, reference, messages: json.messages },
@@ -315,7 +315,7 @@ export default class PaymentService {
     return {
       reference: data.reference ?? reference,
       transactionId: data.transaction_id ?? null,
-      status: mapBelibayarStatus(data.status),
+      status: mapQrisStatus(data.status),
       amount: typeof data.amount === 'number' ? data.amount : 0,
       paidAt: typeof data.paid_at === 'number' ? DateTime.fromSeconds(data.paid_at) : null,
       expiresAt: typeof data.expired_at === 'number' ? DateTime.fromSeconds(data.expired_at) : null,
@@ -348,7 +348,7 @@ export default class PaymentService {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })
 
-      const json = (await response.json()) as BelibayarApiResponse<{ status?: string }>
+      const json = (await response.json()) as PaymentApiResponse<{ status?: string }>
       if (!response.ok || !json.success) {
         logger.warn(
           { status: response.status, reference, messages: json.messages },
@@ -438,16 +438,16 @@ export default class PaymentService {
       activeBill,
       paidPayment,
       latestQris,
-      qrisAvailable: methods.qris && this.isBelibayarConfigured(),
+      qrisAvailable: methods.qris && this.isQrisConfigured(),
       qrisEnabledByStore: methods.qris,
-      belibayarConfigured: this.isBelibayarConfigured(),
+      qrisConfigured: this.isQrisConfigured(),
     }
   }
 
   // PAY-1, CUST-10: create or return a live 15-minute QRIS charge (max 5 new charges / 15 min).
   async startQrisPayment(orderId: number): Promise<Payment> {
     const methods = await this.settings.getPaymentMethodSettings()
-    if (!methods.qris || !this.isBelibayarConfigured()) {
+    if (!methods.qris || !this.isQrisConfigured()) {
       throw new Exception('Pembayaran QRIS sedang tidak tersedia. Silakan bayar di toko.', {
         status: 503,
       })
@@ -538,9 +538,9 @@ export default class PaymentService {
   }
 
   // PAY-2, PAY-4, PAY-7: idempotently apply Belibayar status confirmed via inquiry.
-  async applyBelibayarStatus(
+  async applyQrisStatus(
     reference: string,
-    belibayarResult: BelibayarStatusResult
+    qrisResult: PaymentStatusResult
   ): Promise<{ payment: Payment | null; changed: boolean }> {
     const outcome = await db.transaction(async (trx) => {
       const payment = await Payment.query({ client: trx })
@@ -576,22 +576,22 @@ export default class PaymentService {
         .first()
 
       if (currentStatus === PaymentStatus.CANCEL_FAILED) {
-        if (belibayarResult.status === 'paid') {
+        if (qrisResult.status === 'paid') {
           const updated = await this.transitionPayment(
             payment,
             PaymentStatus.REFUND_DUE,
             {
               actor: null,
-              settledAmount: belibayarResult.amount,
-              transactionId: belibayarResult.transactionId ?? payment.transactionId,
-              paidAt: belibayarResult.paidAt ?? DateTime.now(),
+              settledAmount: qrisResult.amount,
+              transactionId: qrisResult.transactionId ?? payment.transactionId,
+              paidAt: qrisResult.paidAt ?? DateTime.now(),
               note: 'Pembayaran masuk setelah pembatalan gagal',
             },
             trx
           )
           return { payment: updated, changed: true }
         }
-        if (belibayarResult.status === 'cancelled') {
+        if (qrisResult.status === 'cancelled') {
           const updated = await this.transitionPayment(
             payment,
             PaymentStatus.CANCELLED,
@@ -604,7 +604,7 @@ export default class PaymentService {
       }
 
       // currentStatus === 'pending'
-      if (belibayarResult.status === 'paid') {
+      if (qrisResult.status === 'paid') {
         if (
           existingPaid ||
           order.status === OrderStatus.CANCELLED ||
@@ -616,9 +616,9 @@ export default class PaymentService {
             PaymentStatus.REFUND_DUE,
             {
               actor: null,
-              settledAmount: belibayarResult.amount,
-              transactionId: belibayarResult.transactionId ?? payment.transactionId,
-              paidAt: belibayarResult.paidAt ?? DateTime.now(),
+              settledAmount: qrisResult.amount,
+              transactionId: qrisResult.transactionId ?? payment.transactionId,
+              paidAt: qrisResult.paidAt ?? DateTime.now(),
               note: 'Pembayaran QRIS masuk untuk pesanan yang sudah dibayar/dibatalkan/diganti',
             },
             trx
@@ -626,16 +626,16 @@ export default class PaymentService {
           return { payment: updated, changed: true }
         }
 
-        if (belibayarResult.amount !== activeBill.total) {
+        if (qrisResult.amount !== activeBill.total) {
           const updated = await this.transitionPayment(
             payment,
             PaymentStatus.AMOUNT_MISMATCH,
             {
               actor: null,
-              settledAmount: belibayarResult.amount,
-              transactionId: belibayarResult.transactionId ?? payment.transactionId,
-              paidAt: belibayarResult.paidAt ?? DateTime.now(),
-              note: `Nominal Belibayar (${belibayarResult.amount}) berbeda dengan tagihan (${activeBill.total})`,
+              settledAmount: qrisResult.amount,
+              transactionId: qrisResult.transactionId ?? payment.transactionId,
+              paidAt: qrisResult.paidAt ?? DateTime.now(),
+              note: `Nominal Belibayar (${qrisResult.amount}) berbeda dengan tagihan (${activeBill.total})`,
             },
             trx
           )
@@ -647,9 +647,9 @@ export default class PaymentService {
           PaymentStatus.PAID,
           {
             actor: null,
-            settledAmount: belibayarResult.amount,
-            transactionId: belibayarResult.transactionId ?? payment.transactionId,
-            paidAt: belibayarResult.paidAt ?? DateTime.now(),
+            settledAmount: qrisResult.amount,
+            transactionId: qrisResult.transactionId ?? payment.transactionId,
+            paidAt: qrisResult.paidAt ?? DateTime.now(),
           },
           trx
         )
@@ -666,7 +666,7 @@ export default class PaymentService {
         return { payment: updated, changed: true }
       }
 
-      if (belibayarResult.status === 'expired') {
+      if (qrisResult.status === 'expired') {
         const updated = await this.transitionPayment(
           payment,
           PaymentStatus.EXPIRED,
@@ -676,7 +676,7 @@ export default class PaymentService {
         return { payment: updated, changed: true }
       }
 
-      if (belibayarResult.status === 'failed') {
+      if (qrisResult.status === 'failed') {
         const updated = await this.transitionPayment(
           payment,
           PaymentStatus.FAILED,
@@ -686,7 +686,7 @@ export default class PaymentService {
         return { payment: updated, changed: true }
       }
 
-      if (belibayarResult.status === 'cancelled') {
+      if (qrisResult.status === 'cancelled') {
         const updated = await this.transitionPayment(
           payment,
           PaymentStatus.CANCELLED,
@@ -737,7 +737,7 @@ export default class PaymentService {
     }
 
     const inquiry = await this.inquiryStatus(reference)
-    const result = await this.applyBelibayarStatus(reference, inquiry)
+    const result = await this.applyQrisStatus(reference, inquiry)
     return { ignored: false, changed: result.changed }
   }
 
@@ -869,13 +869,18 @@ export default class PaymentService {
     checked: number
     sent: number
     skippedOutsideWindow: boolean
+    skippedDisabled: boolean
   }> {
+    if (!this.whatsapp.isEnabled()) {
+      return { checked: 0, sent: 0, skippedOutsideWindow: false, skippedDisabled: true }
+    }
+
     const jakartaNow = now.setZone(ZONE)
     if (
       jakartaNow.hour < REMINDER_WINDOW_START_HOUR ||
       jakartaNow.hour >= REMINDER_WINDOW_END_HOUR
     ) {
-      return { checked: 0, sent: 0, skippedOutsideWindow: true }
+      return { checked: 0, sent: 0, skippedOutsideWindow: true, skippedDisabled: false }
     }
 
     const candidates = await Order.query()
@@ -915,6 +920,6 @@ export default class PaymentService {
       }
     }
 
-    return { checked: candidates.length, sent, skippedOutsideWindow: false }
+    return { checked: candidates.length, sent, skippedOutsideWindow: false, skippedDisabled: false }
   }
 }

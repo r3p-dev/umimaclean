@@ -10,9 +10,7 @@ router.on('/syarat').renderInertia('legal/terms', {}).as('legal.terms')
 router.on('/privasi').renderInertia('legal/privacy', {}).as('legal.privacy')
 router.get('/robots.txt', [controllers.Seo, 'robots'])
 router.get('/sitemap.xml', [controllers.Seo, 'sitemap'])
-router
-  .post('/webhooks/belibayar', [controllers.BelibayarWebhooks, 'handle'])
-  .as('webhooks.belibayar')
+router.post('/webhooks/payment', [controllers.PaymentWebhooks, 'handle']).as('webhooks.payment')
 
 router
   .group(() => {

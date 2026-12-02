@@ -16,7 +16,7 @@ export interface ApiDefinition {
     sitemap: typeof routes['seo.sitemap']
   }
   webhooks: {
-    belibayar: typeof routes['webhooks.belibayar']
+    payment: typeof routes['webhooks.payment']
   }
   customer: {
     orders: {

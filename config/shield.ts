@@ -12,7 +12,7 @@ const shieldConfig = defineConfig({
   csrf: {
     enabled: true,
 
-    exceptRoutes: ['/webhooks/belibayar'],
+    exceptRoutes: ['/webhooks/payment'],
 
     enableXsrfCookie: true,
 

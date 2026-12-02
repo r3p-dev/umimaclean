@@ -3,9 +3,9 @@ import type { HttpContext } from '@adonisjs/core/http'
 import logger from '@adonisjs/core/services/logger'
 import PaymentService from '#services/payment_service'
 
-// PAY-2: receives Belibayar payment & withdrawal webhooks (CSRF-exempt in config/shield.ts).
+// PAY-2: receives payment & withdrawal webhooks (CSRF-exempt in config/shield.ts).
 @inject()
-export default class BelibayarWebhooksController {
+export default class PaymentWebhooksController {
   constructor(protected paymentService: PaymentService) {}
 
   async handle({ request, response }: HttpContext) {
@@ -13,7 +13,7 @@ export default class BelibayarWebhooksController {
     const signature = request.header('x-belibayar-signature')
 
     const result = await this.paymentService.handleWebhook(rawBody, signature)
-    logger.info({ ignored: result.ignored, changed: result.changed }, 'Belibayar webhook processed')
+    logger.info({ ignored: result.ignored, changed: result.changed }, 'Payment webhook processed')
     return response.ok({ success: true, ignored: result.ignored, changed: result.changed })
   }
 }

@@ -10,7 +10,7 @@ export type ScannedRoutes = {
     'legal.privacy': { paramsTuple?: []; params?: {} }
     'seo.robots': { paramsTuple?: []; params?: {} }
     'seo.sitemap': { paramsTuple?: []; params?: {} }
-    'webhooks.belibayar': { paramsTuple?: []; params?: {} }
+    'webhooks.payment': { paramsTuple?: []; params?: {} }
     'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -209,7 +209,7 @@ export type ScannedRoutes = {
     'admin.areas.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
-    'webhooks.belibayar': { paramsTuple?: []; params?: {} }
+    'webhooks.payment': { paramsTuple?: []; params?: {} }
     'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.store': { paramsTuple?: []; params?: {} }

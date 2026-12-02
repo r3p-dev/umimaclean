@@ -44,11 +44,11 @@ const routes = {
     tokens: [[0,"sitemap.xml"]],
     types: placeholder as Registry['seo.sitemap']['types'],
   },
-  'webhooks.belibayar': {
+  'webhooks.payment': {
     methods: ["POST"],
-    pattern: '/webhooks/belibayar',
-    tokens: [[0,"webhooks"],[0,"belibayar"]],
-    types: placeholder as Registry['webhooks.belibayar']['types'],
+    pattern: '/webhooks/payment',
+    tokens: [[0,"webhooks"],[0,"payment"]],
+    types: placeholder as Registry['webhooks.payment']['types'],
   },
   'customer.orders.show': {
     methods: ["GET","HEAD"],

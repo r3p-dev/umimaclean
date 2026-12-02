@@ -66,18 +66,18 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
     env.set('BELIBAYAR_SANDBOX', true)
   })
 
-  test('isBelibayarConfigured, placeholderEmailForPhone, and verifyWebhookSignature', async ({
+  test('isQrisConfigured, placeholderEmailForPhone, and verifyWebhookSignature', async ({
     assert,
   }) => {
     const service = await app.container.make(PaymentService)
     env.set('BELIBAYAR_API_KEY', '')
     env.set('BELIBAYAR_SECRET', '')
-    assert.isFalse(service.isBelibayarConfigured())
+    assert.isFalse(service.isQrisConfigured())
 
     env.set('BELIBAYAR_API_KEY', TEST_API_KEY)
     env.set('BELIBAYAR_SECRET', TEST_SECRET)
     env.set('BELIBAYAR_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
-    assert.isTrue(service.isBelibayarConfigured())
+    assert.isTrue(service.isQrisConfigured())
 
     assert.equal(placeholderEmailForPhone('08123456789'), '628123456789@pelanggan.umimaclean.id')
 
@@ -232,7 +232,7 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
     await assert.rejects(() => service.startQrisPayment(order.id), /Terlalu banyak permintaan/)
   })
 
-  test('applyBelibayarStatus handles paid, amount_mismatch, refund_due, and idempotency', async ({
+  test('applyQrisStatus handles paid, amount_mismatch, refund_due, and idempotency', async ({
     assert,
   }) => {
     const service = await app.container.make(PaymentService)
@@ -251,7 +251,7 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
     })
 
     // Mismatch amount -> amount_mismatch
-    const mismatchRes = await service.applyBelibayarStatus(p1.reference!, {
+    const mismatchRes = await service.applyQrisStatus(p1.reference!, {
       reference: p1.reference!,
       transactionId: 'QR1',
       status: 'paid',
@@ -262,7 +262,7 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
     assert.equal(mismatchRes.payment?.status, PaymentStatus.AMOUNT_MISMATCH)
 
     // Idempotent repeat -> unchanged
-    const repeatRes = await service.applyBelibayarStatus(p1.reference!, {
+    const repeatRes = await service.applyQrisStatus(p1.reference!, {
       reference: p1.reference!,
       transactionId: 'QR1',
       status: 'paid',
@@ -284,7 +284,7 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
       transactionId: 'QR2',
       expiresAt: DateTime.now().plus({ minutes: 15 }),
     })
-    const paidRes = await service.applyBelibayarStatus(p2.reference!, {
+    const paidRes = await service.applyQrisStatus(p2.reference!, {
       reference: p2.reference!,
       transactionId: 'QR2',
       status: 'paid',
@@ -308,7 +308,7 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
       transactionId: 'QR3',
       expiresAt: DateTime.now().plus({ minutes: 15 }),
     })
-    const refundRes = await service.applyBelibayarStatus(p3.reference!, {
+    const refundRes = await service.applyQrisStatus(p3.reference!, {
       reference: p3.reference!,
       transactionId: 'QR3',
       status: 'paid',
