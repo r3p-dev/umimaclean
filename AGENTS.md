@@ -43,6 +43,8 @@ Progress is **slow and reviewable**: each milestone is small enough that the own
 5. **Docs and seed data:** update `docs/ARCHITECTURE.md` §2+ when routes, modules, schema, state machines or decisions change; every workaround gets a short code comment and a decisions-log entry. Update `docs/DEPENDENCIES.md` for every package or image added, and the PLAN status. Keep a usable development database: one owner, two staff, a few customers with addresses, the price list, the service areas, and sample orders in every status once orders exist. The seeder prints the demo accounts.
 6. **Evidence and report** (below), then the **handoff:** update the Handoff of PLAN's Active milestone section (done, remaining, new decisions). The next session starts there. Then stop and wait for confirmation.
 
+- **Speed rule:** during a stop, iterate with lint + typecheck + only affected test files; fix lint/format with `eslint --fix` on touched files instead of re-running the full suite. Run the full `npm run check && npm run knip` once at the end before reporting.
+
 ## Evidence
 
 A milestone is not done until `docs/evidence/<milestone>/EVIDENCE.md` exists, following `docs/evidence/TEMPLATE.md`.
