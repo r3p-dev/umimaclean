@@ -2,18 +2,18 @@ import logger from '@adonisjs/core/services/logger'
 import type { GeoPoint } from '#helpers/geo'
 import env from '#start/env'
 
-export type OsrmRouteResult = {
+export type RouteResult = {
   distanceMeters: number
   durationSeconds: number
   geometry: [number, number][]
 }
 
-type OsrmTableResponse = {
+type RoutingTableResponse = {
   code?: string
   durations?: (number | null)[][]
 }
 
-type OsrmRouteResponse = {
+type RoutingRouteResponse = {
   code?: string
   routes?: {
     distance?: number
@@ -28,7 +28,7 @@ const DEFAULT_TIMEOUT_MS = 3000
 
 // Self-hosted OSRM service (STAFF-6, STAFF-7). Returns `null` when unconfigured or unreachable so
 // callers can fall back to scheduled order / straight-line estimates (NFR-4).
-export default class OsrmService {
+export default class RoutingService {
   protected baseUrl(): string | null {
     const raw = env.get('OSRM_URL')
     if (!raw) {
@@ -58,7 +58,7 @@ export default class OsrmService {
         logger.warn({ status: response.status }, 'OSRM table request failed')
         return null
       }
-      const body = (await response.json()) as OsrmTableResponse
+      const body = (await response.json()) as RoutingTableResponse
       if (body.code !== 'Ok' || !Array.isArray(body.durations)) {
         logger.warn({ code: body.code }, 'OSRM table returned unexpected payload')
         return null
@@ -70,7 +70,7 @@ export default class OsrmService {
     }
   }
 
-  async route(from: GeoPoint, to: GeoPoint): Promise<OsrmRouteResult | null> {
+  async route(from: GeoPoint, to: GeoPoint): Promise<RouteResult | null> {
     const baseUrl = this.baseUrl()
     if (!baseUrl) {
       return null
@@ -87,7 +87,7 @@ export default class OsrmService {
         logger.warn({ status: response.status }, 'OSRM route request failed')
         return null
       }
-      const body = (await response.json()) as OsrmRouteResponse
+      const body = (await response.json()) as RoutingRouteResponse
       const first = body.routes?.[0]
       if (
         body.code !== 'Ok' ||

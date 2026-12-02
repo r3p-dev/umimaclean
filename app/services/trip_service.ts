@@ -18,7 +18,7 @@ import type OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import type User from '#models/user'
 import OrderService from '#services/order_service'
-import OsrmService from '#services/osrm_service'
+import RoutingService from '#services/routing_service'
 import ProofPhotoService from '#services/proof_photo_service'
 import SettingService from '#services/setting_service'
 import WhatsAppService from '#services/whatsapp_service'
@@ -135,7 +135,7 @@ export default class TripService {
 
   constructor(
     protected orderService: OrderService,
-    protected osrm: OsrmService,
+    protected routing: RoutingService,
     protected proofPhotos: ProofPhotoService,
     protected settings: SettingService,
     protected whatsapp: WhatsAppService
@@ -302,9 +302,9 @@ export default class TripService {
 
     const origin = await this.#resolveOrigin(options.staffPosition)
     const destination: GeoPoint = { lat: address.lat, lng: address.lng }
-    const osrmRoute = await this.osrm.route(origin, destination)
-    const route = osrmRoute
-      ? { ...osrmRoute, isEstimate: false as const }
+    const routeResult = await this.routing.route(origin, destination)
+    const route = routeResult
+      ? { ...routeResult, isEstimate: false as const }
       : estimateStraightLineRoute(origin, destination)
 
     return {
@@ -590,7 +590,7 @@ export default class TripService {
     const grouped = new Map<string, { label: string; isOverdue: boolean; orders: Order[] }>()
 
     for (const order of orders) {
-      const dateIso = order.pickupDate.setZone(ZONE).toISODate()!
+      const dateIso = order.pickupDate!.setZone(ZONE).toISODate()!
       const isOverdue = dateIso < todayIso
       const key = isOverdue ? 'overdue' : `${dateIso}|${order.pickupStartsAt}|${order.pickupEndsAt}`
 
@@ -598,7 +598,7 @@ export default class TripService {
       if (!group) {
         const label = isOverdue
           ? 'Terlambat'
-          : `${order.pickupDate.setZone(ZONE).setLocale('id').toFormat('cccc, d LLL')}, ${displayTime(order.pickupStartsAt)}–${displayTime(order.pickupEndsAt)}`
+          : `${order.pickupDate!.setZone(ZONE).setLocale('id').toFormat('cccc, d LLL')}, ${displayTime(order.pickupStartsAt!)}–${displayTime(order.pickupEndsAt!)}`
         group = { label, isOverdue, orders: [] }
         grouped.set(key, group)
       }
@@ -706,7 +706,7 @@ export default class TripService {
       return { stops: [], isOptimized: true }
     }
     if (stops.length === 1) {
-      const durations = await this.osrm.tableDurations([
+      const durations = await this.routing.tableDurations([
         origin,
         { lat: stops[0].address.lat, lng: stops[0].address.lng },
       ])
@@ -727,7 +727,7 @@ export default class TripService {
       origin,
       ...stops.map((entry) => ({ lat: entry.address.lat, lng: entry.address.lng })),
     ]
-    const durations = await this.osrm.tableDurations(points)
+    const durations = await this.routing.tableDurations(points)
     if (!durations || durations.length !== points.length) {
       return { stops, isOptimized: false }
     }
