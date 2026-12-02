@@ -9,13 +9,16 @@ import { Role } from '#enums/role_enum'
 import { ServiceType } from '#enums/service_type_enum'
 
 async function createOwner(): Promise<User> {
-  return User.create({
-    fullName: 'Owner Umima',
-    phone: '6281298765432',
-    password: 'secretpassword',
-    role: Role.ADMIN,
-    isActive: true,
-  })
+  return User.firstOrCreate(
+    { phone: '6281298765432' },
+    {
+      fullName: 'Owner Umima',
+      phone: '6281298765432',
+      password: 'secretpassword',
+      role: Role.ADMIN,
+      isActive: true,
+    }
+  )
 }
 
 test.group('PriceListService (SVC-1..3, OWN-7)', (group) => {

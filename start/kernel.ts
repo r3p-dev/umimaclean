@@ -1,5 +1,12 @@
+import dns from 'node:dns'
+import net from 'node:net'
 import router from '@adonisjs/core/services/router'
 import server from '@adonisjs/core/services/server'
+
+// D121: prefer IPv4 and disable Happy Eyeballs family autoselection so outbound fetch()
+// (Belibayar, Fonnte, Turnstile) does not stall with ENETUNREACH/ETIMEDOUT on IPv4-only hosts.
+dns.setDefaultResultOrder('ipv4first')
+net.setDefaultAutoSelectFamily(false)
 
 server.errorHandler(() => import('#exceptions/handler'))
 

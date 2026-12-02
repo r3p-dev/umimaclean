@@ -56,7 +56,7 @@ export type BelibayarPaymentStatus = 'pending' | 'paid' | 'expired' | 'cancelled
 export interface BelibayarChargeResult {
   reference: string
   transactionId: string
-  qrContent: string
+  qrContent: string | null
   qrUrl: string | null
   status: BelibayarPaymentStatus
   expiresAt: DateTime
@@ -82,6 +82,7 @@ interface BelibayarChargeData {
   transaction_id?: string
   qr_content?: string
   qr_url?: string
+  qr_code?: string
   status?: string
   expired_at?: number
 }
@@ -236,15 +237,19 @@ export default class PaymentService {
     }
 
     const data = json.data
-    if (!data.transaction_id || !data.qr_content || !data.expired_at) {
+    if (
+      !data.transaction_id ||
+      !data.expired_at ||
+      (!data.qr_content && !data.qr_url && !data.qr_code)
+    ) {
       throw new Exception('Respons Belibayar tidak lengkap.', { status: 502 })
     }
 
     return {
       reference: data.reference ?? input.reference,
       transactionId: data.transaction_id,
-      qrContent: data.qr_content,
-      qrUrl: data.qr_url ?? null,
+      qrContent: data.qr_content ?? null,
+      qrUrl: data.qr_url ?? data.qr_code ?? null,
       status: mapBelibayarStatus(data.status),
       expiresAt: DateTime.fromSeconds(data.expired_at),
     }
