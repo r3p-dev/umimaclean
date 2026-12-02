@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import OtpService, { OTP_LOCKED_MESSAGE } from '#services/otp_service'
 import { OTP_TTL_MINUTES } from '#models/otp_code'
 import { OtpPurpose } from '#enums/otp_purpose_enum'
-import TurnstileGateway from '#services/turnstile_gateway'
+import TurnstileService from '#services/turnstile_service'
 import AccountService from '#services/account_service'
 import WhatsAppService from '#services/whatsapp_service'
 import { maskPhone } from '#helpers/phone'
@@ -18,7 +18,7 @@ const WHATSAPP_DISABLED_OTP_MESSAGE =
 export default class OtpController {
   constructor(
     protected otpService: OtpService,
-    protected turnstile: TurnstileGateway,
+    protected turnstile: TurnstileService,
     protected accountService: AccountService,
     protected whatsapp: WhatsAppService
   ) {}

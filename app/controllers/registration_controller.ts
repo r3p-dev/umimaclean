@@ -5,7 +5,7 @@ import { errors as vineErrors } from '@vinejs/vine'
 import User from '#models/user'
 import AccountService from '#services/account_service'
 import OtpService from '#services/otp_service'
-import TurnstileGateway from '#services/turnstile_gateway'
+import TurnstileService from '#services/turnstile_service'
 import WhatsAppService from '#services/whatsapp_service'
 import { createRegistrationValidator } from '#validators/registration_validator'
 
@@ -17,7 +17,7 @@ export default class RegistrationController {
   constructor(
     protected otpService: OtpService,
     protected accountService: AccountService,
-    protected turnstile: TurnstileGateway,
+    protected turnstile: TurnstileService,
     protected whatsapp: WhatsAppService
   ) {}
 

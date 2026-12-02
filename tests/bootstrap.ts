@@ -14,7 +14,7 @@ import { inertiaApiClient } from '@adonisjs/inertia/plugins/api_client'
 import { shieldApiClient } from '@adonisjs/shield/plugins/api_client'
 import WhatsAppService from '#services/whatsapp_service'
 import { fakeWhatsApp } from './helpers/fake_whatsapp_service.js'
-import TurnstileGateway from '#services/turnstile_gateway'
+import TurnstileService from '#services/turnstile_service'
 import env from '#start/env'
 import { fakeTurnstile, TEST_TURNSTILE_TOKEN } from './helpers/fake_turnstile_gateway.js'
 
@@ -94,7 +94,7 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
     () => testUtils.db().migrate(),
     () => {
       app.container.swap(WhatsAppService, () => fakeWhatsApp)
-      app.container.swap(TurnstileGateway, () => fakeTurnstile)
+      app.container.swap(TurnstileService, () => fakeTurnstile)
     },
   ],
   teardown: [],

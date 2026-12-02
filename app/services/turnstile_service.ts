@@ -4,7 +4,7 @@ import { errors } from '@vinejs/vine'
 
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
-export default class TurnstileGateway {
+export default class TurnstileService {
   isEnabled(): boolean {
     return env.get('TURNSTILE_ENABLED', true) !== false
   }

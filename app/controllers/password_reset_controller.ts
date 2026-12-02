@@ -2,7 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import OtpService from '#services/otp_service'
 import AccountService from '#services/account_service'
-import TurnstileGateway from '#services/turnstile_gateway'
+import TurnstileService from '#services/turnstile_service'
 import WhatsAppService from '#services/whatsapp_service'
 import { maskPhone } from '#helpers/phone'
 import {
@@ -18,7 +18,7 @@ export default class PasswordResetController {
   constructor(
     protected otpService: OtpService,
     protected accountService: AccountService,
-    protected turnstile: TurnstileGateway,
+    protected turnstile: TurnstileService,
     protected whatsapp: WhatsAppService
   ) {}
 
