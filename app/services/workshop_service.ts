@@ -7,6 +7,7 @@ import { DateTime } from 'luxon'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PaymentStatus } from '#enums/payment_status_enum'
 import { PhotoKind } from '#enums/photo_kind_enum'
 import { ReturnMethod } from '#enums/return_method_enum'
 import { ServiceType } from '#enums/service_type_enum'
@@ -23,6 +24,7 @@ import OrderItem from '#models/order_item'
 import Service from '#models/service'
 import type User from '#models/user'
 import OrderService from '#services/order_service'
+import PaymentService from '#services/payment_service'
 import ProofPhotoService from '#services/proof_photo_service'
 import SettingService from '#services/setting_service'
 import WhatsAppService from '#services/whatsapp_service'
@@ -61,7 +63,8 @@ export default class WorkshopService {
     protected orderService: OrderService,
     protected whatsapp: WhatsAppService,
     protected proofPhotos: ProofPhotoService,
-    protected settings: SettingService
+    protected settings: SettingService,
+    protected payments: PaymentService
   ) {}
 
   // STAFF-8: workshop queue (inspection, payment, washing, collection), oldest first.
@@ -320,6 +323,15 @@ export default class WorkshopService {
       return { order: locked, bill: createdBill, isReinspection: isReinspect }
     })
 
+    // PAY-4: cancel any live QRIS charge after commit when a bill is replaced.
+    if (isReinspection) {
+      await this.payments.cancelLiveQrisPayments(
+        order.id,
+        'Tagihan diperbarui setelah pemeriksaan ulang',
+        actor
+      )
+    }
+
     // MSG-1.3 (online orders only): send after commit (MSG-3, MSG-4, D118).
     let whatsappUrl: string | null = null
     if (order.source === OrderSource.ONLINE && order.user?.phone) {
@@ -453,6 +465,9 @@ export default class WorkshopService {
       .preload('bills', (bills) =>
         bills.whereNull('replaced_at').preload('lines', (lines) => lines.orderBy('id', 'asc'))
       )
+      .preload('payments', (payments) =>
+        payments.where('status', PaymentStatus.PAID).orderBy('id', 'desc')
+      )
       .firstOrFail()
 
     if (!RECEIPT_ALLOWED_STATUSES.includes(order.status)) {
@@ -463,7 +478,12 @@ export default class WorkshopService {
     }
 
     const store = await this.settings.getStoreSettings()
-    return { order, activeBill: order.bills[0] ?? null, store }
+    return {
+      order,
+      activeBill: order.bills[0] ?? null,
+      paidPayment: order.payments[0] ?? null,
+      store,
+    }
   }
 
   #resolveServiceLine(

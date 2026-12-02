@@ -44,6 +44,12 @@ const routes = {
     tokens: [[0,"sitemap.xml"]],
     types: placeholder as Registry['seo.sitemap']['types'],
   },
+  'webhooks.belibayar': {
+    methods: ["POST"],
+    pattern: '/webhooks/belibayar',
+    tokens: [[0,"webhooks"],[0,"belibayar"]],
+    types: placeholder as Registry['webhooks.belibayar']['types'],
+  },
   'customer.orders.show': {
     methods: ["GET","HEAD"],
     pattern: '/pesanan/:id',
@@ -55,6 +61,30 @@ const routes = {
     pattern: '/pesanan/:id/unlock',
     tokens: [[0,"pesanan"],[1,"id"],[0,"unlock"]],
     types: placeholder as Registry['customer.orders.unlock']['types'],
+  },
+  'customer.orders.pay': {
+    methods: ["GET","HEAD"],
+    pattern: '/pesanan/:id/bayar',
+    tokens: [[0,"pesanan"],[1,"id"],[0,"bayar"]],
+    types: placeholder as Registry['customer.orders.pay']['types'],
+  },
+  'customer.orders.pay.qris': {
+    methods: ["POST"],
+    pattern: '/pesanan/:id/bayar',
+    tokens: [[0,"pesanan"],[1,"id"],[0,"bayar"]],
+    types: placeholder as Registry['customer.orders.pay.qris']['types'],
+  },
+  'customer.orders.pay.check': {
+    methods: ["POST"],
+    pattern: '/pesanan/:id/bayar/cek',
+    tokens: [[0,"pesanan"],[1,"id"],[0,"bayar"],[0,"cek"]],
+    types: placeholder as Registry['customer.orders.pay.check']['types'],
+  },
+  'customer.orders.receipt': {
+    methods: ["GET","HEAD"],
+    pattern: '/pesanan/:id/struk',
+    tokens: [[0,"pesanan"],[1,"id"],[0,"struk"]],
+    types: placeholder as Registry['customer.orders.receipt']['types'],
   },
   'session.create': {
     methods: ["GET","HEAD"],
@@ -397,6 +427,12 @@ const routes = {
     pattern: '/staf/proses/:id/serahkan',
     tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"serahkan"]],
     types: placeholder as Registry['staff.process.handover']['types'],
+  },
+  'staff.process.cash': {
+    methods: ["POST"],
+    pattern: '/staf/proses/:id/tunai',
+    tokens: [[0,"staf"],[0,"proses"],[1,"id"],[0,"tunai"]],
+    types: placeholder as Registry['staff.process.cash']['types'],
   },
   'staff.print.label': {
     methods: ["GET","HEAD"],

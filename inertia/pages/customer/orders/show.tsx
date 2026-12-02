@@ -7,9 +7,12 @@ import {
   IconArrowUpRight,
   IconBan,
   IconBrandWhatsapp,
+  IconQrcode,
+  IconReceipt,
   IconRefresh,
 } from '@tabler/icons-react'
 import type { Data } from '@generated/data'
+import { urlFor } from '~/client'
 import Note from '~/components/atoms/note'
 import OrderStatusBadge from '~/components/atoms/order_status_badge'
 import OrderStageProgress from '~/components/molecules/order_stage_progress'
@@ -160,6 +163,31 @@ export default function CustomerOrderShow({
               <OrderTimeline events={order.events} />
             </CardContent>
           </Card>
+
+          {order.status === 'awaiting_payment' && (
+            <Link
+              href={urlFor('customer.orders.pay', { id: order.id })}
+              className={buttonVariants({
+                className: 'min-h-11 gap-2 text-base',
+              })}
+            >
+              <IconQrcode aria-hidden="true" className="size-5" />
+              Bayar Sekarang
+            </Link>
+          )}
+
+          {order.status === 'completed' && (
+            <Link
+              href={urlFor('customer.orders.receipt', { id: order.id })}
+              className={buttonVariants({
+                variant: 'outline',
+                className: 'min-h-11 gap-2 text-base',
+              })}
+            >
+              <IconReceipt aria-hidden="true" className="size-5" />
+              Lihat Struk
+            </Link>
+          )}
 
           {isCustomer && (
             <Link

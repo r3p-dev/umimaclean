@@ -10,8 +10,13 @@ export type ScannedRoutes = {
     'legal.privacy': { paramsTuple?: []; params?: {} }
     'seo.robots': { paramsTuple?: []; params?: {} }
     'seo.sitemap': { paramsTuple?: []; params?: {} }
+    'webhooks.belibayar': { paramsTuple?: []; params?: {} }
     'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.pay.check': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.create': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.createStaff': { paramsTuple?: []; params?: {} }
@@ -69,6 +74,7 @@ export type ScannedRoutes = {
     'staff.process.wash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.wash.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.handover': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.print.label': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.profile': { paramsTuple?: []; params?: {} }
@@ -107,6 +113,8 @@ export type ScannedRoutes = {
     'seo.robots': { paramsTuple?: []; params?: {} }
     'seo.sitemap': { paramsTuple?: []; params?: {} }
     'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.create': { paramsTuple?: []; params?: {} }
     'session.createStaff': { paramsTuple?: []; params?: {} }
     'register.create': { paramsTuple?: []; params?: {} }
@@ -157,6 +165,8 @@ export type ScannedRoutes = {
     'seo.robots': { paramsTuple?: []; params?: {} }
     'seo.sitemap': { paramsTuple?: []; params?: {} }
     'customer.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.create': { paramsTuple?: []; params?: {} }
     'session.createStaff': { paramsTuple?: []; params?: {} }
     'register.create': { paramsTuple?: []; params?: {} }
@@ -200,7 +210,10 @@ export type ScannedRoutes = {
     'admin.areas.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
+    'webhooks.belibayar': { paramsTuple?: []; params?: {} }
     'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer.orders.pay.check': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'session.store': { paramsTuple?: []; params?: {} }
     'session.storeStaff': { paramsTuple?: []; params?: {} }
     'register.store': { paramsTuple?: []; params?: {} }
@@ -227,6 +240,7 @@ export type ScannedRoutes = {
     'staff.process.inspect.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.wash.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.handover': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.process.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }

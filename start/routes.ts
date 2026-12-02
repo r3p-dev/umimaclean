@@ -10,6 +10,9 @@ router.on('/syarat').renderInertia('legal/terms', {}).as('legal.terms')
 router.on('/privasi').renderInertia('legal/privacy', {}).as('legal.privacy')
 router.get('/robots.txt', [controllers.Seo, 'robots'])
 router.get('/sitemap.xml', [controllers.Seo, 'sitemap'])
+router
+  .post('/webhooks/belibayar', [controllers.BelibayarWebhooks, 'handle'])
+  .as('webhooks.belibayar')
 
 router
   .group(() => {
@@ -17,6 +20,16 @@ router
     router
       .post('/pesanan/:id/unlock', [controllers.OrderTracking, 'unlock'])
       .as('customer.orders.unlock')
+    router.get('/pesanan/:id/bayar', [controllers.Payments, 'show']).as('customer.orders.pay')
+    router
+      .post('/pesanan/:id/bayar', [controllers.Payments, 'createQris'])
+      .as('customer.orders.pay.qris')
+    router
+      .post('/pesanan/:id/bayar/cek', [controllers.Payments, 'checkStatus'])
+      .as('customer.orders.pay.check')
+    router
+      .get('/pesanan/:id/struk', [controllers.Payments, 'receipt'])
+      .as('customer.orders.receipt')
   })
   .where('id', router.matchers.number())
 
@@ -174,6 +187,10 @@ router
       .post('/staf/proses/:id/serahkan', [controllers.Workshop, 'handOver'])
       .where('id', router.matchers.number())
       .as('staff.process.handover')
+    router
+      .post('/staf/proses/:id/tunai', [controllers.CounterPayments, 'store'])
+      .where('id', router.matchers.number())
+      .as('staff.process.cash')
     router
       .get('/staf/cetak/:id/label', [controllers.Workshop, 'printLabel'])
       .where('id', router.matchers.number())

@@ -34,6 +34,8 @@ declare module '@adonisjs/inertia/types' {
     'customer/orders/confirm': ExtractProps<(typeof import('../../inertia/pages/customer/orders/confirm.tsx'))['default']>
     'customer/orders/create': ExtractProps<(typeof import('../../inertia/pages/customer/orders/create.tsx'))['default']>
     'customer/orders/index': ExtractProps<(typeof import('../../inertia/pages/customer/orders/index.tsx'))['default']>
+    'customer/orders/pay': ExtractProps<(typeof import('../../inertia/pages/customer/orders/pay.tsx'))['default']>
+    'customer/orders/receipt': ExtractProps<(typeof import('../../inertia/pages/customer/orders/receipt.tsx'))['default']>
     'customer/orders/show': ExtractProps<(typeof import('../../inertia/pages/customer/orders/show.tsx'))['default']>
     'customer/orders/unlock': ExtractProps<(typeof import('../../inertia/pages/customer/orders/unlock.tsx'))['default']>
     'customer/profile/edit': ExtractProps<(typeof import('../../inertia/pages/customer/profile/edit.tsx'))['default']>

@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
-import { Head } from '@inertiajs/react'
+import { useState, type ReactNode, type SyntheticEvent } from 'react'
+import { Head, router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import {
   IconArrowRight,
   IconBrandWhatsapp,
+  IconCash,
   IconCheck,
   IconCircleCheck,
   IconClipboardCheck,
@@ -16,8 +17,18 @@ import OrderStatusBadge from '~/components/atoms/order_status_badge'
 import StaffTopBar from '~/components/organisms/staff_top_bar'
 import StaffLayout from '~/components/templates/staff_layout'
 import { Badge } from '~/components/ui/badge'
-import { buttonVariants } from '~/components/ui/button'
+import { Button, buttonVariants } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/components/ui/dialog'
+import { Field, FieldLabel } from '~/components/ui/field'
+import { Input } from '~/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { formatRupiah } from '~/lib/format'
 import { formatJakartaDateTime } from '~/lib/order_format'
@@ -105,6 +116,33 @@ function RowList({
 
 export default function WorkshopQueue({ periksa, bayar, cuci, ambil, total }: Props) {
   const [tab, setTab] = useState<TabKey>('periksa')
+  const [cashOrder, setCashOrder] = useState<QueueRow | null>(null)
+  const [cashInput, setCashInput] = useState('')
+  const [cashSubmitting, setCashSubmitting] = useState(false)
+
+  function openCashDialog(row: QueueRow) {
+    setCashOrder(row)
+    setCashInput(String(row.billTotal ?? 0))
+  }
+
+  const parsedCash = Number(cashInput) || 0
+  const cashTotal = cashOrder?.billTotal ?? 0
+  const cashChange = Math.max(0, parsedCash - cashTotal)
+
+  function submitCashPayment(event: SyntheticEvent) {
+    event.preventDefault()
+    if (!cashOrder) return
+    setCashSubmitting(true)
+    router.post(
+      urlFor('staff.process.cash', { id: cashOrder.id }),
+      { cashReceived: parsedCash },
+      {
+        preserveScroll: true,
+        onSuccess: () => setCashOrder(null),
+        onFinish: () => setCashSubmitting(false),
+      }
+    )
+  }
 
   return (
     <>
@@ -173,6 +211,10 @@ export default function WorkshopQueue({ periksa, bayar, cuci, ambil, total }: Pr
                       Kirim tagihan WA
                     </a>
                   )}
+                  <Button type="button" size="sm" onPress={() => openCashDialog(row)}>
+                    <IconCash className="size-4" />
+                    Terima Tunai
+                  </Button>
                   <Link
                     href={urlFor('staff.process.inspect', { id: row.id })}
                     className={buttonVariants({ variant: 'secondary', size: 'sm' })}
@@ -252,6 +294,44 @@ export default function WorkshopQueue({ periksa, bayar, cuci, ambil, total }: Pr
           </TabsContent>
         </Tabs>
       </div>
+
+      <Dialog isOpen={cashOrder !== null} onOpenChange={(open) => !open && setCashOrder(null)}>
+        {cashOrder && (
+          <form onSubmit={submitCashPayment} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>Terima Tunai {cashOrder.number}</DialogTitle>
+              <DialogDescription>
+                Total tagihan: {formatRupiah(cashTotal)}. Pembayaran tunai akan membatalkan QRIS
+                aktif jika ada.
+              </DialogDescription>
+            </DialogHeader>
+            <Field>
+              <FieldLabel htmlFor="cash-received-input">Uang diterima (Rp)</FieldLabel>
+              <Input
+                id="cash-received-input"
+                type="number"
+                min={cashTotal}
+                step={500}
+                value={cashInput}
+                onChange={(e) => setCashInput(e.target.value)}
+                required
+              />
+            </Field>
+            <div className="flex justify-between text-sm font-medium">
+              <span className="text-muted-foreground">Kembalian</span>
+              <span className="tabular-nums">{formatRupiah(cashChange)}</span>
+            </div>
+            <DialogFooter>
+              <DialogClose variant="outline" isDisabled={cashSubmitting}>
+                Batal
+              </DialogClose>
+              <Button type="submit" isDisabled={cashSubmitting || parsedCash < cashTotal}>
+                Simpan Pembayaran
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+      </Dialog>
     </>
   )
 }

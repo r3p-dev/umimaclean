@@ -5,6 +5,7 @@ import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus, OrderStatusLabel } from '#enums/order_status_enum'
+import { PaymentMethodLabel } from '#enums/payment_method_enum'
 import { ReturnMethod, ReturnMethodLabel } from '#enums/return_method_enum'
 import { ZONE } from '#helpers/opening_hours'
 import { formatRupiah } from '#helpers/money'
@@ -288,7 +289,9 @@ export default class WorkshopController {
   }
 
   async printReceipt({ inertia, params }: HttpContext) {
-    const { order, activeBill } = await this.workshop.getReceiptContext(Number(params.id))
+    const { order, activeBill, paidPayment } = await this.workshop.getReceiptContext(
+      Number(params.id)
+    )
 
     const linesByItem = new Map<number, BillLine[]>()
     for (const line of activeBill?.lines ?? []) {
@@ -321,14 +324,20 @@ export default class WorkshopController {
           .toFormat('d LLL yyyy HH:mm'),
         items: receiptItems,
         total: activeBill?.total ?? 0,
-        // M8 fills in payment method, paidAt, cashReceived, change, and transactionId.
-        payment: null as {
-          method: string
-          paidAt: string
-          cashReceived: number | null
-          change: number | null
-          transactionId: string | null
-        } | null,
+        payment: paidPayment
+          ? {
+              method:
+                PaymentMethodLabel[paidPayment.method as keyof typeof PaymentMethodLabel] ??
+                paidPayment.method,
+              paidAt: (paidPayment.paidAt ?? paidPayment.updatedAt)
+                .setZone(ZONE)
+                .setLocale('id')
+                .toFormat('d LLL yyyy HH:mm'),
+              cashReceived: paidPayment.cashReceived,
+              change: paidPayment.changeAmount,
+              transactionId: paidPayment.transactionId,
+            }
+          : null,
       },
     })
   }

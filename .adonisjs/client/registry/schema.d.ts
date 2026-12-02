@@ -86,6 +86,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/seo_controller').default['sitemap']>>>
     }
   }
+  'webhooks.belibayar': {
+    methods: ["POST"]
+    pattern: '/webhooks/belibayar'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/belibayar_webhooks_controller').default['handle']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/belibayar_webhooks_controller').default['handle']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/belibayar_webhooks_controller').default['handle']>>>
+    }
+  }
   'customer.orders.show': {
     methods: ["GET","HEAD"]
     pattern: '/pesanan/:id'
@@ -110,6 +123,58 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['unlock']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['unlock']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/order_tracking_controller').default['unlock']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'customer.orders.pay': {
+    methods: ["GET","HEAD"]
+    pattern: '/pesanan/:id/bayar'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['show']>>>
+    }
+  }
+  'customer.orders.pay.qris': {
+    methods: ["POST"]
+    pattern: '/pesanan/:id/bayar'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['createQris']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['createQris']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['createQris']>>>
+    }
+  }
+  'customer.orders.pay.check': {
+    methods: ["POST"]
+    pattern: '/pesanan/:id/bayar/cek'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['checkStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['checkStatus']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['checkStatus']>>>
+    }
+  }
+  'customer.orders.receipt': {
+    methods: ["GET","HEAD"]
+    pattern: '/pesanan/:id/struk'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['receipt']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['receipt']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payments_controller').default['receipt']>>>
     }
   }
   'session.create': {
@@ -851,6 +916,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['handOver']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['handOver']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['handOver']>>>
+    }
+  }
+  'staff.process.cash': {
+    methods: ["POST"]
+    pattern: '/staf/proses/:id/tunai'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').cashPaymentValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').cashPaymentValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'staff.print.label': {

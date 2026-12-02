@@ -15,10 +15,18 @@ export interface ApiDefinition {
     robots: typeof routes['seo.robots']
     sitemap: typeof routes['seo.sitemap']
   }
+  webhooks: {
+    belibayar: typeof routes['webhooks.belibayar']
+  }
   customer: {
     orders: {
       show: typeof routes['customer.orders.show']
       unlock: typeof routes['customer.orders.unlock']
+      pay: typeof routes['customer.orders.pay'] & {
+        qris: typeof routes['customer.orders.pay.qris']
+        check: typeof routes['customer.orders.pay.check']
+      }
+      receipt: typeof routes['customer.orders.receipt']
       create: typeof routes['customer.orders.create']
       draft: typeof routes['customer.orders.draft']
       confirm: typeof routes['customer.orders.confirm']
@@ -105,6 +113,7 @@ export interface ApiDefinition {
         finish: typeof routes['staff.process.wash.finish']
       }
       handover: typeof routes['staff.process.handover']
+      cash: typeof routes['staff.process.cash']
     }
     print: {
       label: typeof routes['staff.print.label']
