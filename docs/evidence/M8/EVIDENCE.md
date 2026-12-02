@@ -11,7 +11,7 @@ Date: 2026-12-02.
 | `CUST-10`, `CUST-11`, `STAFF-14`: browser flows, QR rendering, Axe a11y, 360/1440 px | PASS | `node scripts/evidence_run.ts M8-stop2 payments-browser -- node ace test browser --files payments_flow.spec.ts` | see below |
 | Full suite, lint, typecheck, dead-code audit | PASS | `npm run check && npm run knip` | `ok lint`, `ok typecheck`, `ok test`, `Knip found no issues` |
 | `PAY-6`: `node ace payments:remind` (24h, +2d, 10:00–15:00 WIB, mismatch skip, failed-send retry) | PASS | `node scripts/evidence_run.ts M8 payments-remind -- node ace test unit --files payments_remind.spec.ts` | see below |
-| Belibayar Sandbox 1x live verification (charge, simulate success, inquiry) | PASS | `node scripts/evidence_run.ts M8 belibayar-sandbox -- node --import=@poppinss/ts-exec tmp/verify_belibayar_sandbox.ts` | see below |
+| Belibayar Sandbox 1x live verification (charge, simulate success, webhook -> 200 -> paid) | webhook PASS | `node scripts/evidence_run.ts M8 belibayar-sandbox-webhook -- node --import=@poppinss/ts-exec tmp/verify_belibayar_sandbox.ts` | see below |
 
 Excerpt for `state-machine-and-service` (`tmp/evidence/M8-stop2/logs/state-machine-and-service.log`):
 
@@ -77,15 +77,12 @@ Tests  2 passed (2)
  Time  220ms
 ```
 
-Excerpt for `belibayar-sandbox` (`tmp/evidence/M8/logs/belibayar-sandbox.log`):
+Excerpt for `belibayar-sandbox-webhook` (`tmp/evidence/M8/logs/belibayar-sandbox-webhook.log`):
 
 ```text
-charge_ok: {"orderNumber":"UMC-00015","reference":"UMC-00015-Q1-1d05a0","transactionId":"QRS9C6VMFMMY287EA9","status":"pending","hasQrContent":false,"expiresAt":"2026-12-02T14:12:02.000+07:00"}
+charge_ok: {"orderNumber":"UMC-00017","reference":"UMC-00017-Q1-d187f2","transactionId":"QR5TLIG8DPL9I0ROA1","status":"pending","hasQrContent":false,"expiresAt":"2026-12-02T15:07:13.000+07:00"}
 simulate: 200 {"success":true,"messages":"Simulasi sandbox dijalankan"}
-webhook_timeout_fallback: running inquiry checkQrisStatus...
-inquiry_confirmed: {"paymentStatus":"paid","orderStatus":"in_cleaning"}
-
-exit 0
+webhook_confirmed: {"waitSeconds":2,"paymentStatus":"paid","orderStatus":"in_cleaning","paidAt":"2026-12-02T14:52:14.540+07:00"}
 ```
 
 ## Run & view
@@ -132,9 +129,10 @@ exit 0
 
 - **`D120`**: Switched payment provider from Midtrans Core API to **Belibayar Direct API v1** (`PaymentService` directly over `fetch` + `node:crypto` matching `WhatsAppService`; deterministic placeholder email `<phone>@pelanggan.umimaclean.id`; legacy v1 `X-Timestamp` for inquiry, raw-body `X-Signature` for charge/cancel, `X-Belibayar-Signature` for webhooks). Sandbox charge responses return `data.qr_code` (SVG data URI) without `qr_content`, so `PaymentService.chargeQris` accepts `qr_content || qr_url || qr_code` and `pay.tsx` falls back to `qrUrl`.
 - **`D121`**: Set `dns.setDefaultResultOrder('ipv4first')` and `net.setDefaultAutoSelectFamily(false)` in `start/kernel.ts` so outbound `fetch()` to `api.belibayar.id` connects over IPv4 without stalling on unreachable IPv6 (`ENETUNREACH` / `ETIMEDOUT`).
+- **`D122`**: Added `BELIBAYAR_WEBHOOK_SECRET` for `X-Belibayar-Signature` verification (with rejection-reason logging), removed the manual `"Cek status"` button and `/pesanan/:id/bayar/cek` route, and configured AdonisJS Transmit (`orders/:id/payment` in `start/transmit.ts`) so `/pesanan/:id/bayar` receives live SSE updates without polling.
 - Renamed `TurnstileGateway` to `TurnstileService` for naming consistency.
-- Added `qrcode` (`+ @types/qrcode`) to `docs/DEPENDENCIES.md` for rendering Belibayar's `qr_content` EMV string in the browser.
+- Added `qrcode` (`+ @types/qrcode`) and `@adonisjs/transmit`, `@adonisjs/transmit-client` to `docs/DEPENDENCIES.md`.
 
 ## Known limitations / deferred
 
-- **Sandbox webhook & tunnel**: Local dev exposes webhook-only ingress via Cloudflare Tunnel (`POST https://webhook.r3p.dev/webhooks/belibayar -> localhost:3333`). During the sandbox run, `charge` + `simulate` (`{ reference: transaction_id, action: 'success' }`) + `inquiry` (`checkQrisStatus`) succeeded end-to-end (`paid` → `in_cleaning`); the asynchronous webhook did not arrive within the 15s polling window, so inquiry confirmed the final state.
+- **Sandbox webhook & tunnel**: Local dev exposes webhook-only ingress via Cloudflare Tunnel (`POST https://webhook.r3p.dev/webhooks/belibayar -> localhost:3333`). `PaymentService.startQrisPayment` omits `callback_url` on charge requests so Belibayar uses the merchant account's Callback URL configured in Kredensial. With `BELIBAYAR_WEBHOOK_SECRET` set, Belibayar Sandbox delivered the `paid` webhook within 2 seconds, verified cleanly (`200 OK`), confirmed via inquiry, and moved `UMC-00017` to `in_cleaning`.

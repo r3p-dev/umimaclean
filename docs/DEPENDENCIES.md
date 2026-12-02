@@ -23,6 +23,7 @@ Rules (`docs/CONVENTIONS.md` §14):
 | `@adonisjs/shield` | CSRF and security headers |
 | `@adonisjs/cors` | CORS (kept closed: same-origin app) |
 | `@adonisjs/static` | Static files from `public/` |
+| `@adonisjs/transmit`, `@adonisjs/transmit-client` | Live updates over SSE (payment status on `/pesanan/:id/bayar`, M8; order/queue updates, M11), since M8 |
 | `@adonisjs/vite` | Vite integration |
 | `@adonisjs/inertia`, `@inertiajs/core`, `@inertiajs/react` | Inertia server adapter and React client |
 | `@tuyau/core` | Typed route helpers for the frontend |
@@ -70,7 +71,6 @@ Add each in the milestone shown, after checking its current version and docs.
 | Package | Purpose | Milestone |
 | --- | --- | --- |
 | `playwright` (dev; `@japa/browser-client` already brings it, so it is added directly only if a script needs a pinned version) | Browser engine for `@japa/browser-client` and screenshots | M1b |
-| `@adonisjs/transmit`, `@adonisjs/transmit-client` | Live updates over SSE | M11 |
 
 **To propose when needed** (with a comparison, before adding): a maintained library for the Excel export (OWN-12, M10).
 
