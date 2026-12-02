@@ -8,7 +8,7 @@
 - Production systems or real customer data: this is a development checkout, and mistakes there hurt real people.
 - Real outside services from tests: they cost money, send real messages and make tests flaky. Belibayar: sandbox keys only (`byr_test_*`). Fonnte: log driver by default; a real message only to a number the owner gives, and only when asked.
 - Hand edits to `database/schema.ts`: it is generated from the migrations.
-- Once the app is deployed to production, never edit existing migrations; schema changes go in new migration files.
+- Before v1 (production), fold schema changes into the original `create_*` migrations; new migration files are only for changes after v1.
 - Secrets, `.env` files, map/OSM/OSRM data, uploads, database dumps, logs or screenshots in a suggested commit: they are private, large or reproducible.
 - AI attribution in commit messages (`Co-Authored-By`, "Generated with", Claude or any assistant): the history is the owner's.
 
