@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-10
+
+### Added
+
+- Walk-in intake (`/staf/transaksi`, `STAFF-12`, `STAFF-13`, `STAFF-15`, `GUEST-7`): phone lookup with primary address auto-fill, item count steppers (shoes, bags, helmets), store collection or delivery (saved primary or typed pin inside active area), 1–3 intake photos, `localStorage` draft persistence, and inspection redirect.
+- Passwordless walk-in customer accounts (`D124`, superseding `D123 (1)–(2)`): `users.password` nullable (`User.isRegistered()`), `orders.user_id` `NOT NULL`, registration (`/daftar` with `WHATSAPP_ENABLED` on or off) completes the passwordless account (`GUEST-13`), phone change merges orders/addresses and deletes the walk-in account (`CUST-13`), and sign-in (`ACC-3`), forgot-password (`GUEST-12`), and owner reset (`D118`) refuse passwordless accounts.
+- Walk-in counter payment (`/staf/transaksi/:id/bayar`, `STAFF-14`, `GUEST-8`, `GUEST-9`, `PAY-1`, `PAY-4`, `PAY-5`, `D125`): cash input with live change and QRIS display via shared `QrisPaymentPanel` with live Transmit updates (`D122`), `walkInReceivedText` (`MSG-1.1`) sent once after payment becomes `paid` (silent when `WHATSAPP_ENABLED=false` per `D123`), and `/staf/proses` Bayar tab linking walk-in rows to `/staf/transaksi/:id/bayar`.
+
 ## [0.8.0] - 2026-12-02
 
 ### Added
