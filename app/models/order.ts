@@ -119,12 +119,11 @@ export default class Order extends OrderSchema {
     return ORDER_TRANSITIONS[this.status].includes(status)
   }
 
-  // Linked account takes precedence over typed walk-in guest fields (GUEST-7, GUEST-13).
   customerPhone(): string | null {
-    return this.user?.phone ?? this.guestPhone ?? null
+    return this.user?.phone ?? null
   }
 
   customerName(): string {
-    return this.user?.fullName ?? this.guestName ?? 'Pelanggan'
+    return this.user?.fullName ?? 'Pelanggan'
   }
 }

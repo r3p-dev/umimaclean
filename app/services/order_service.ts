@@ -26,6 +26,7 @@ import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
 import PickupSlot from '#models/pickup_slot'
 import User from '#models/user'
+import AccountService from '#services/account_service'
 import AddressService from '#services/address_service'
 import AreaService from '#services/area_service'
 import PickupSlotService from '#services/pickup_slot_service'
@@ -76,6 +77,7 @@ export interface WalkInOrderInput {
 @inject()
 export default class OrderService {
   constructor(
+    protected accountService: AccountService,
     protected addressService: AddressService,
     protected areaService: AreaService,
     protected pickupSlotService: PickupSlotService,
@@ -407,16 +409,15 @@ export default class OrderService {
     }
 
     const phone = normalizePhone(input.phone)
-    const customer = await User.query().where('phone', phone).where('role', Role.CUSTOMER).first()
-
-    const trimmedName = input.name?.trim() ?? ''
-    if (!customer && !trimmedName) {
-      fieldError('name', 'Nama pelanggan wajib diisi.', 'name.required')
+    const existingCustomer = await User.query().where('phone', phone).first()
+    if (existingCustomer && existingCustomer.role !== Role.CUSTOMER) {
+      fieldError('phone', 'Nomor ini dipakai akun staf atau pemilik.', 'role')
     }
 
-    const userId = customer ? customer.id : null
-    const guestName = customer ? null : trimmedName
-    const guestPhone = customer ? null : phone
+    const trimmedName = input.name?.trim() ?? ''
+    if (!existingCustomer && !trimmedName) {
+      fieldError('name', 'Nama pelanggan wajib diisi.', 'name.required')
+    }
 
     let savedDeliveryAddress: CustomerAddress | null = null
     let typedDeliveryAddress: {
@@ -432,11 +433,11 @@ export default class OrderService {
 
     if (input.returnMethod === ReturnMethod.DELIVERY) {
       if (input.deliveryAddressId) {
-        if (!customer) {
+        if (!existingCustomer) {
           fieldError('deliveryAddressId', 'Alamat tersimpan hanya untuk akun terdaftar.', 'address')
         }
         savedDeliveryAddress = await this.addressService.findAddressOf(
-          customer!,
+          existingCustomer!,
           input.deliveryAddressId
         )
         await this.#refuseOutsideArea(savedDeliveryAddress, 'deliveryAddressId', 'antar')
@@ -470,24 +471,22 @@ export default class OrderService {
     const storedPaths: string[] = []
     try {
       return await db.transaction(async (trx) => {
-        const existing = userId
-          ? await Order.query({ client: trx })
-              .where('user_id', userId)
-              .where('request_key', input.requestKey)
-              .first()
-          : await Order.query({ client: trx })
-              .whereNull('user_id')
-              .where('request_key', input.requestKey)
-              .first()
+        const customer = await this.accountService.getOrCreateWalkInCustomer(
+          { name: trimmedName, phone },
+          trx
+        )
+
+        const existing = await Order.query({ client: trx })
+          .where('user_id', customer.id)
+          .where('request_key', input.requestKey)
+          .first()
         if (existing) {
           return { order: existing, created: false }
         }
 
         const order = await Order.create(
           {
-            userId,
-            guestName,
-            guestPhone,
+            userId: customer.id,
             status: OrderStatus.IN_INSPECTION,
             source: OrderSource.WALK_IN,
             returnMethod: input.returnMethod,
@@ -513,8 +512,8 @@ export default class OrderService {
                 orderId: order.id,
                 kind: OrderAddressKind.DELIVERY,
                 label: 'Alamat antar',
-                recipientName: customer ? customer.fullName : guestName!,
-                recipientPhone: customer ? customer.phone : guestPhone!,
+                recipientName: customer.fullName,
+                recipientPhone: customer.phone,
                 addressText: typedDeliveryAddress.addressText,
                 details: typedDeliveryAddress.details,
                 lat: typedDeliveryAddress.lat,
