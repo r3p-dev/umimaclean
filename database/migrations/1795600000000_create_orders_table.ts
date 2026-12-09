@@ -26,13 +26,11 @@ export default class extends BaseSchema {
       table.increments('id')
       table
         .integer('user_id')
-        .nullable()
+        .notNullable()
         .unsigned()
         .references('id')
         .inTable('users')
         .onDelete('RESTRICT')
-      table.string('guest_name', 80).nullable()
-      table.string('guest_phone', 15).nullable()
       table.string('status', 30).notNullable()
       table.string('source', 20).notNullable().defaultTo('online')
       table.string('return_method', 20).notNullable().defaultTo('delivery')
@@ -64,18 +62,13 @@ export default class extends BaseSchema {
       table.unique(['user_id', 'request_key'])
       table.index(['pickup_slot_id', 'pickup_date'])
       table.index(['user_id'])
-      table.index(['guest_phone'])
     })
 
     // STAFF-3: at most one active pickup (`courier_en_route`) and one active delivery
     // (`in_delivery`) for the whole team, enforced by the database.
-    // STAFF-12: unique request_key for unlinked walk-in orders where user_id IS NULL.
     this.defer(async (db) => {
       await db.rawQuery(
         "CREATE UNIQUE INDEX orders_one_active_trip_per_queue_unique ON orders (status) WHERE status IN ('courier_en_route', 'in_delivery')"
-      )
-      await db.rawQuery(
-        'CREATE UNIQUE INDEX orders_walk_in_request_key_unique ON orders (request_key) WHERE user_id IS NULL'
       )
     })
   }
