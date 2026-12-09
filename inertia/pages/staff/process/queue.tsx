@@ -211,10 +211,20 @@ export default function WorkshopQueue({ periksa, bayar, cuci, ambil, total }: Pr
                       Kirim tagihan WA
                     </a>
                   )}
-                  <Button type="button" size="sm" onPress={() => openCashDialog(row)}>
-                    <IconCash className="size-4" />
-                    Terima Tunai
-                  </Button>
+                  {row.source === 'walk_in' ? (
+                    <Link
+                      href={urlFor('staff.walkin.pay', { id: row.id })}
+                      className={buttonVariants({ size: 'sm' })}
+                    >
+                      <IconCash className="size-4" />
+                      Bayar
+                    </Link>
+                  ) : (
+                    <Button type="button" size="sm" onPress={() => openCashDialog(row)}>
+                      <IconCash className="size-4" />
+                      Terima Tunai
+                    </Button>
+                  )}
                   <Link
                     href={urlFor('staff.process.inspect', { id: row.id })}
                     className={buttonVariants({ variant: 'secondary', size: 'sm' })}
