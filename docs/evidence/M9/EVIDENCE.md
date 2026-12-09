@@ -8,7 +8,7 @@ Date: 2026-12-02. Commit: `07bafc1` (+ uncommitted Stop 2 changes listed in each
 | --- | --- | --- | --- |
 | GUEST-7, GUEST-13, CUST-13, GUEST-4 (Stop 1: schema, `placeWalkInOrder`, unlock fallback, account linking) | PASS | `node scripts/evidence_run.ts M9-stop2 walkin-stop1-unit -- sh -c 'node ace test unit --files=order_service.spec.ts,account_service.spec.ts'` | see below |
 | STAFF-12, STAFF-13, STAFF-15 (Stop 2: `/staf/transaksi` form, phone lookup, `localStorage` draft, intake photos, inspection redirect) | PASS | `EVIDENCE_MILESTONE=M9-stop2 node scripts/evidence_run.ts M9-stop2 walkin-stop2-pass -- sh -c 'node ace test functional --files=walk_in_orders.spec.ts && node ace test browser --files=walk_in_flow.spec.ts'` | see below |
-| STAFF-14, GUEST-8, GUEST-9 (Stop 3: counter payment `/staf/transaksi/:id/bayar`, walk-in `MSG-1.1`) | NOT RUN (Stop 3) | Deferred to M9 Stop 3 | – |
+| STAFF-14, GUEST-8, GUEST-9, PAY-1, PAY-4, PAY-5, MSG-1.1 (Stop 3b: `/staf/transaksi/:id/bayar` cash + QRIS, walk-in `MSG-1.1`, `/staf/proses` Bayar tab link) | PASS | `EVIDENCE_MILESTONE=M9-stop3b node scripts/evidence_run.ts M9-stop3b walkin-stop3b-pass -- sh -c 'node ace test functional --files=walk_in_payments.spec.ts && node ace test browser --files=walk_in_flow.spec.ts'` | see Stop 3b below |
 
 Excerpt for Stop 1 (`tmp/evidence/M9-stop2/logs/walkin-stop1-unit.log`):
 
@@ -147,3 +147,79 @@ exit 0
 - `database/seeders/{user_seeder,order_seeder}.ts`: seeded one passwordless walk-in customer (`+62 812 3456 7890`, shown as `(belum daftar)`) and one walk-in order.
 - `tests/unit/{account_service,order_service}.spec.ts`, `tests/functional/{registration,password_reset,thesis_toggles,walk_in_orders}.spec.ts`, `tests/browser/walk_in_flow.spec.ts`: updated & new tests by requirement ID.
 - `docs/ARCHITECTURE.md`: added `D124` (superseding `D123 (1)–(2)`).
+
+---
+
+## Stop 3b: Walk-in counter payment, `MSG-1.1` walk-in, and release `0.9.0` (`D125`, 2026-12-10)
+
+### Checklist & excerpt (Stop 3b)
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| STAFF-14, GUEST-8, GUEST-9, PAY-1, PAY-4, PAY-5, MSG-1.1 | PASS | `EVIDENCE_MILESTONE=M9-stop3b node scripts/evidence_run.ts M9-stop3b walkin-stop3b-pass -- sh -c 'node ace test functional --files=walk_in_payments.spec.ts && node ace test browser --files=walk_in_flow.spec.ts'` | see below |
+| Full M9 check (`npm run check && npm run knip`) | PASS | `node scripts/evidence_run.ts M9-stop3b check-and-knip-2 -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt (`tmp/evidence/M9-stop3b/logs/check-and-knip-2.log`):
+
+```text
+> umimaclean@0.9.0 check
+> node scripts/check.ts
+
+ok   lint (40s)
+ok   typecheck (14s)
+ok   test (510s)
+
+> umimaclean@0.9.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+Excerpt (`tmp/evidence/M9-stop3b/logs/walkin-stop3b-pass.log`):
+
+```text
+browser / Walk-in browser flow (STAFF-12, STAFF-13, STAFF-15) (tests/browser/walk_in_flow.spec.ts)
+❯ Executed 1 seeders
+4:52:41 AM [vite] (ssr) connected.
+  ✔ staff fills walk-in form, draft survives reload (STAFF-15), submits to inspection, and passes axe (8s)
+❯ Executed 1 seeders
+  ✔ staff shows QRIS on walk-in bayar page and passes axe (STAFF-14, PAY-1) (3s)
+❯ Reverted 19 migrations (108 ms)
+
+ PASSED 
+
+Tests  2 passed (2)
+ Time  10s
+
+exit 0
+```
+
+### Screens (Stop 3b)
+
+- `/staf/transaksi/:id/bayar` (cash) at 360 px: itemized bill, cash received input with live change (`Rp0`), "Terima Tunai" button, and QRIS unavailable notice when unconfigured (`tmp/evidence/M9-stop3b/screenshots/walk-in-pay-cash-360.png`)
+- `/staf/transaksi/:id/bayar` (cash) at 1440 px: desktop counter payment view inside `StaffLayout` with active **Walk-in** sidebar item (`tmp/evidence/M9-stop3b/screenshots/walk-in-pay-cash-1440.png`)
+- `/staf/transaksi/:id/bayar` (QRIS shown) at 360 px: dynamic QRIS image and `14:59` countdown below the cash card (`tmp/evidence/M9-stop3b/screenshots/walk-in-pay-qris-360.png`)
+- `/staf/transaksi/:id/bayar` (QRIS shown) at 1440 px: desktop counter payment view displaying the scanned QRIS card and countdown (`tmp/evidence/M9-stop3b/screenshots/walk-in-pay-qris-1440.png`)
+- `/staf/transaksi/:id/bayar` (paid) at 360 px: "Pembayaran Lunas" summary showing method (`Tunai`), total (`Rp95.000`), cash received (`Rp100.000`), change (`Rp5.000`), and **Cetak struk** / **Walk-in baru** actions (`tmp/evidence/M9-stop3b/screenshots/walk-in-pay-paid-360.png`)
+- `/staf/transaksi/:id/bayar` (paid) at 1440 px: desktop paid confirmation card with receipt and new walk-in buttons (`tmp/evidence/M9-stop3b/screenshots/walk-in-pay-paid-1440.png`)
+
+### How it works (Stop 3b)
+
+1. **Counter payment page (`STAFF-14`, `PAY-5`):** `GET /staf/transaksi/:id/bayar` → `middleware.staff` → `CounterPaymentsController.show` → `PaymentService.getPayPageContext` → redirects online orders to `/staf/proses`, or renders `staff/walk_in_pay` with `cashAvailable`, `qrisAvailable`, `qrisEnabledByStore`, and `qrisConfigured`.
+2. **Cash & QRIS actions (`PAY-1`, `PAY-4`):** `POST /staf/transaksi/:id/bayar/tunai` → `CounterPaymentsController.storeWalkInCash` → `PaymentService.recordCashPayment` (cancels live QRIS, transitions to `in_cleaning`, sends `MSG-1.1` walk-in after commit); `POST /staf/transaksi/:id/bayar/qris` → `CounterPaymentsController.createQris` → `PaymentService.startQrisPayment` → `QrisPaymentPanel` subscribes to Transmit `orders/:id/payment` for live updates (`D122`).
+3. **Walk-in `MSG-1.1` (`GUEST-9`, `MSG-3`):** `PaymentService.#sendWalkInOrderReceived` sends `walkInReceivedText` (`kind: 'order_received'`) after commit in `recordCashPayment` and the `paid` branch of `applyQrisStatus` only for `walk_in` orders whose payment newly became `paid`.
+4. **Workshop Bayar tab:** `inertia/pages/staff/process/queue.tsx` links `walk_in` rows in the **Bayar** tab to `/staf/transaksi/:id/bayar`.
+
+### Code tour (Stop 3b)
+
+- `docs/PRD/shared.md` & `docs/ARCHITECTURE.md`: aligned `PAY-2` and Belibayar tables with `D122` (no "Cek status" button) and recorded `D125`.
+- `app/helpers/order_messages.ts` & `app/services/payment_service.ts`: added `walkInReceivedText`, `cashAvailable` in `getPayPageContext`, and `#sendWalkInOrderReceived` after commit.
+- `start/routes.ts`, `app/controllers/counter_payments_controller.ts`, `app/controllers/workshop_controller.ts`: added `staff.walkin.pay`, `staff.walkin.pay.cash`, `staff.walkin.pay.qris`, and `toRoute` redirect from `saveInspection`.
+- `inertia/components/molecules/qris_payment_panel.tsx`, `inertia/pages/customer/orders/pay.tsx`, `inertia/pages/staff/walk_in_pay.tsx`, `inertia/pages/staff/process/queue.tsx`: shared QRIS/Transmit panel, walk-in payment page, and Bayar tab link.
+- `database/seeders/order_seeder.ts`: added seeded walk-in order in `awaiting_payment`.
+- `tests/functional/walk_in_payments.spec.ts` & `tests/browser/walk_in_flow.spec.ts`: full functional & browser coverage + screenshots.
+- `package.json`, `package-lock.json`, `CHANGELOG.md`, `docs/PLAN.md`: `0.9.0` release bump.

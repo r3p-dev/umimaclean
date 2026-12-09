@@ -22,7 +22,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M6 | 0.6.0 | Courier trips | done (patch 0.6.1) | – | 24 |
 | M7 | 0.7.0 | Workshop | done | – | 16 |
 | M8 | 0.8.0 | Payments | done | – | 24 |
-| M9 | 0.9.0 | Walk-in orders | not started | – | 16 |
+| M9 | 0.9.0 | Walk-in orders | done | – | 16 |
 | M10a | 0.10.0 | Owner area: orders, money, activity | not started | – | 18 |
 | M10b | 0.10.0 | Owner area: customers, reports, staff accounts | not started | – | 18 |
 | M11 | 0.11.0 | Live updates and jobs | not started | – | 10 |
@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M9: Walk-in orders** (section M9 below). M8 is done (release `0.8.0`, 2026-12-02).
+**M10a: Owner area: orders, money, activity** (section M10a below). M9 is done (release `0.9.0`, 2026-12-10).
 
-**Handoff** (M9 stop 3a, 2026-12-10):
+**Handoff** (M9 stop 3b, 2026-12-10):
 
-- Done, M9 stop 1, stop 2 & stop 3a: passwordless walk-in customer model (`D124`, superseding `D123` (1)–(2)): `users.password` nullable (`User.isRegistered()`), `orders.user_id` `NOT NULL` with `guest_name`/`guest_phone`/`orders_walk_in_request_key_unique` removed, `AccountService.{getOrCreateWalkInCustomer,createCustomer,changePhone,adminResetCustomerPassword}` & `#checkSignInPassword` (`ACC-3`), `OtpService` (`GUEST-12`), `OrderService.placeWalkInOrder`, walk-in seeder (`Walk-in` `"belum daftar"`), `StaffLayout` **Walk-in** nav, `inertia/pages/staff/walk_in.tsx`, unit/functional/browser tests, `docs/evidence/M9/EVIDENCE.md`.
-- Next: M9 stop 3b (`/staf/transaksi/:id/bayar` cash + counter QRIS respecting `PAY-5`, `MSG-1.1` walk-in after payment with `D118` exception, `/staf/proses` "Bayar" tab link for walk-in rows, tests, screenshots, final `docs/evidence/M9/EVIDENCE.md`, `CHANGELOG.md`, `0.9.0`). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
+- Done, M9 (`0.9.0`): walk-in intake (`/staf/transaksi`, `localStorage` draft `STAFF-15`, 1–3 intake photos), passwordless walk-in customer accounts (`D124`, superseding `D123` (1)–(2)), counter payment (`/staf/transaksi/:id/bayar` cash + live Transmit QRIS via `QrisPaymentPanel`, `PAY-5`, `D125`), `MSG-1.1` walk-in (`walkInReceivedText`, `D123` `WHATSAPP_ENABLED=false` exception), `/staf/proses` Bayar tab link for walk-in rows, full unit/functional/browser tests + axe + screenshots, `docs/evidence/M9/EVIDENCE.md`, `CHANGELOG.md` `0.9.0`.
+- Next: **M10a** (`OWN-1`…`OWN-5`, `MSG-1.5`, `MSG-2`: owner summary, orders list/detail/cancel/bulk move, payment correction, reconciliation, activity log). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
 
 ## M0: Spikes and plan
 
