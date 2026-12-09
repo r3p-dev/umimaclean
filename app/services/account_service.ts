@@ -10,8 +10,8 @@ import { errors as vineErrors } from '@vinejs/vine'
 import { DateTime } from 'luxon'
 import User from '#models/user'
 import Order from '#models/order'
+import CustomerAddress from '#models/customer_address'
 import ActivityLog from '#models/activity_log'
-import { OrderSource } from '#enums/order_source_enum'
 import { Role } from '#enums/role_enum'
 import { maskPhone } from '#helpers/phone'
 import type { CreateSessionInput } from '#validators/auth'
@@ -44,24 +44,57 @@ function waitMessage(seconds: number) {
 export default class AccountService {
   constructor(protected sessions: SessionCollection) {}
 
-  async #linkWalkInOrders(
-    userId: number,
-    phone: string,
+  // GUEST-7: get or create a passwordless customer account for walk-in intake.
+  async getOrCreateWalkInCustomer(
+    data: { name: string; phone: string },
     transaction: TransactionClientContract
-  ): Promise<void> {
-    await Order.query({ client: transaction })
-      .whereNull('user_id')
-      .where('source', OrderSource.WALK_IN)
-      .where('guest_phone', phone)
-      .update({ userId })
+  ): Promise<User> {
+    const existing = await User.query({ client: transaction })
+      .where('phone', data.phone)
+      .forUpdate()
+      .first()
+
+    if (existing) {
+      if (existing.role !== Role.CUSTOMER) {
+        fieldError('phone', 'Nomor ini dipakai akun staf atau pemilik.', 'role')
+      }
+      return existing
+    }
+
+    return User.createQuietly(
+      {
+        fullName: data.name,
+        phone: data.phone,
+        password: null,
+        role: Role.CUSTOMER,
+        isActive: true,
+      },
+      { client: transaction }
+    )
   }
 
+  // GUEST-10, GUEST-13: single entry point for customer registration; completes a passwordless
+  // walk-in account (keeping its id and order history) or creates a new customer.
   async createCustomer(
     data: { name: string; phone: string; passwordHash: string },
     transaction?: TransactionClientContract
   ): Promise<User> {
-    const run = async (trx: TransactionClientContract) => {
-      const user = await User.createQuietly(
+    async function run(trx: TransactionClientContract) {
+      const existing = await User.query({ client: trx })
+        .where('phone', data.phone)
+        .forUpdate()
+        .first()
+
+      if (existing && !existing.isRegistered()) {
+        await User.query({ client: trx }).where('id', existing.id).update({
+          fullName: data.name,
+          password: data.passwordHash,
+          updatedAt: DateTime.now().toJSDate(),
+        })
+        return User.findOrFail(existing.id, { client: trx })
+      }
+
+      return User.createQuietly(
         {
           fullName: data.name,
           phone: data.phone,
@@ -71,8 +104,6 @@ export default class AccountService {
         },
         { client: trx }
       )
-      await this.#linkWalkInOrders(user.id, data.phone, trx)
-      return user
     }
 
     if (transaction) {
@@ -122,6 +153,11 @@ export default class AccountService {
     const [throttled, user] = await phoneLimiter.penalize(
       `sign_in_phone_${input.phone}`,
       async () => {
+        const existing = await User.query().where('phone', input.phone).first()
+        if (!existing || !existing.isRegistered()) {
+          await ipLimiter.increment(ipKey)
+          return fieldError('phone', SIGN_IN_FAILED_MESSAGE, 'credentials')
+        }
         try {
           return await User.verifyCredentials(input.phone, input.password)
         } catch (error) {
@@ -227,11 +263,37 @@ export default class AccountService {
     }
 
     const user = await User.findOrFail(userId, { client: transaction })
-    user.phone = phone
-    await user.save()
-    if (user.role === Role.CUSTOMER) {
-      await this.#linkWalkInOrders(user.id, phone, transaction)
+    const walkInUser = await User.query({ client: transaction })
+      .where('phone', phone)
+      .whereNull('password')
+      .whereNot('id', userId)
+      .forUpdate()
+      .first()
+
+    if (walkInUser) {
+      await Order.query({ client: transaction })
+        .where('user_id', walkInUser.id)
+        .update({ userId: user.id })
+
+      const hasPrimary = await CustomerAddress.query({ client: transaction })
+        .where('user_id', user.id)
+        .where('is_primary', true)
+        .first()
+      if (hasPrimary) {
+        await CustomerAddress.query({ client: transaction })
+          .where('user_id', walkInUser.id)
+          .update({ userId: user.id, isPrimary: false })
+      } else {
+        await CustomerAddress.query({ client: transaction })
+          .where('user_id', walkInUser.id)
+          .update({ userId: user.id })
+      }
+
+      await walkInUser.useTransaction(transaction).delete()
     }
+
+    user.phone = phone
+    await user.useTransaction(transaction).save()
     return user
   }
 
@@ -269,6 +331,13 @@ export default class AccountService {
     const user = await User.query().where('phone', phone).where('role', Role.CUSTOMER).first()
     if (!user) {
       fieldError('phone', 'Nomor pelanggan tidak ditemukan.', 'phone.not_found')
+    }
+    if (!user.isRegistered()) {
+      fieldError(
+        'phone',
+        'Pelanggan ini belum mendaftar. Minta pelanggan mendaftar di halaman daftar untuk membuat kata sandi.',
+        'phone.unregistered'
+      )
     }
 
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
