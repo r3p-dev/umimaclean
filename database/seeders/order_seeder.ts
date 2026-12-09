@@ -308,6 +308,72 @@ export default class OrderSeeder extends BaseSeeder {
           note: null,
         })
       }
+
+      const existingWalkInPay = await Order.query()
+        .where('user_id', walkInCustomer.id)
+        .where('request_key', 'seed-walk-in-2')
+        .first()
+      if (!existingWalkInPay) {
+        const walkInPayOrder = await Order.create({
+          userId: walkInCustomer.id,
+          status: S.AWAITING_PAYMENT,
+          source: OrderSource.WALK_IN,
+          returnMethod: ReturnMethod.STORE,
+          pickupDate: null,
+          pickupSlotId: null,
+          pickupStartsAt: null,
+          pickupEndsAt: null,
+          note: 'Order walk-in siap bayar.',
+          requestKey: 'seed-walk-in-2',
+        })
+        await OrderItem.create({
+          orderId: walkInPayOrder.id,
+          phase: OrderItemPhase.DECLARED,
+          itemKind: ItemKind.SHOE,
+          type: 'Sepatu',
+        })
+        const inspected = await OrderItem.create({
+          orderId: walkInPayOrder.id,
+          phase: OrderItemPhase.INSPECTED,
+          itemKind: ItemKind.SHOE,
+          brand: 'Vans',
+          type: 'Old Skool',
+          name: 'Vans Old Skool',
+          size: '41',
+        })
+        const service = mainServices.find((s) => s.itemKinds.includes(ItemKind.SHOE))
+        if (service) {
+          const bill = await Bill.create({
+            orderId: walkInPayOrder.id,
+            total: service.price,
+            createdById: staff.id,
+            replacedAt: null,
+          })
+          await BillLine.create({
+            billId: bill.id,
+            orderItemId: inspected.id,
+            serviceId: service.id,
+            serviceName: service.name,
+            serviceType: service.type,
+            listedPrice: service.price,
+            chargedPrice: service.price,
+          })
+        }
+        await OrderEvent.createMany([
+          {
+            orderId: walkInPayOrder.id,
+            status: S.IN_INSPECTION,
+            actorId: staff.id,
+            note: null,
+          },
+          {
+            orderId: walkInPayOrder.id,
+            status: S.AWAITING_PAYMENT,
+            actorId: staff.id,
+            note: null,
+          },
+        ])
+      }
     }
   }
 }
