@@ -11,6 +11,7 @@
 - Before v1 (production), fold schema changes into the original `create_*` migrations; new migration files are only for changes after v1.
 - Secrets, `.env` files, map/OSM/OSRM data, uploads, database dumps, logs or screenshots in a suggested commit: they are private, large or reproducible.
 - AI attribution in commit messages (`Co-Authored-By`, "Generated with", Claude or any assistant): the history is the owner's.
+- Long-running commands (node ace serve, npm run dev): use node ace codegen to refresh .adonisjs/.
 
 ## Session start
 
