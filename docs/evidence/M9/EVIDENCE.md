@@ -96,4 +96,54 @@ exit 0
 
 ## Known limitations / deferred
 
-- Counter payment page (`/staf/transaksi/:id/bayar`), walk-in `MSG-1.1` after payment, and `/staf/proses` "Bayar" tab link for walk-in rows are deferred to **M9 Stop 3**.
+- Counter payment page (`/staf/transaksi/:id/bayar`), walk-in `MSG-1.1` after payment, and `/staf/proses` "Bayar" tab link for walk-in rows are deferred to **M9 Stop 3b**.
+
+---
+
+## Stop 3a: Passwordless walk-in customer accounts (`D124`, 2026-12-10)
+
+Supersedes `D123 (1)–(2)` by owner decision: every order belongs to a `users` row (`orders.user_id` is `NOT NULL` again; `guest_name`, `guest_phone`, and `orders_walk_in_request_key_unique` are removed; `users.password` is nullable).
+
+### Checklist (Stop 3a)
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| GUEST-7, GUEST-10, GUEST-12, GUEST-13, STAFF-12, CUST-13, ACC-3, D118, D124 (Stop 3a: passwordless walk-in accounts, registration completion, phone-change merge, sign-in/reset refusals, full suite & knip) | PASS | `node scripts/evidence_run.ts M9-stop3a check-and-knip-2 -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt (`tmp/evidence/M9-stop3a/logs/check-and-knip-2.log`):
+
+```text
+> umimaclean@0.8.0 check
+> node scripts/check.ts
+
+ok   lint (40s)
+ok   typecheck (14s)
+ok   test (515s)
+
+> umimaclean@0.8.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+### How it works (Stop 3a)
+
+1. **Walk-in intake (`STAFF-12`, `GUEST-7`):** `POST /staf/transaksi` → `WalkInOrdersController.store` → `OrderService.placeWalkInOrder` calls `AccountService.getOrCreateWalkInCustomer({ name, phone }, trx)` in the order transaction to reuse an existing customer or create a passwordless customer (`password = null`). Typed delivery addresses stay only on `order_addresses`. `Order.customerPhone()` and `Order.customerName()` read only from `this.user`.
+2. **Registration (`GUEST-10`, `GUEST-13`):** `User.isPhoneTaken` filters `whereNotNull('password')`, so both `RegistrationController.store` (`WHATSAPP_ENABLED=false`) and `OtpService.startRegistration` (`WHATSAPP_ENABLED=true`) allow registering with a walk-in phone. `AccountService.createCustomer` updates the existing passwordless row (form name, password hash, same `id`) instead of creating a duplicate user; `#linkWalkInOrders` is removed.
+3. **Sign-in, forgot password, owner reset (`ACC-3`, `GUEST-12`, `D118`):** `AccountService.#checkSignInPassword` refuses `!existing.isRegistered()` with `SIGN_IN_FAILED_MESSAGE` and counts toward the phone/IP throttle. `OtpService.startPasswordReset` treats passwordless accounts as unregistered (`shouldDeliver: false`). `AccountService.adminResetCustomerPassword` refuses passwordless accounts with an Indonesian hint to register.
+4. **Phone change (`CUST-13`):** `AccountService.changePhone` refuses another registered account's phone, and when changing to a passwordless account's phone, moves its `orders` and `customer_addresses` (demoting `is_primary` if the target user already has one) and deletes the passwordless account in one transaction.
+
+### Code tour (Stop 3a)
+
+- `docs/PRD/{guest,staff,customer,shared,summary}.md` & `docs/PLAN.md`: updated PRD rules and M9 acceptance criterion for passwordless walk-in accounts.
+- `database/migrations/1761885935168_create_users_table.ts`, `database/migrations/1795600000000_create_orders_table.ts`, `database/schema.ts`: nullable `users.password`, `orders.user_id` `NOT NULL`, removed `guest_name`/`guest_phone`/`orders_walk_in_request_key_unique`, regenerated `schema.ts`.
+- `app/models/user.ts` & `app/models/order.ts`: `User.isRegistered()`, `User.isPhoneTaken` (`whereNotNull('password')`), removed guest fallbacks on `Order`.
+- `app/services/account_service.ts` & `app/services/otp_service.ts`: `getOrCreateWalkInCustomer`, `createCustomer` completion, `changePhone` merge/delete, passwordless sign-in & owner-reset refusals, `RESET_PASSWORD` guard.
+- `app/services/order_service.ts`: `placeWalkInOrder` gets-or-creates passwordless customer via `AccountService`.
+- `database/seeders/{user_seeder,order_seeder}.ts`: seeded one passwordless walk-in customer (`+62 812 3456 7890`, shown as `(belum daftar)`) and one walk-in order.
+- `tests/unit/{account_service,order_service}.spec.ts`, `tests/functional/{registration,password_reset,thesis_toggles,walk_in_orders}.spec.ts`, `tests/browser/walk_in_flow.spec.ts`: updated & new tests by requirement ID.
+- `docs/ARCHITECTURE.md`: added `D124` (superseding `D123 (1)–(2)`).
