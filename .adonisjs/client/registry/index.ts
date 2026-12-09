@@ -458,6 +458,24 @@ const routes = {
     tokens: [[0,"staf"],[0,"transaksi"]],
     types: placeholder as Registry['staff.walkin.store']['types'],
   },
+  'staff.walkin.pay': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/transaksi/:id/bayar',
+    tokens: [[0,"staf"],[0,"transaksi"],[1,"id"],[0,"bayar"]],
+    types: placeholder as Registry['staff.walkin.pay']['types'],
+  },
+  'staff.walkin.pay.cash': {
+    methods: ["POST"],
+    pattern: '/staf/transaksi/:id/bayar/tunai',
+    tokens: [[0,"staf"],[0,"transaksi"],[1,"id"],[0,"bayar"],[0,"tunai"]],
+    types: placeholder as Registry['staff.walkin.pay.cash']['types'],
+  },
+  'staff.walkin.pay.qris': {
+    methods: ["POST"],
+    pattern: '/staf/transaksi/:id/bayar/qris',
+    tokens: [[0,"staf"],[0,"transaksi"],[1,"id"],[0,"bayar"],[0,"qris"]],
+    types: placeholder as Registry['staff.walkin.pay.qris']['types'],
+  },
   'staff.profile': {
     methods: ["GET","HEAD"],
     pattern: '/staf/profil',

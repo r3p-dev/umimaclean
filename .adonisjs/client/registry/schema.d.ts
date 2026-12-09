@@ -983,6 +983,45 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'staff.walkin.pay': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/transaksi/:id/bayar'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['show']>>>
+    }
+  }
+  'staff.walkin.pay.cash': {
+    methods: ["POST"]
+    pattern: '/staf/transaksi/:id/bayar/tunai'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').cashPaymentValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').cashPaymentValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['storeWalkInCash']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['storeWalkInCash']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['storeWalkInCash']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'staff.walkin.pay.qris': {
+    methods: ["POST"]
+    pattern: '/staf/transaksi/:id/bayar/qris'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['createQris']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['createQris']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['createQris']>>>
+    }
+  }
   'staff.profile': {
     methods: ["GET","HEAD"]
     pattern: '/staf/profil'

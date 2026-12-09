@@ -79,6 +79,9 @@ export type ScannedRoutes = {
     'staff.walkin.create': { paramsTuple?: []; params?: {} }
     'staff.walkin.lookup': { paramsTuple?: []; params?: {} }
     'staff.walkin.store': { paramsTuple?: []; params?: {} }
+    'staff.walkin.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.walkin.pay.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.walkin.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.profile.update': { paramsTuple?: []; params?: {} }
@@ -148,6 +151,7 @@ export type ScannedRoutes = {
     'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.walkin.create': { paramsTuple?: []; params?: {} }
     'staff.walkin.lookup': { paramsTuple?: []; params?: {} }
+    'staff.walkin.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -202,6 +206,7 @@ export type ScannedRoutes = {
     'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.walkin.create': { paramsTuple?: []; params?: {} }
     'staff.walkin.lookup': { paramsTuple?: []; params?: {} }
+    'staff.walkin.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -247,6 +252,8 @@ export type ScannedRoutes = {
     'staff.process.handover': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.walkin.store': { paramsTuple?: []; params?: {} }
+    'staff.walkin.pay.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.walkin.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }

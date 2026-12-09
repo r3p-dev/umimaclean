@@ -199,6 +199,18 @@ router
       .get('/staf/transaksi/cari-pelanggan', [controllers.WalkInOrders, 'lookupCustomer'])
       .as('staff.walkin.lookup')
     router.post('/staf/transaksi', [controllers.WalkInOrders, 'store']).as('staff.walkin.store')
+    router
+      .get('/staf/transaksi/:id/bayar', [controllers.CounterPayments, 'show'])
+      .where('id', router.matchers.number())
+      .as('staff.walkin.pay')
+    router
+      .post('/staf/transaksi/:id/bayar/tunai', [controllers.CounterPayments, 'storeWalkInCash'])
+      .where('id', router.matchers.number())
+      .as('staff.walkin.pay.cash')
+    router
+      .post('/staf/transaksi/:id/bayar/qris', [controllers.CounterPayments, 'createQris'])
+      .where('id', router.matchers.number())
+      .as('staff.walkin.pay.qris')
     router.get('/staf/profil', [controllers.Profile, 'show']).as('staff.profile')
     router.get('/staf/profil/ubah', [controllers.Profile, 'edit']).as('staff.profile.edit')
     router.put('/staf/profil', [controllers.Profile, 'update']).as('staff.profile.update')

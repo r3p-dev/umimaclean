@@ -122,6 +122,10 @@ export interface ApiDefinition {
       create: typeof routes['staff.walkin.create']
       lookup: typeof routes['staff.walkin.lookup']
       store: typeof routes['staff.walkin.store']
+      pay: typeof routes['staff.walkin.pay'] & {
+        cash: typeof routes['staff.walkin.pay.cash']
+        qris: typeof routes['staff.walkin.pay.qris']
+      }
     }
     profile: typeof routes['staff.profile'] & {
       edit: typeof routes['staff.profile.edit']

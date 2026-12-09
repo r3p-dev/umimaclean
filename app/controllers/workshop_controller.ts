@@ -197,7 +197,7 @@ export default class WorkshopController {
         : `Pemeriksaan ${order.number()} disimpan (${formatRupiah(bill.total)}).`
     )
     if (order.source === OrderSource.WALK_IN) {
-      return response.redirect().toPath(`/staf/transaksi/${order.id}/bayar`)
+      return response.redirect().toRoute('staff.walkin.pay', { id: order.id })
     }
     return response.redirect().toRoute('staff.process.inspect', { id: order.id })
   }
