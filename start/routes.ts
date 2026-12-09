@@ -194,6 +194,11 @@ router
       .get('/staf/cetak/:id/struk', [controllers.Workshop, 'printReceipt'])
       .where('id', router.matchers.number())
       .as('staff.print.receipt')
+    router.get('/staf/transaksi', [controllers.WalkInOrders, 'create']).as('staff.walkin.create')
+    router
+      .get('/staf/transaksi/cari-pelanggan', [controllers.WalkInOrders, 'lookupCustomer'])
+      .as('staff.walkin.lookup')
+    router.post('/staf/transaksi', [controllers.WalkInOrders, 'store']).as('staff.walkin.store')
     router.get('/staf/profil', [controllers.Profile, 'show']).as('staff.profile')
     router.get('/staf/profil/ubah', [controllers.Profile, 'edit']).as('staff.profile.edit')
     router.put('/staf/profil', [controllers.Profile, 'update']).as('staff.profile.update')

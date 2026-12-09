@@ -76,6 +76,9 @@ export type ScannedRoutes = {
     'staff.process.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.print.label': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.walkin.create': { paramsTuple?: []; params?: {} }
+    'staff.walkin.lookup': { paramsTuple?: []; params?: {} }
+    'staff.walkin.store': { paramsTuple?: []; params?: {} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.profile.update': { paramsTuple?: []; params?: {} }
@@ -143,6 +146,8 @@ export type ScannedRoutes = {
     'staff.process.wash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.print.label': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.walkin.create': { paramsTuple?: []; params?: {} }
+    'staff.walkin.lookup': { paramsTuple?: []; params?: {} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -195,6 +200,8 @@ export type ScannedRoutes = {
     'staff.process.wash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.print.label': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.print.receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.walkin.create': { paramsTuple?: []; params?: {} }
+    'staff.walkin.lookup': { paramsTuple?: []; params?: {} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -239,6 +246,7 @@ export type ScannedRoutes = {
     'staff.process.wash.finish': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.handover': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.process.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.walkin.store': { paramsTuple?: []; params?: {} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }

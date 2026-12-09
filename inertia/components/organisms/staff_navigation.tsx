@@ -5,6 +5,7 @@ import {
   IconHome,
   IconHomeFilled,
   IconMenu2,
+  IconPlus,
   IconUser,
   IconUserFilled,
   IconWashMachine,
@@ -26,6 +27,7 @@ const ICONS: Record<StaffSection, [Icon, Icon]> = {
   jemput: [IconArrowUpRight, IconArrowUpRight],
   proses: [IconWashMachine, IconWashMachine],
   antar: [IconArrowDownLeft, IconArrowDownLeft],
+  transaksi: [IconPlus, IconPlus],
   lainnya: [IconMenu2, IconMenu2],
   profil: [IconUser, IconUserFilled],
 }

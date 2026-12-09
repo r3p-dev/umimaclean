@@ -944,6 +944,45 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/workshop_controller').default['printReceipt']>>>
     }
   }
+  'staff.walkin.create': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/transaksi'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['create']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['create']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['create']>>>
+    }
+  }
+  'staff.walkin.lookup': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/transaksi/cari-pelanggan'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/walk_in_validator').lookupWalkInCustomerValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['lookupCustomer']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['lookupCustomer']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['lookupCustomer']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'staff.walkin.store': {
+    methods: ["POST"]
+    pattern: '/staf/transaksi'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/walk_in_validator').placeWalkInValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/walk_in_validator').placeWalkInValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/walk_in_orders_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'staff.profile': {
     methods: ["GET","HEAD"]
     pattern: '/staf/profil'

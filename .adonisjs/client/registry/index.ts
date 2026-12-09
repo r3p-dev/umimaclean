@@ -440,6 +440,24 @@ const routes = {
     tokens: [[0,"staf"],[0,"cetak"],[1,"id"],[0,"struk"]],
     types: placeholder as Registry['staff.print.receipt']['types'],
   },
+  'staff.walkin.create': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/transaksi',
+    tokens: [[0,"staf"],[0,"transaksi"]],
+    types: placeholder as Registry['staff.walkin.create']['types'],
+  },
+  'staff.walkin.lookup': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/transaksi/cari-pelanggan',
+    tokens: [[0,"staf"],[0,"transaksi"],[0,"cari-pelanggan"]],
+    types: placeholder as Registry['staff.walkin.lookup']['types'],
+  },
+  'staff.walkin.store': {
+    methods: ["POST"],
+    pattern: '/staf/transaksi',
+    tokens: [[0,"staf"],[0,"transaksi"]],
+    types: placeholder as Registry['staff.walkin.store']['types'],
+  },
   'staff.profile': {
     methods: ["GET","HEAD"],
     pattern: '/staf/profil',

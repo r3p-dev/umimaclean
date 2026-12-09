@@ -118,6 +118,11 @@ export interface ApiDefinition {
       label: typeof routes['staff.print.label']
       receipt: typeof routes['staff.print.receipt']
     }
+    walkin: {
+      create: typeof routes['staff.walkin.create']
+      lookup: typeof routes['staff.walkin.lookup']
+      store: typeof routes['staff.walkin.store']
+    }
     profile: typeof routes['staff.profile'] & {
       edit: typeof routes['staff.profile.edit']
       update: typeof routes['staff.profile.update']
