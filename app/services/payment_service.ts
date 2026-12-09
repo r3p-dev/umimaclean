@@ -11,7 +11,7 @@ import { OrderStatus } from '#enums/order_status_enum'
 import { PaymentMethod } from '#enums/payment_method_enum'
 import { PaymentStatus, PaymentStatusLabel } from '#enums/payment_status_enum'
 import { ZONE } from '#helpers/opening_hours'
-import { paymentReminderText } from '#helpers/order_messages'
+import { paymentReminderText, walkInReceivedText } from '#helpers/order_messages'
 import { normalizePhone } from '#helpers/phone'
 import ActivityLog from '#models/activity_log'
 import Bill from '#models/bill'
@@ -441,6 +441,7 @@ export default class PaymentService {
       qrisAvailable: methods.qris && this.isQrisConfigured(),
       qrisEnabledByStore: methods.qris,
       qrisConfigured: this.isQrisConfigured(),
+      cashAvailable: methods.cash,
     }
   }
 
@@ -701,6 +702,12 @@ export default class PaymentService {
 
     if (outcome.changed && outcome.payment) {
       this.#broadcastPaymentUpdate(outcome.payment.orderId, outcome.payment.status)
+      if (outcome.payment.status === PaymentStatus.PAID) {
+        await this.#sendWalkInOrderReceived(
+          outcome.payment.orderId,
+          outcome.payment.settledAmount ?? outcome.payment.amount
+        )
+      }
     }
 
     return outcome
@@ -828,7 +835,23 @@ export default class PaymentService {
 
     await this.cancelLiveQrisPayments(orderId, 'Pesanan dibayar tunai', actor)
     this.#broadcastPaymentUpdate(orderId, PaymentStatus.PAID)
+    await this.#sendWalkInOrderReceived(orderId, created.amount)
     return created
+  }
+
+  // MSG-1.1 (GUEST-9, MSG-3): send walk-in order_received after commit when payment becomes paid.
+  // When WHATSAPP_ENABLED=false, WhatsAppService.sendMessage returns early without sending (D123).
+  async #sendWalkInOrderReceived(orderId: number, amountPaid: number): Promise<void> {
+    try {
+      const order = await Order.query().where('id', orderId).preload('user').first()
+      if (!order || order.source !== OrderSource.WALK_IN || !order.user?.phone) {
+        return
+      }
+      const text = walkInReceivedText({ id: order.id, number: order.number() }, amountPaid)
+      await this.whatsapp.sendMessage(order.user.phone, text, 'order_received')
+    } catch (error) {
+      logger.warn({ err: error, orderId }, 'Walk-in order received message failed')
+    }
   }
 
   // PAY-4: cancel any live pending QRIS charges after commit (never throws to caller).

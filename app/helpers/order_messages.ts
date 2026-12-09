@@ -25,6 +25,12 @@ export function orderReceivedText(customerName: string, order: ReceivedOrder) {
   return `Halo ${customerName}, pesanan ${order.number} sudah kami terima. Penjemputan: ${day}, ${slot}. Ikuti pesanan: ${baseUrl}/pesanan/${order.id}`
 }
 
+// MSG-1.1, the walk-in version (GUEST-9): sent after counter payment; link opens 4-digit unlock (GUEST-4).
+export function walkInReceivedText(order: { id: number; number: string }, amountPaid: number) {
+  const baseUrl = env.get('APP_URL').replace(/\/$/, '')
+  return `Pembayaran pesanan ${order.number} sebesar ${formatRupiah(amountPaid)} telah kami terima. Ikuti pesanan: ${baseUrl}/pesanan/${order.id}`
+}
+
 // MSG-1.2: sent when a pickup trip starts.
 export function courierOnTheWayText(order: { id: number; number: string }) {
   const baseUrl = env.get('APP_URL').replace(/\/$/, '')
