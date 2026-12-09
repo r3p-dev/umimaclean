@@ -3,9 +3,11 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
+import hash from '@adonisjs/core/services/hash'
 import Order from '#models/order'
 import User from '#models/user'
 import ActivityLog from '#models/activity_log'
+import CustomerAddress from '#models/customer_address'
 import AccountService, {
   INACTIVE_ACCOUNT_MESSAGE,
   SIGN_IN_FAILED_MESSAGE,
@@ -261,53 +263,142 @@ test.group('AccountService', (group) => {
     assert.isTrue(log.isSensitive)
   })
 
-  test('createCustomer links earlier unlinked walk-in orders with that phone (GUEST-13)', async ({
+  test('verifyCustomerCredentials refuses passwordless walk-in account and counts toward throttle (ACC-3)', async ({
     assert,
   }) => {
+    await User.create({
+      fullName: 'Tamu Walk-in',
+      phone: '6281277779901',
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
+
+    const service = await app.container.make(AccountService)
+    for (let i = 0; i < SIGN_IN_MAX_PHONE_FAILURES; i++) {
+      const messages = await validationMessagesOf(() =>
+        service.verifyCustomerCredentials(
+          { phone: '6281277779901', password: 'anypassword', rememberMe: false },
+          '10.0.10.1'
+        )
+      )
+      assert.equal(messages[0]?.message, SIGN_IN_FAILED_MESSAGE)
+    }
+
+    const throttledMessages = await validationMessagesOf(() =>
+      service.verifyCustomerCredentials(
+        { phone: '6281277779901', password: 'anypassword', rememberMe: false },
+        '10.0.10.1'
+      )
+    )
+    assert.match(throttledMessages[0]?.message ?? '', /Terlalu banyak percobaan masuk/)
+  })
+
+  test('adminResetCustomerPassword refuses passwordless walk-in account with Indonesian hint (D118)', async ({
+    assert,
+  }) => {
+    const owner = await createUser('6281200000002', Role.ADMIN)
+    await User.create({
+      fullName: 'Tamu Belum Daftar',
+      phone: '6281299990002',
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
+    const service = await app.container.make(AccountService)
+
+    const messages = await validationMessagesOf(() =>
+      service.adminResetCustomerPassword(owner, '6281299990002')
+    )
+    assert.match(messages[0]?.message ?? '', /belum mendaftar/i)
+  })
+
+  test('createCustomer completes passwordless walk-in account (same id) or creates new user (GUEST-13)', async ({
+    assert,
+  }) => {
+    const walkInUser = await User.create({
+      fullName: 'Tamu Lama',
+      phone: '6281277770001',
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
     const walkIn = await Order.create({
-      userId: null,
-      guestName: 'Tamu Lama',
-      guestPhone: '6281277770001',
+      userId: walkInUser.id,
       status: OrderStatus.IN_INSPECTION,
       source: OrderSource.WALK_IN,
       returnMethod: ReturnMethod.STORE,
       requestKey: 'guest13-link-1',
     })
-    const otherWalkIn = await Order.create({
-      userId: null,
-      guestName: 'Tamu Lain',
-      guestPhone: '6281277770002',
-      status: OrderStatus.IN_INSPECTION,
-      source: OrderSource.WALK_IN,
-      returnMethod: ReturnMethod.STORE,
-      requestKey: 'guest13-link-2',
-    })
 
     const service = await app.container.make(AccountService)
-    const customer = await service.createCustomer({
-      name: 'Tamu Lama',
+    const passwordHash = await hash.make('secretpassword')
+    const completed = await service.createCustomer({
+      name: 'Tamu Resmi',
       phone: '6281277770001',
-      passwordHash: 'secretpassword',
+      passwordHash,
     })
 
+    assert.equal(completed.id, walkInUser.id)
+    assert.equal(completed.fullName, 'Tamu Resmi')
+    assert.isTrue(completed.isRegistered())
+    const verified = await User.verifyCredentials('6281277770001', 'secretpassword')
+    assert.equal(verified.id, walkInUser.id)
+
     await walkIn.refresh()
-    await otherWalkIn.refresh()
-    assert.equal(walkIn.userId, customer.id)
-    assert.isNull(otherWalkIn.userId)
+    assert.equal(walkIn.userId, completed.id)
+
+    const fresh = await service.createCustomer({
+      name: 'Pelanggan Baru',
+      phone: '6281277770002',
+      passwordHash: await hash.make('anothersecret'),
+    })
+    assert.notEqual(fresh.id, walkInUser.id)
+    assert.isTrue(fresh.isRegistered())
   })
 
-  test('changePhone links earlier unlinked walk-in orders with the new phone (CUST-13)', async ({
+  test('changePhone moves passwordless walk-in orders and addresses and deletes walk-in account (CUST-13)', async ({
     assert,
   }) => {
     const customer = await createUser('6281277770010')
+    await CustomerAddress.create({
+      userId: customer.id,
+      label: 'Rumah',
+      recipientName: customer.fullName,
+      recipientPhone: customer.phone,
+      addressText: 'Jl. Dago No. 1',
+      lat: -6.88,
+      lng: 107.61,
+      kecamatan: 'Coblong',
+      city: 'Kota Bandung',
+      isPrimary: true,
+    })
+
+    const walkInUser = await User.create({
+      fullName: 'Tamu Ganti Nomor',
+      phone: '6281277770011',
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
     const walkIn = await Order.create({
-      userId: null,
-      guestName: 'Tamu Ganti Nomor',
-      guestPhone: '6281277770011',
+      userId: walkInUser.id,
       status: OrderStatus.COMPLETED,
       source: OrderSource.WALK_IN,
       returnMethod: ReturnMethod.STORE,
       requestKey: 'cust13-link-1',
+    })
+    const walkInAddress = await CustomerAddress.create({
+      userId: walkInUser.id,
+      label: 'Kantor',
+      recipientName: walkInUser.fullName,
+      recipientPhone: walkInUser.phone,
+      addressText: 'Jl. Asia Afrika No. 1',
+      lat: -6.92,
+      lng: 107.61,
+      kecamatan: 'Sumur Bandung',
+      city: 'Kota Bandung',
+      isPrimary: true,
     })
 
     const service = await app.container.make(AccountService)
@@ -316,6 +407,10 @@ test.group('AccountService', (group) => {
     })
 
     await walkIn.refresh()
+    await walkInAddress.refresh()
     assert.equal(walkIn.userId, customer.id)
+    assert.equal(walkInAddress.userId, customer.id)
+    assert.isFalse(walkInAddress.isPrimary)
+    assert.isNull(await User.find(walkInUser.id))
   })
 })

@@ -105,9 +105,10 @@ test.group('Walk-in browser flow (STAFF-12, STAFF-13, STAFF-15)', (group) => {
     await page.getByRole('button', { name: /Simpan & Lanjut ke Pemeriksaan/ }).click()
     await page.waitForURL(/\/staf\/proses\/\d+\/periksa$/)
 
+    const walkInCustomer = await User.findByOrFail('phone', '6281234569201')
     const created = await Order.query()
       .where('source', OrderSource.WALK_IN)
-      .where('guest_phone', '6281234569201')
+      .where('user_id', walkInCustomer.id)
       .firstOrFail()
     createdOrderIds.push(created.id)
     assert.equal(created.status, OrderStatus.IN_INSPECTION)

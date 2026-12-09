@@ -164,12 +164,35 @@ test.group('Password Reset (GUEST-12, ACC-5)', (group) => {
 
     // 6. Verify password was updated in database
     await user.refresh()
-    const isOldValid = await hash.verify(user.password, initialPassword)
-    const isNewValid = await hash.verify(user.password, newPassword)
+    const isOldValid = await hash.verify(user.password!, initialPassword)
+    const isNewValid = await hash.verify(user.password!, newPassword)
     assert.isFalse(isOldValid)
     assert.isTrue(isNewValid)
 
     // 7. Every other device is signed out, remembered sign-ins included (ACC-5)
     assert.lengthOf(await User.rememberMeTokens.all(user), 0)
+  })
+
+  test('forgot password treats passwordless walk-in account as not registered (GUEST-12)', async ({
+    client,
+    assert,
+  }) => {
+    await User.create({
+      fullName: 'Tamu Walk-in',
+      phone: '6281288889901',
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
+
+    const response = await client.post('/lupa-kata-sandi').redirects(0).withCsrfToken().form({
+      phone: '081288889901',
+      captcha: TEST_CAPTCHA_TOKEN,
+    })
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/verifikasi')
+    response.assertFlashMessage('success', 'Jika nomor terdaftar, kode dikirim via WhatsApp.')
+    assert.lengthOf(fakeWhatsApp.getDispatchedMessages(), 0)
   })
 })

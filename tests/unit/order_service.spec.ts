@@ -598,15 +598,20 @@ test.group('OrderService walk-in orders (STAFF-12, STAFF-13, GUEST-7, GUEST-4)',
     })
 
     assert.isTrue(created)
-    assert.isNull(order.userId)
-    assert.equal(order.guestName, 'Budi Walkin')
-    assert.equal(order.guestPhone, '6281234569001')
+    const walkInUser = await User.findOrFail(order.userId)
+    assert.equal(walkInUser.fullName, 'Budi Walkin')
+    assert.equal(walkInUser.phone, '6281234569001')
+    assert.isNull(walkInUser.password)
+    assert.isFalse(walkInUser.isRegistered())
     assert.equal(order.status, OrderStatus.IN_INSPECTION)
     assert.equal(order.source, OrderSource.WALK_IN)
     assert.equal(order.returnMethod, ReturnMethod.DELIVERY)
     assert.isNull(order.pickupDate)
     assert.isNull(order.pickupStartsAt)
     assert.isNull(order.pickupEndsAt)
+
+    // Typed delivery address stays only on order_addresses, never saved to customer_addresses.
+    assert.isNull(await CustomerAddress.query().where('user_id', walkInUser.id).first())
 
     const items = await OrderItem.query().where('order_id', order.id).orderBy('id', 'asc')
     assert.lengthOf(items, 4)
@@ -648,6 +653,19 @@ test.group('OrderService walk-in orders (STAFF-12, STAFF-13, GUEST-7, GUEST-4)',
     })
     assert.isFalse(repeat.created)
     assert.equal(repeat.order.id, order.id)
+
+    // Repeat phone reuses the same passwordless user.
+    const second = await service.placeWalkInOrder(staff, {
+      phone: '081234569001',
+      shoeCount: 1,
+      bagCount: 0,
+      helmetCount: 0,
+      returnMethod: ReturnMethod.STORE,
+      photos: [await makePhotoStub('4.jpg')],
+      requestKey: 'walkin-unit-2',
+    })
+    assert.isTrue(second.created)
+    assert.equal(second.order.userId, walkInUser.id)
   })
 
   test('links walk-in to existing customer account and lookupWalkInCustomerByPhone returns primary address (GUEST-7)', async ({
@@ -682,7 +700,5 @@ test.group('OrderService walk-in orders (STAFF-12, STAFF-13, GUEST-7, GUEST-4)',
     })
 
     assert.equal(order.userId, customer.id)
-    assert.isNull(order.guestName)
-    assert.isNull(order.guestPhone)
   })
 })

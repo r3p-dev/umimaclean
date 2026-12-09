@@ -227,6 +227,36 @@ test.group('Thesis toggles (WHATSAPP_ENABLED, TURNSTILE_ENABLED, owner reset)', 
     assert.isTrue(log!.isSensitive)
   })
 
+  test('owner temporary customer password reset refuses passwordless walk-in account (D118)', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await User.create({
+      fullName: 'Pemilik Toko',
+      phone: '6281200000091',
+      password: 'password123',
+      role: Role.ADMIN,
+      isActive: true,
+    })
+    await User.create({
+      fullName: 'Tamu Walk-in',
+      phone: '6281288887778',
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
+
+    const response = await client
+      .post('/admin/pelanggan/reset-kata-sandi')
+      .loginAs(owner)
+      .withCsrfToken()
+      .header('Accept', 'application/json')
+      .form({ phone: '081288887778' })
+
+    response.assertStatus(422)
+    assert.match(JSON.stringify(response.body()), /belum mendaftar/)
+  })
+
   test('staff pickup queue and active trip include prefilled wa.me URLs only when WHATSAPP_ENABLED=false', async ({
     client,
     assert,

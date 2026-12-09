@@ -135,9 +135,11 @@ test.group('Walk-in orders (STAFF-12, STAFF-13, GUEST-7)', (group) => {
       .file('photos', photoPath)
       .redirects(0)
 
+    const walkInCustomer = await User.findByOrFail('phone', '6281234569104')
+    assert.isFalse(walkInCustomer.isRegistered())
     const order = await Order.query()
       .where('source', OrderSource.WALK_IN)
-      .where('guest_phone', '6281234569104')
+      .where('user_id', walkInCustomer.id)
       .firstOrFail()
 
     res.assertStatus(302)
@@ -184,10 +186,15 @@ test.group('Walk-in orders (STAFF-12, STAFF-13, GUEST-7)', (group) => {
       .where('type', ServiceType.MAIN)
       .firstOrFail()
 
+    const walkInCustomer = await User.create({
+      fullName: 'Tamu Periksa',
+      phone: '6281234569106',
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
     const walkIn = await Order.create({
-      userId: null,
-      guestName: 'Tamu Periksa',
-      guestPhone: '6281234569106',
+      userId: walkInCustomer.id,
       status: OrderStatus.IN_INSPECTION,
       source: OrderSource.WALK_IN,
       returnMethod: ReturnMethod.STORE,

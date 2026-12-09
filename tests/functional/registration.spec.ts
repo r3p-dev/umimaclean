@@ -1,6 +1,10 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import User from '#models/user'
+import Order from '#models/order'
+import { OrderSource } from '#enums/order_source_enum'
+import { OrderStatus } from '#enums/order_status_enum'
+import { ReturnMethod } from '#enums/return_method_enum'
 import { Role } from '#enums/role_enum'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
 import { TEST_CAPTCHA_TOKEN } from '../helpers/fake_captcha_service.js'
@@ -176,5 +180,68 @@ test.group('Registration (GUEST-10)', (group) => {
     // Verify OTP record is marked consumed
     const codeRecord = await OtpCode.query().where('phone', normalizedPhone).firstOrFail()
     assert.isNotNull(codeRecord.consumedAt)
+  })
+
+  test('registering with a walk-in phone completes that account and shows earlier walk-in orders (GUEST-13)', async ({
+    client,
+    assert,
+  }) => {
+    const phone = '081255557777'
+    const normalizedPhone = '6281255557777'
+
+    const walkInUser = await User.create({
+      fullName: 'Tamu Sebelum Daftar',
+      phone: normalizedPhone,
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
+    const walkInOrder = await Order.create({
+      userId: walkInUser.id,
+      status: OrderStatus.IN_INSPECTION,
+      source: OrderSource.WALK_IN,
+      returnMethod: ReturnMethod.STORE,
+      requestKey: 'guest13-func-1',
+    })
+
+    const regResponse = await client.post('/daftar').redirects(0).withCsrfToken().form({
+      name: 'Tamu Resmi',
+      phone,
+      password: 'securepassword123',
+      passwordConfirmation: 'securepassword123',
+      terms: true,
+      captcha: TEST_CAPTCHA_TOKEN,
+    })
+
+    regResponse.assertStatus(302)
+    regResponse.assertHeader('location', '/verifikasi')
+
+    const otpCode = fakeWhatsApp.getLatestOtpCode(normalizedPhone)
+    assert.isDefined(otpCode)
+
+    const otpResponse = await client
+      .post('/verifikasi')
+      .withSession(regResponse.session())
+      .redirects(0)
+      .withCsrfToken()
+      .form({ code: otpCode })
+
+    otpResponse.assertStatus(302)
+    otpResponse.assertHeader('location', '/beranda')
+
+    await walkInUser.refresh()
+    assert.equal(walkInUser.fullName, 'Tamu Resmi')
+    assert.isTrue(walkInUser.isRegistered())
+
+    const historyResponse = await client
+      .get('/pesanan')
+      .withSession(otpResponse.session())
+      .withInertia()
+
+    historyResponse.assertStatus(200)
+    const props = historyResponse.inertiaProps as {
+      orders?: Array<{ id: number; number: string }>
+    }
+    assert.isTrue(props.orders?.some((o) => o.id === walkInOrder.id))
   })
 })
