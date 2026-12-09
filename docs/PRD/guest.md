@@ -1,6 +1,6 @@
 # Guests: visitors and customers without an account
 
-Anyone who is not signed in: people browsing the site, people signing up or in, and **walk-in customers** who never registered but still receive WhatsApp messages and follow their order.
+Anyone who is not signed in: people browsing the site, people signing up or in, and **walk-in customers** who have not registered yet: staff create a customer account without a password for them, and they still receive WhatsApp messages and follow their order.
 
 ---
 
@@ -16,18 +16,18 @@ Anyone who is not signed in: people browsing the site, people signing up or in, 
 - **GUEST-5** Limits: 5 wrong tries per 15 minutes per IP and per order, 20 per order per 24 hours. Responses don't reveal whether an order exists.
 - **GUEST-6** An unlocked order shows the same detail a signed-in customer sees (`customer.md` CUST-7), without the cancel button.
 
-## 3. Walk-in customers without an account
+## 3. Walk-in customers who have not registered
 
-- **GUEST-7** A walk-in customer is identified only by the name and phone number staff typed (`staff.md` STAFF-12). If that phone already belongs to a customer account, the order is linked to that account instead.
+- **GUEST-7** A walk-in customer is identified by the name and phone number staff typed (`staff.md` STAFF-12). If that phone has no customer account, a customer account without a password is created for it; every order belongs to an account.
 - **GUEST-8** They pay at the counter right after inspection (`staff.md` STAFF-14), never through a payment link, and receive no payment reminders.
 - **GUEST-9** Their only message is "order received", **sent after the counter payment** (MSG-1). Its link opens the order page with the 4-digit unlock (GUEST-4).
 
 ## 4. Sign-up and sign-in (customers)
 
-- **GUEST-10** **Register** (`/daftar`): name, WhatsApp number, password + confirmation, terms checkbox, Turnstile. The account is created only after the **WhatsApp OTP** (ACC-2) is confirmed on `/verifikasi`; until then the pending data lives server-side only. A number that already has an account is refused.
+- **GUEST-10** **Register** (`/daftar`): name, WhatsApp number, password + confirmation, terms checkbox, Turnstile. The account is created only after the **WhatsApp OTP** (ACC-2) is confirmed on `/verifikasi`; until then the pending data lives server-side only. A number that already has a registered account is refused; a number whose walk-in account has no password completes that account (GUEST-13).
 - **GUEST-11** **Sign in** (`/masuk`) as described in ACC-3. Only customer accounts are accepted here; staff and owner are pointed to `/staf/masuk`. After sign-in: the customer home.
-- **GUEST-12** **Forgot password** (`/lupa-kata-sandi` → `/verifikasi` → `/kata-sandi-baru`): number, OTP, new password + confirmation. The response never reveals whether the number is registered ("Jika nomor terdaftar, kode dikirim via WhatsApp."). A reset signs out every other device (ACC-5).
-- **GUEST-13** **Walk-in history follows the number.** When an account is created (GUEST-10), every walk-in order made earlier with that phone number and not linked to an account is linked to the new account, so the customer immediately sees those orders in their history. The OTP already proved the number belongs to them.
+- **GUEST-12** **Forgot password** (`/lupa-kata-sandi` → `/verifikasi` → `/kata-sandi-baru`): number, OTP, new password + confirmation. The response never reveals whether the number is registered ("Jika nomor terdaftar, kode dikirim via WhatsApp."). A reset signs out every other device (ACC-5). A walk-in account without a password counts as not registered.
+- **GUEST-13** **Walk-in history follows the number.** Registering (GUEST-10) with a number whose walk-in account has no password completes that account (name and password), so the customer immediately sees their earlier walk-in orders. The OTP already proved the number belongs to them.
 
 ## 5. Pages
 

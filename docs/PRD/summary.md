@@ -30,7 +30,7 @@ Requirement IDs (`ORD-3`, `PAY-6`, …) are unique across all files. `docs/PLAN.
 
 | Role (code) | Label in UI | Who | Signs in at | Requirements |
 | --- | --- | --- | --- | --- |
-| (none) | Pengunjung | Anyone, including walk-in customers without an account | — | `guest.md` |
+| (none) | Pengunjung | Anyone, including walk-in customers who have not registered | — | `guest.md` |
 | `customer` | Pelanggan | Anyone who registers | `/masuk` | `customer.md` |
 | `staff` | Staf | 3–4 people, all equal: each one does courier trips and shop work. No staff types, no shifts. | `/staf/masuk` | `staff.md` |
 | `admin` | Owner | The business owner. Can do everything staff can, plus the owner area. | `/staf/masuk` | `owner.md` |

@@ -30,7 +30,7 @@
 
 ## 4. Walk-in orders
 
-- **STAFF-12** **New walk-in** (`/staf/transaksi`): staff enter the customer's phone; if it belongs to a customer account, the name and primary address are filled in, otherwise staff type the name (`guest.md` GUEST-7). Then: count per kind (helmets allowed), return method (collect at store, or delivery to the saved primary address or to a typed address with a pin inside an active area, AREA-4), optional note, and **1–3 intake photos taken once at reception** (PHOTO-1).
+- **STAFF-12** **New walk-in** (`/staf/transaksi`): staff enter the customer's phone; if it belongs to a customer account, the name and primary address are filled in, otherwise staff type the name and a customer account without a password is created for that phone (`guest.md` GUEST-7). Then: count per kind (helmets allowed), return method (collect at store, or delivery to the saved primary address or to a typed address with a pin inside an active area, AREA-4), optional note, and **1–3 intake photos taken once at reception** (PHOTO-1).
 - **STAFF-13** Saving creates the order at `in_inspection` and sends **no** message yet. Inspection then works like any order (STAFF-9).
 - **STAFF-14** **Counter payment** (`/staf/transaksi/:id/bayar`): walk-ins pay right away, by **cash** (cash received and change shown) or by **QRIS shown on the counter screen** (PAY-1, PAY-2), whichever methods are switched on (PAY-5). When the payment is complete the "order received" message is sent (MSG-1). No payment link, no reminders.
 - **STAFF-15** An unsent walk-in form survives a page reload on that device.
