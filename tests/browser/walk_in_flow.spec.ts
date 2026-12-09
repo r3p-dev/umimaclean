@@ -3,10 +3,18 @@ import path from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { DateTime } from 'luxon'
+import { ItemKind } from '#enums/item_kind_enum'
+import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { ReturnMethod } from '#enums/return_method_enum'
 import { Role } from '#enums/role_enum'
+import Bill from '#models/bill'
+import BillLine from '#models/bill_line'
 import Order from '#models/order'
+import OrderItem from '#models/order_item'
+import Service from '#models/service'
 import User from '#models/user'
 import ProofPhotoService from '#services/proof_photo_service'
 import env from '#start/env'
@@ -119,5 +127,128 @@ test.group('Walk-in browser flow (STAFF-12, STAFF-13, STAFF-15)', (group) => {
       ).localStorage.getItem('umima_walk_in_draft_v1')
     )
     assert.isNull(draftAfterSubmit)
+
+    // Inspection -> save bill -> redirects to /staf/transaksi/:id/bayar
+    await page.getByRole('button', { name: 'Simpan & buat tagihan' }).click()
+    await page.waitForURL(new RegExp(`/staf/transaksi/${created.id}/bayar$`))
+    await page.getByText('Bayar Tunai').waitFor({ state: 'visible' })
+    assert.deepEqual(await axeViolations(page), [])
+
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await saveScreenshot(page, `walk-in-pay-cash-${vp.name}.png`)
+    }
+
+    // Pay by cash -> paid state
+    await page.getByLabel('Uang diterima (Rp)').fill('100000')
+    await page.getByRole('button', { name: 'Terima Tunai' }).click()
+    await page.getByText('Pembayaran Lunas').waitFor({ state: 'visible' })
+    assert.deepEqual(await axeViolations(page), [])
+
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await saveScreenshot(page, `walk-in-pay-paid-${vp.name}.png`)
+    }
+
+    await created.refresh()
+    assert.equal(created.status, OrderStatus.IN_CLEANING)
+  })
+
+  test('staff shows QRIS on walk-in bayar page and passes axe (STAFF-14, PAY-1)', async ({
+    assert,
+    visit,
+  }) => {
+    const originalFetch = globalThis.fetch
+    const prevKey = env.get('BELIBAYAR_API_KEY')
+    const prevSecret = env.get('BELIBAYAR_SECRET')
+    env.set('BELIBAYAR_API_KEY', 'byr_test_browser_key')
+    env.set('BELIBAYAR_SECRET', 'browser_test_secret')
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString()
+      if (url.includes('api.belibayar.id') && url.includes('/payment/charge')) {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { reference: string }
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              reference: body.reference,
+              transaction_id: 'trx-browser-qris-1',
+              qr_content: '000201010212BROWSERQRIS',
+              qr_url: 'https://cdn.belibayar.id/qr/browser.png',
+              status: 'pending',
+              expired_at: Math.floor(DateTime.now().plus({ minutes: 15 }).toSeconds()),
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      }
+      return originalFetch(input, init)
+    }) as typeof fetch
+
+    try {
+      const staff = await User.findByOrFail('phone', '6281312345678')
+      const walkInUser = await User.create({
+        fullName: 'Tamu QRIS Browser',
+        phone: '6281234569202',
+        password: null,
+        role: Role.CUSTOMER,
+        isActive: true,
+      })
+      createdUserIds.push(walkInUser.id)
+      const walkInOrder = await Order.create({
+        userId: walkInUser.id,
+        status: OrderStatus.AWAITING_PAYMENT,
+        source: OrderSource.WALK_IN,
+        returnMethod: ReturnMethod.STORE,
+        requestKey: 'browser-walkin-qris-1',
+      })
+      createdOrderIds.push(walkInOrder.id)
+      const item = await OrderItem.create({
+        orderId: walkInOrder.id,
+        phase: OrderItemPhase.INSPECTED,
+        itemKind: ItemKind.SHOE,
+        brand: 'Adidas',
+        type: 'Samba',
+        name: 'Adidas Samba',
+        size: '42',
+      })
+      const service = await Service.query().where('is_active', true).firstOrFail()
+      const bill = await Bill.create({
+        orderId: walkInOrder.id,
+        total: service.price,
+        createdById: staff.id,
+        replacedAt: null,
+      })
+      await BillLine.create({
+        billId: bill.id,
+        orderItemId: item.id,
+        serviceId: service.id,
+        serviceName: service.name,
+        serviceType: service.type,
+        listedPrice: service.price,
+        chargedPrice: service.price,
+      })
+
+      const page = await visit('/staf/masuk')
+      await page.getByLabel('Nomor WhatsApp').fill(staff.phone)
+      await page.getByLabel('Kata sandi', { exact: true }).fill('password123')
+      await page.getByRole('button', { name: 'Masuk' }).click()
+      await page.waitForURL('**/staf')
+
+      await page.goto(`/staf/transaksi/${walkInOrder.id}/bayar`)
+      await page.getByRole('button', { name: 'Tampilkan QRIS' }).click()
+      await page.getByText('Pindai QRIS').waitFor({ state: 'visible' })
+      assert.deepEqual(await axeViolations(page), [])
+
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize({ width: vp.width, height: vp.height })
+        await saveScreenshot(page, `walk-in-pay-qris-${vp.name}.png`)
+      }
+    } finally {
+      globalThis.fetch = originalFetch
+      env.set('BELIBAYAR_API_KEY', prevKey ?? '')
+      env.set('BELIBAYAR_SECRET', prevSecret ?? '')
+    }
   })
 })
