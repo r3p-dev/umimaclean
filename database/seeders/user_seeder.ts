@@ -50,12 +50,24 @@ export function demoAccounts() {
       phone: normalizePhone('087812345670'),
       role: Role.CUSTOMER,
       isActive: false,
+      password: DEMO_PASSWORD as string | null,
+    },
+    {
+      label: 'Walk-in',
+      fullName: 'Tamu Walk-in',
+      phone: normalizePhone('081234567890'),
+      role: Role.CUSTOMER,
+      isActive: true,
+      password: null as string | null,
     },
   ]
 }
 
 export function demoAccountsBanner() {
   const lines = demoAccounts().map((account) => {
+    if (account.password === null) {
+      return `${account.label.padEnd(16)}: ${formatPhone(account.phone)} (belum daftar)`
+    }
     const signInPage = account.role === Role.CUSTOMER ? '/masuk' : '/staf/masuk'
     const access = account.isActive ? `-> ${signInPage}` : '(dinonaktifkan)'
     return `${account.label.padEnd(16)}: ${formatPhone(account.phone)} / ${DEMO_PASSWORD} ${access}`
@@ -82,7 +94,7 @@ export default class extends BaseSeeder {
         { phone: account.phone },
         {
           fullName: account.fullName,
-          password: DEMO_PASSWORD,
+          password: 'password' in account ? account.password : DEMO_PASSWORD,
           role: account.role,
           isActive: account.isActive,
         }

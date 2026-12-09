@@ -5,6 +5,7 @@ import { BagSize } from '#enums/bag_size_enum'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
+import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
 import { ReturnMethod } from '#enums/return_method_enum'
 import { ServiceType } from '#enums/service_type_enum'
@@ -273,6 +274,40 @@ export default class OrderSeeder extends BaseSeeder {
           createdAt: eventTimeFor(pickupDate, step),
         }))
       )
+    }
+
+    const walkInCustomer = await User.findBy('phone', normalizePhone('081234567890'))
+    if (walkInCustomer) {
+      const existingWalkIn = await Order.query()
+        .where('user_id', walkInCustomer.id)
+        .where('request_key', 'seed-walk-in-1')
+        .first()
+      if (!existingWalkIn) {
+        const walkInOrder = await Order.create({
+          userId: walkInCustomer.id,
+          status: S.IN_INSPECTION,
+          source: OrderSource.WALK_IN,
+          returnMethod: ReturnMethod.STORE,
+          pickupDate: null,
+          pickupSlotId: null,
+          pickupStartsAt: null,
+          pickupEndsAt: null,
+          note: 'Order walk-in contoh (belum daftar).',
+          requestKey: 'seed-walk-in-1',
+        })
+        await OrderItem.create({
+          orderId: walkInOrder.id,
+          phase: OrderItemPhase.DECLARED,
+          itemKind: ItemKind.SHOE,
+          type: 'Sepatu',
+        })
+        await OrderEvent.create({
+          orderId: walkInOrder.id,
+          status: S.IN_INSPECTION,
+          actorId: staff.id,
+          note: null,
+        })
+      }
     }
   }
 }
