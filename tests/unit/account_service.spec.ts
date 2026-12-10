@@ -65,12 +65,12 @@ test.group('AccountService', (group) => {
     })
   })
 
-  test('refuses an inactive account (ACC-3)', async ({ assert }) => {
-    await createUser('6287812345670', Role.CUSTOMER, false)
+  test('refuses a deactivated staff account (ACC-3)', async ({ assert }) => {
+    await createUser('6287812345670', Role.STAFF, false)
     const service = await app.container.make(AccountService)
 
     const messages = await validationMessagesOf(() =>
-      service.verifyCustomerCredentials({ phone: '6287812345670', password: 'secretpassword' }, IP)
+      service.verifyStaffCredentials({ phone: '6287812345670', password: 'secretpassword' }, IP)
     )
 
     assert.equal(messages[0].message, INACTIVE_ACCOUNT_MESSAGE)
@@ -263,15 +263,15 @@ test.group('AccountService', (group) => {
     assert.isTrue(log.isSensitive)
   })
 
-  test('verifyCustomerCredentials refuses passwordless walk-in account and counts toward throttle (ACC-3)', async ({
+  test('verifyCustomerCredentials refuses inactive walk-in account and counts toward throttle (ACC-3)', async ({
     assert,
   }) => {
     await User.create({
       fullName: 'Tamu Walk-in',
       phone: '6281277779901',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
 
     const service = await app.container.make(AccountService)
@@ -301,9 +301,9 @@ test.group('AccountService', (group) => {
     await User.create({
       fullName: 'Tamu Belum Daftar',
       phone: '6281299990002',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
     const service = await app.container.make(AccountService)
 
@@ -319,9 +319,9 @@ test.group('AccountService', (group) => {
     const walkInUser = await User.create({
       fullName: 'Tamu Lama',
       phone: '6281277770001',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
     const walkIn = await Order.create({
       userId: walkInUser.id,
@@ -377,9 +377,9 @@ test.group('AccountService', (group) => {
     const walkInUser = await User.create({
       fullName: 'Tamu Ganti Nomor',
       phone: '6281277770011',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
     const walkIn = await Order.create({
       userId: walkInUser.id,

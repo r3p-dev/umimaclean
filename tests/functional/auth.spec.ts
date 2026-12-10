@@ -130,7 +130,7 @@ test.group('Authentication & Authorization (ACC-1, ACC-3, GUEST-11, STAFF-1)', (
     response.assertHeader('location', '/masuk')
     const page = await visitRedirect(client, response)
     page.assertInertiaPropsContains({
-      errors: { phone: 'Akun Anda dinonaktifkan. Hubungi kami untuk bantuan.' },
+      errors: { phone: 'Nomor atau kata sandi salah.' },
     })
   })
 

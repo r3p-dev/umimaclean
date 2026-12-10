@@ -55,9 +55,9 @@ test.group('Staff Accounts & Store Settings Unit (OWN-8, OWN-10)', (group) => {
     await User.create({
       fullName: 'Tamu Walk-in',
       phone: '6281999888777',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
 
     await assert.rejects(

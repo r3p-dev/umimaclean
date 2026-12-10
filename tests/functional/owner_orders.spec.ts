@@ -89,9 +89,9 @@ test.group('Owner orders routes (OWN-3)', (group) => {
     const walkInCustomer = await User.create({
       fullName: 'Pelanggan Walk-in',
       phone: nextPhone('628122001'),
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
 
     const order1 = await Order.create({

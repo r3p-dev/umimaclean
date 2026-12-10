@@ -286,7 +286,7 @@ export default function AdminStaffSettings({
                   {accounts.map((account) => (
                     <tr
                       key={account.id}
-                      className={account.isActive ? undefined : 'bg-muted/40 text-muted-foreground'}
+                      className={account.isActive ? undefined : 'text-muted-foreground'}
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
@@ -326,12 +326,7 @@ export default function AdminStaffSettings({
 
             <ul className="divide-y divide-border sm:hidden">
               {accounts.map((account) => (
-                <li
-                  key={account.id}
-                  className={`flex items-center justify-between gap-3 p-4 ${
-                    account.isActive ? '' : 'bg-muted/40'
-                  }`}
-                >
+                <li key={account.id} className="flex items-center justify-between gap-3 p-4">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
                       {initialsOf(account.fullName)}

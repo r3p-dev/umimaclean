@@ -32,19 +32,21 @@ export default class User extends compose(
     return this.role === Role.ADMIN
   }
 
-  // Passwordless accounts are created for walk-in customers who have not registered yet (GUEST-7).
+  // Walk-in accounts start as inactive customers until they register (GUEST-7, D132).
   isRegistered() {
-    return this.password !== null
+    return this.role === Role.CUSTOMER ? this.isActive : true
   }
 
-  // Passwordless walk-in accounts are not considered registered (GUEST-10, GUEST-12, GUEST-13, CUST-13).
+  // Inactive walk-in customers count as unregistered so they can register or be merged (GUEST-10, CUST-13, D132).
   static async isPhoneTaken(
     phone: string,
     options?: { exceptUserId?: number; client?: TransactionClientContract }
   ): Promise<boolean> {
     const query = this.query({ client: options?.client })
       .where('phone', phone)
-      .whereNotNull('password')
+      .where((builder) => {
+        builder.whereNot('role', Role.CUSTOMER).orWhere('is_active', true)
+      })
     if (options?.exceptUserId) {
       query.whereNot('id', options.exceptUserId)
     }

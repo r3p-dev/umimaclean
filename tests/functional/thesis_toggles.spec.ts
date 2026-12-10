@@ -241,9 +241,9 @@ test.group('Thesis toggles (WHATSAPP_ENABLED, TURNSTILE_ENABLED, owner reset)', 
     await User.create({
       fullName: 'Tamu Walk-in',
       phone: '6281288887778',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
 
     const response = await client

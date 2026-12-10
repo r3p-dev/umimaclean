@@ -634,7 +634,7 @@ export class UserSchema extends BaseModel {
   @column.dateTime()
   declare lastSeenAt: DateTime | null
   @column({ serializeAs: null })
-  declare password: string | null
+  declare password: string
   @column()
   declare phone: string
   @column()

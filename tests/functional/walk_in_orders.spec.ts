@@ -189,9 +189,9 @@ test.group('Walk-in orders (STAFF-12, STAFF-13, GUEST-7)', (group) => {
     const walkInCustomer = await User.create({
       fullName: 'Tamu Periksa',
       phone: '6281234569106',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
     const walkIn = await Order.create({
       userId: walkInCustomer.id,

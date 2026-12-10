@@ -180,9 +180,9 @@ test.group('Password Reset (GUEST-12, ACC-5)', (group) => {
     await User.create({
       fullName: 'Tamu Walk-in',
       phone: '6281288889901',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
 
     const response = await client.post('/lupa-kata-sandi').redirects(0).withCsrfToken().form({

@@ -50,9 +50,9 @@ test.group('Owner Customers & Come-Back Reminders Functional (OWN-6, OWN-14, MSG
     await User.create({
       fullName: 'Walkin Tanpa Sandi',
       phone: '6281777888999',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
 
     const res = await client.get('/admin/pelanggan?search=Walkin').loginAs(owner).withInertia()
@@ -137,7 +137,7 @@ test.group('Owner Customers & Come-Back Reminders Functional (OWN-6, OWN-14, MSG
     const owner = await User.findByOrFail('role', Role.ADMIN)
     const customer = await User.query()
       .where('role', Role.CUSTOMER)
-      .whereNotNull('password')
+      .where('is_active', true)
       .firstOrFail()
 
     const res = await client

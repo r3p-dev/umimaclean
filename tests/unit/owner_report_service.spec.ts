@@ -31,13 +31,13 @@ function nextPhone(prefix: string): string {
   return `${prefix}${String(seq).padStart(4, '0')}`
 }
 
-async function createCustomer(options: { password?: string | null } = {}) {
+async function createCustomer(options: { isActive?: boolean } = {}) {
   return User.create({
     fullName: `Pelanggan ${seq + 1}`,
     phone: nextPhone('628120010'),
-    password: options.password === undefined ? 'password123' : options.password,
+    password: 'password123',
     role: Role.CUSTOMER,
-    isActive: true,
+    isActive: options.isActive ?? true,
   })
 }
 
@@ -217,7 +217,7 @@ test.group('OwnerReportService (OWN-1, OWN-2)', (group) => {
     })
     const customerActive = await createCustomer()
     const customerInactiveRegistered = await createCustomer()
-    const customerInactiveWalkIn = await createCustomer({ password: null })
+    const customerInactiveWalkIn = await createCustomer({ isActive: false })
 
     const mild = await Service.create({
       name: 'Mild Uji',

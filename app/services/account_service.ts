@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import { errors as authErrors } from '@adonisjs/auth'
@@ -68,9 +68,9 @@ export default class AccountService {
       {
         fullName: data.name,
         phone: data.phone,
-        password: null,
+        password: randomBytes(32).toString('base64url'),
         role: Role.CUSTOMER,
-        isActive: true,
+        isActive: false,
       },
       { client: transaction }
     )
@@ -92,6 +92,7 @@ export default class AccountService {
         await User.query({ client: trx }).where('id', existing.id).update({
           fullName: data.name,
           password: data.passwordHash,
+          isActive: true,
           updatedAt: DateTime.now().toJSDate(),
         })
         return User.findOrFail(existing.id, { client: trx })
@@ -268,7 +269,8 @@ export default class AccountService {
     const user = await User.findOrFail(userId, { client: transaction })
     const walkInUser = await User.query({ client: transaction })
       .where('phone', phone)
-      .whereNull('password')
+      .where('role', Role.CUSTOMER)
+      .where('is_active', false)
       .whereNot('id', userId)
       .forUpdate()
       .first()

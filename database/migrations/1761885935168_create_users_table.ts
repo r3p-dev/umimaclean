@@ -2,9 +2,9 @@
  * users: every account that can sign in (customer, staff, owner/admin).
  * - full_name is required.
  * - phone is the sign-in identifier normalized to 62... (ACC-1), unique.
- * - password holds the scrypt hash, never plain text; null for walk-in accounts not registered yet (GUEST-7).
+ * - password holds the scrypt hash, never plain text; walk-in accounts start with is_active = false and a random unshared password (GUEST-7, D132).
  * - role is customer, staff, or admin (Role enum).
- * - is_active allows disabling accounts (ACC-3).
+ * - is_active: for staff/owner, disabling prevents sign-in (ACC-3, OWN-10); for customers, false means walk-in not registered yet (D132).
  * - last_seen_at tracks staff/owner activity (STAFF-1).
  * - last_reminded_at tracks the latest come-back reminder sent to a customer (OWN-14).
  * - created_at / updated_at are timestamptz.
@@ -20,7 +20,7 @@ export default class extends BaseSchema {
       table.increments('id').notNullable()
       table.string('full_name').notNullable()
       table.string('phone', 20).notNullable()
-      table.string('password').nullable()
+      table.string('password').notNullable()
       table.string('role', 20).notNullable().defaultTo(Role.CUSTOMER)
       table.boolean('is_active').notNullable().defaultTo(true)
       table.timestamp('last_seen_at', { useTz: true }).nullable()

@@ -353,7 +353,7 @@ export default class OtpService {
       } else if (flow.purpose === OtpPurpose.RESET_PASSWORD) {
         user = await User.query({ client: transaction })
           .where('phone', flow.phone)
-          .whereNotNull('password')
+          .where('is_active', true)
           .first()
       } else if (flow.purpose === OtpPurpose.CHANGE_PHONE) {
         user = await this.accountService.changePhone(flow.userId!, flow.phone, transaction)

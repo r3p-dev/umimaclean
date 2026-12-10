@@ -118,9 +118,9 @@ test.group('Owner Customers & Come-Back Reminders Unit (OWN-6, OWN-14, MSG-1.6)'
     const inactiveWalkIn = await User.create({
       fullName: 'Walk-in Lama',
       phone: '6281110001003',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
     await createOrderWithPayment({
       userId: inactiveWalkIn.id,
@@ -171,16 +171,16 @@ test.group('Owner Customers & Come-Back Reminders Unit (OWN-6, OWN-14, MSG-1.6)'
     const c1 = await User.create({
       fullName: 'Pelanggan Satu',
       phone: '6281222333441',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
     const c2 = await User.create({
       fullName: 'Pelanggan Dua',
       phone: '6281222333442',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
 
     assert.include(comeBackReminderText('Budi', 'Umima Clean'), 'Halo Budi')

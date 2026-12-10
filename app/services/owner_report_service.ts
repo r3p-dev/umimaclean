@@ -411,7 +411,7 @@ export default class OwnerReportService {
         'users.id',
         'users.full_name as fullName',
         'users.phone',
-        db.raw('(users.password IS NOT NULL) as "isRegistered"'),
+        'users.is_active as isRegistered',
         'users.last_reminded_at as lastRemindedAt',
         'customer_addresses.kecamatan as area',
         db.raw('COALESCE(stats.paid_order_count, 0) as "paidOrderCount"'),

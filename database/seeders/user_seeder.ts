@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import User from '#models/user'
 import { Role } from '#enums/role_enum'
@@ -48,24 +49,23 @@ export function demoAccounts() {
       label: 'Akun Nonaktif',
       fullName: 'Eko Wahyudi',
       phone: normalizePhone('087812345670'),
-      role: Role.CUSTOMER,
+      role: Role.STAFF,
       isActive: false,
-      password: DEMO_PASSWORD as string | null,
     },
     {
       label: 'Walk-in',
       fullName: 'Tamu Walk-in',
       phone: normalizePhone('081234567890'),
       role: Role.CUSTOMER,
-      isActive: true,
-      password: null as string | null,
+      isActive: false,
+      isUnregisteredWalkIn: true,
     },
   ]
 }
 
 export function demoAccountsBanner() {
   const lines = demoAccounts().map((account) => {
-    if (account.password === null) {
+    if ('isUnregisteredWalkIn' in account && account.isUnregisteredWalkIn) {
       return `${account.label.padEnd(16)}: ${formatPhone(account.phone)} (belum daftar)`
     }
     const signInPage = account.role === Role.CUSTOMER ? '/masuk' : '/staf/masuk'
@@ -94,7 +94,10 @@ export default class extends BaseSeeder {
         { phone: account.phone },
         {
           fullName: account.fullName,
-          password: 'password' in account ? account.password : DEMO_PASSWORD,
+          password:
+            'isUnregisteredWalkIn' in account && account.isUnregisteredWalkIn
+              ? randomBytes(32).toString('base64url')
+              : DEMO_PASSWORD,
           role: account.role,
           isActive: account.isActive,
         }

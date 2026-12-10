@@ -192,9 +192,9 @@ test.group('Registration (GUEST-10)', (group) => {
     const walkInUser = await User.create({
       fullName: 'Tamu Sebelum Daftar',
       phone: normalizedPhone,
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
     const walkInOrder = await Order.create({
       userId: walkInUser.id,

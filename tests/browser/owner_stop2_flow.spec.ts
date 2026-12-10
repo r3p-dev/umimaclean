@@ -32,9 +32,9 @@ test.group('Owner Stop 2 Browser Flow (OWN-3, MSG-1.5)', (group) => {
     const customer = await User.create({
       fullName: 'Siti Browser',
       phone: '6281299887766',
-      password: null,
+      password: 'walkin-unshared-password',
       role: Role.CUSTOMER,
-      isActive: true,
+      isActive: false,
     })
 
     const order = await Order.create({

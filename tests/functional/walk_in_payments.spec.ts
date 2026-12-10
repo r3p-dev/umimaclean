@@ -33,9 +33,9 @@ async function seedWalkInAwaitingPayment(source: OrderSource = OrderSource.WALK_
   const customer = await User.create({
     fullName: `Tamu Bayar ${seq}`,
     phone: `628120090${String(seq).padStart(4, '0')}`,
-    password: source === OrderSource.WALK_IN ? null : 'password123',
+    password: 'password123',
     role: Role.CUSTOMER,
-    isActive: true,
+    isActive: source !== OrderSource.WALK_IN,
   })
   const staff = await User.create({
     fullName: `Staf Bayar ${seq}`,

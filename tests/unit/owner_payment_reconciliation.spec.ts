@@ -24,13 +24,13 @@ function nextPhone(prefix: string): string {
   return `${prefix}${String(seq).padStart(4, '0')}`
 }
 
-async function createActor(role: Role, password: string | null = 'password123') {
+async function createActor(role: Role, isActive = true) {
   return User.create({
     fullName: `${role} ${seq + 1}`,
     phone: nextPhone(role === Role.ADMIN ? '6289911' : role === Role.STAFF ? '6289913' : '6289912'),
-    password,
+    password: 'password123',
     role,
-    isActive: true,
+    isActive,
   })
 }
 
@@ -47,7 +47,7 @@ test.group(
     }) => {
       const owner = await createActor(Role.ADMIN)
       const staff = await createActor(Role.STAFF)
-      const walkInCustomer = await createActor(Role.CUSTOMER, null)
+      const walkInCustomer = await createActor(Role.CUSTOMER, false)
 
       const order = await Order.create({
         userId: walkInCustomer.id,

@@ -191,9 +191,9 @@ test.group('Walk-in browser flow (STAFF-12, STAFF-13, STAFF-15)', (group) => {
       const walkInUser = await User.create({
         fullName: 'Tamu QRIS Browser',
         phone: '6281234569202',
-        password: null,
+        password: 'walkin-unshared-password',
         role: Role.CUSTOMER,
-        isActive: true,
+        isActive: false,
       })
       createdUserIds.push(walkInUser.id)
       const walkInOrder = await Order.create({

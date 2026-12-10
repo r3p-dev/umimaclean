@@ -27,7 +27,7 @@ test.group('M10b Stop 2 Browser Flow (OWN-6, OWN-14, D118)', (group) => {
 
     const customer = await User.query()
       .where('role', Role.CUSTOMER)
-      .whereNotNull('password')
+      .where('is_active', true)
       .firstOrFail()
 
     const page = await visit('/staf/masuk')
