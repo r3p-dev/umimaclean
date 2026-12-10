@@ -172,6 +172,8 @@ npm run dev
 
 The application is now available at `http://localhost:3333`.
 
+> **Reverse proxy / Cloudflare Tunnel note (SSE):** Live updates (`/__transmit/events`) use `text/event-stream` with a 30-second heartbeat (`config/transmit.ts`). Any reverse proxy (Nginx, Caddy, Cloudflare Tunnel) in front of the app **must not compress or buffer `text/event-stream`** responses, or live updates will stall.
+
 ---
 
 ## 3. Verification Commands

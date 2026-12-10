@@ -23,9 +23,9 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M7 | 0.7.0 | Workshop | done | v0.7.0 | 16 |
 | M8 | 0.8.0 | Payments | done | v0.8.0 | 24 |
 | M9 | 0.9.0 | Walk-in orders | done | v0.9.0 | 16 |
-| M10a | 0.10.0 | Owner area: orders, money, activity | done | – | 18 |
-| M10b | 0.10.0 | Owner area: customers, reports, staff accounts | done | – | 18 |
-| M11 | 0.11.0 | Live updates and jobs | not started | – | 10 |
+| M10a | 0.10.0 | Owner area: orders, money, activity | done | v0.10.0 | 18 |
+| M10b | 0.10.0 | Owner area: customers, reports, staff accounts | done | v0.10.0 | 18 |
+| M11 | 0.11.0 | Live updates and jobs | in progress | – | 10 |
 | M12 | 1.0.0 | Hardening and release | not started | – | 20 |
 
 Hours are the implementer's estimate for building, testing and writing the evidence of each milestone; review time is not included. Total M1a–M12: 260 hours.
@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M11: Live updates and jobs** (section M11 below). M10b is done (`0.10.0`, 2026-12-10; awaiting owner tag `v0.10.0`).
+**M11: Live updates and jobs** (section M11 below). M10b is confirmed (`v0.10.0`).
 
-**Handoff** (M10b done, 2026-12-10):
+**Handoff** (M11 started, 2026-12-10):
 
-- Done, M10b (`OWN-6`, `OWN-8` rest, `OWN-10`…`OWN-12`, `OWN-14`, `STAFF-16`, `MSG-1.6`, `D130`–`D133`): `/admin/pengaturan/toko` payment methods & inactivity threshold (`OWN-8`), `/admin/pengaturan` staff accounts (`OWN-10`), `/staf/riwayat` & docked `StaffMenuSheet` (`STAFF-16`, `D130`), `/admin/pelanggan` & moved customer password reset + come-back reminder (`OWN-6`, `OWN-14`, `MSG-1.6`, `D131`), walk-in activation via `is_active = false` + `password NOT NULL` (`D132`), `/admin/laporan` + `operating_costs` (`OWN-11`, `D133`), Excel exports via `write-excel-file` with masked phones (`OWN-12`), `OperatingCostSeeder` + reminded customer + deactivated staff, `docs/evidence/M10b/EVIDENCE.md`, `0.10.0` bump.
-- Next: **M11** (`ORD-4` Transmit live updates on order page, staff queues, owner order list; `PHOTO-3` `node ace photos:prune` job). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
+- Done: M10b confirmed by `v0.10.0`.
+- Next: **M11 Stop 1** (`ORD-4` Transmit live updates on `orders/:id`, `staff/queues`, `admin/orders`, `useLiveReload`, `pingInterval`), then **M11 Stop 2** (`PHOTO-3` `node ace photos:prune`, pruned photo placeholder, `0.11.0` bump). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
 
 ## M0: Spikes and plan
 
