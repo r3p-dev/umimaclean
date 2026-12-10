@@ -351,5 +351,138 @@ test.group(
         }
       }
     })
+
+    test('correctPayment on pending QRIS cancels at provider first; refuses 409 if keys missing or cancel fails (OWN-4, PAY-4)', async ({
+      assert,
+    }) => {
+      const owner = await createActor(Role.ADMIN)
+      const staff = await createActor(Role.STAFF)
+      const customer = await createActor(Role.CUSTOMER)
+
+      const order = await Order.create({
+        userId: customer.id,
+        source: OrderSource.ONLINE,
+        status: OrderStatus.AWAITING_PAYMENT,
+        returnMethod: ReturnMethod.DELIVERY,
+        requestKey: `req-${nextPhone('k')}`,
+      })
+      const bill = await Bill.create({
+        orderId: order.id,
+        createdById: staff.id,
+        total: 60_000,
+      })
+      const pendingQris = await Payment.create({
+        orderId: order.id,
+        billId: bill.id,
+        method: PaymentMethod.QRIS,
+        channel: 'QRIS',
+        status: PaymentStatus.PENDING,
+        amount: 60_000,
+        reference: 'BYR-PENDING-FIX1',
+      })
+
+      const prevKey = env.get('BELIBAYAR_API_KEY')
+      const prevSecret = env.get('BELIBAYAR_SECRET')
+      const prevFetch = globalThis.fetch
+
+      try {
+        const paymentService = await app.container.make(PaymentService)
+
+        // 1. Without provider keys -> 409 and nothing changes
+        env.set('BELIBAYAR_API_KEY', '')
+        env.set('BELIBAYAR_SECRET', '')
+        globalThis.fetch = (async () => {
+          throw new Error('fetch should not be called when Belibayar keys are missing')
+        }) as typeof fetch
+        await assert.rejects(
+          () =>
+            paymentService.correctPayment(
+              order.id,
+              pendingQris.id,
+              { method: PaymentMethod.CASH, markAsPaid: true, reason: 'Bayar tunai' },
+              owner
+            ),
+          /QRIS masih aktif di penyedia pembayaran/
+        )
+        const p1 = await Payment.findOrFail(pendingQris.id)
+        const o1 = await Order.findOrFail(order.id)
+        assert.equal(p1.status, PaymentStatus.PENDING)
+        assert.equal(o1.status, OrderStatus.AWAITING_PAYMENT)
+
+        // 2. With keys but provider cancel fails -> 409 and nothing changes
+        env.set('BELIBAYAR_API_KEY', 'byr_test_key')
+        env.set('BELIBAYAR_SECRET', 'test_secret')
+        globalThis.fetch = (async () =>
+          new Response(JSON.stringify({ success: false }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          })) as typeof fetch
+
+        await assert.rejects(
+          () =>
+            paymentService.correctPayment(
+              order.id,
+              pendingQris.id,
+              { method: PaymentMethod.CASH, markAsPaid: true, reason: 'Bayar tunai' },
+              owner
+            ),
+          /QRIS masih aktif di penyedia pembayaran/
+        )
+        const p2 = await Payment.findOrFail(pendingQris.id)
+        const o2 = await Order.findOrFail(order.id)
+        assert.equal(p2.status, PaymentStatus.PENDING)
+        assert.equal(o2.status, OrderStatus.AWAITING_PAYMENT)
+        const correctLogs = await ActivityLog.query()
+          .where('order_id', order.id)
+          .where('action', 'payments.correct')
+        assert.lengthOf(correctLogs, 0)
+
+        // 3. With keys and cancel succeeds -> paid + order in_cleaning
+        let cancelCalled = false
+        globalThis.fetch = (async () => {
+          cancelCalled = true
+          return new Response(JSON.stringify({ success: true }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }) as typeof fetch
+
+        const corrected = await paymentService.correctPayment(
+          order.id,
+          pendingQris.id,
+          { method: PaymentMethod.CASH, channel: 'Tunai', markAsPaid: true, reason: 'Bayar tunai' },
+          owner
+        )
+        assert.isTrue(cancelCalled)
+        assert.equal(corrected.status, PaymentStatus.PAID)
+        assert.equal(corrected.method, PaymentMethod.CASH)
+        const o3 = await Order.findOrFail(order.id)
+        assert.equal(o3.status, OrderStatus.IN_CLEANING)
+
+        // 4. Late webhook saying paid for a payment corrected to cash remains idempotent
+        const lateOutcome = await paymentService.applyQrisStatus('BYR-PENDING-FIX1', {
+          reference: 'BYR-PENDING-FIX1',
+          transactionId: 'TX-LATE-1',
+          status: 'paid',
+          amount: 60_000,
+          paidAt: DateTime.now(),
+          expiresAt: null,
+        })
+        assert.isFalse(lateOutcome.changed)
+        assert.equal(lateOutcome.payment?.status, PaymentStatus.PAID)
+      } finally {
+        globalThis.fetch = prevFetch
+        if (prevKey === undefined) {
+          delete process.env.BELIBAYAR_API_KEY
+        } else {
+          env.set('BELIBAYAR_API_KEY', prevKey)
+        }
+        if (prevSecret === undefined) {
+          delete process.env.BELIBAYAR_SECRET
+        } else {
+          env.set('BELIBAYAR_SECRET', prevSecret)
+        }
+      }
+    })
   }
 )
