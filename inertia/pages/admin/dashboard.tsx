@@ -175,7 +175,18 @@ export default function AdminDashboard({ summary }: Props) {
                           </span>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {item.orderNumber ? `${item.orderNumber} · ` : ''}
+                          {item.orderId && item.orderNumber ? (
+                            <>
+                              <Link
+                                route="admin.orders.show"
+                                routeParams={{ id: item.orderId }}
+                                className="font-mono font-semibold text-primary underline-offset-4 hover:underline"
+                              >
+                                {item.orderNumber}
+                              </Link>{' '}
+                              ·{' '}
+                            </>
+                          ) : null}
                           {item.description}
                         </p>
                       </li>

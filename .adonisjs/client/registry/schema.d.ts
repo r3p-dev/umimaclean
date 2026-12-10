@@ -1113,6 +1113,71 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/activity_logs_controller').default['index']>>>
     }
   }
+  'admin.orders.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/pesanan'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['index']>>>
+    }
+  }
+  'admin.orders.bulk_cancel': {
+    methods: ["POST"]
+    pattern: '/admin/pesanan/batal-massal'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/order_validator').ownerBulkCancelOrdersValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/order_validator').ownerBulkCancelOrdersValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['bulkCancel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['bulkCancel']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['bulkCancel']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.orders.bulk_move': {
+    methods: ["POST"]
+    pattern: '/admin/pesanan/pindah-massal'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/order_validator').ownerBulkMoveOrdersValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/order_validator').ownerBulkMoveOrdersValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['bulkMove']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['bulkMove']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['bulkMove']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.orders.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/pesanan/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['show']>>>
+    }
+  }
+  'admin.orders.cancel': {
+    methods: ["POST"]
+    pattern: '/admin/pesanan/:id/batal'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/order_validator').ownerCancelOrderValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/order_validator').ownerCancelOrderValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['cancel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['cancel']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['cancel']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.customers.reset_password': {
     methods: ["POST"]
     pattern: '/admin/pelanggan/reset-kata-sandi'

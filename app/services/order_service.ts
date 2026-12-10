@@ -1,23 +1,26 @@
 import { inject } from '@adonisjs/core'
 import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import { Exception } from '@adonisjs/core/exceptions'
+import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { ActivityCategory } from '#enums/activity_category_enum'
-import { ItemKind } from '#enums/item_kind_enum'
+import { ItemKind, ItemKindLabel } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
-import { OrderSource } from '#enums/order_source_enum'
-import { OrderStatus, OrderStatusLabel } from '#enums/order_status_enum'
-import { PhotoKind } from '#enums/photo_kind_enum'
-import { ReturnMethod } from '#enums/return_method_enum'
+import { OrderSource, OrderSourceLabel } from '#enums/order_source_enum'
+import { OrderStage, OrderStageOf, OrderStatus, OrderStatusLabel } from '#enums/order_status_enum'
+import { PaymentMethodLabel, type PaymentMethod } from '#enums/payment_method_enum'
+import { PaymentStatus, PaymentStatusLabel } from '#enums/payment_status_enum'
+import { PhotoKind, PhotoKindLabel } from '#enums/photo_kind_enum'
+import { ReturnMethod, ReturnMethodLabel } from '#enums/return_method_enum'
 import { Role } from '#enums/role_enum'
 import { ZONE } from '#helpers/opening_hours'
-import { orderReceivedText } from '#helpers/order_messages'
-import { normalizePhone } from '#helpers/phone'
+import { cancelledByShopText, orderReceivedText, whatsappMessageUrl } from '#helpers/order_messages'
+import { maskPhone, normalizePhone } from '#helpers/phone'
 import { fieldError } from '#helpers/validation'
 import ActivityLog from '#models/activity_log'
 import CustomerAddress from '#models/customer_address'
@@ -25,6 +28,7 @@ import Order from '#models/order'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
+import Payment from '#models/payment'
 import PickupSlot from '#models/pickup_slot'
 import User from '#models/user'
 import AccountService from '#services/account_service'
@@ -71,6 +75,163 @@ export interface WalkInOrderInput {
   note?: string | null
   photos: MultipartFile[]
   requestKey: string
+}
+
+export type OwnerOrderListItem = {
+  id: number
+  number: string
+  status: OrderStatus
+  statusLabel: string
+  stage: OrderStage
+  source: OrderSource
+  sourceLabel: string
+  customerId: number
+  customerName: string
+  customerPhoneMasked: string
+  isRegisteredCustomer: boolean
+  billTotal: number | null
+  paymentStatus: PaymentStatus | null
+  paymentStatusLabel: string | null
+  createdAtIso: string
+  createdAtLabel: string
+}
+
+export type OwnerOrderListPage = {
+  items: OwnerOrderListItem[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+}
+
+export type OwnerOrderDetail = {
+  id: number
+  number: string
+  status: OrderStatus
+  statusLabel: string
+  stage: OrderStage
+  source: OrderSource
+  sourceLabel: string
+  returnMethod: ReturnMethod
+  returnMethodLabel: string
+  note: string | null
+  canCancel: boolean
+  tripStaffName: string | null
+  pickupScheduleLabel: string | null
+  deliveredToName: string | null
+  createdAtLabel: string
+  customer: {
+    id: number
+    fullName: string
+    phoneMasked: string
+    isRegistered: boolean
+  }
+  addresses: Array<{
+    id: number
+    kind: string
+    label: string
+    recipientName: string
+    recipientPhoneMasked: string
+    addressText: string
+    kecamatan: string
+    city: string
+  }>
+  declaredItems: Array<{
+    id: number
+    itemKind: ItemKind
+    itemKindLabel: string
+    type: string
+    brand: string | null
+    size: string
+  }>
+  inspectedItems: Array<{
+    id: number
+    itemKind: ItemKind
+    itemKindLabel: string
+    name: string
+    size: string | null
+    conditionNote: string | null
+  }>
+  activeBill: {
+    id: number
+    total: number
+    lines: Array<{
+      id: number
+      orderItemId: number
+      serviceName: string
+      serviceType: string
+      listedPrice: number
+      chargedPrice: number
+    }>
+  } | null
+  payments: Array<{
+    id: number
+    method: string
+    methodLabel: string
+    channel: string | null
+    status: PaymentStatus
+    statusLabel: string
+    amount: number
+    settledAmount: number | null
+    paidAtLabel: string | null
+    createdAtLabel: string
+    note: string | null
+    recordedByName: string | null
+  }>
+  events: Array<{
+    id: number
+    status: OrderStatus
+    statusLabel: string
+    actorName: string
+    note: string | null
+    createdAtLabel: string
+  }>
+  photos: Array<{
+    id: number
+    kind: PhotoKind
+    kindLabel: string
+    createdAtLabel: string
+    hasFile: boolean
+  }>
+  customerHistory: Array<{
+    id: number
+    number: string
+    status: OrderStatus
+    statusLabel: string
+    stage: OrderStage
+    sourceLabel: string
+    billTotal: number | null
+    createdAtLabel: string
+  }>
+}
+
+export type OwnerCancelResult = {
+  orderId: number
+  orderNumber: string
+  ok: boolean
+  message: string
+  whatsappUrl: string | null
+}
+
+const VALID_STAGES = new Set<string>(Object.values(OrderStage))
+const VALID_SOURCES = new Set<string>(Object.values(OrderSource))
+
+function statusesForStage(stage: OrderStage): OrderStatus[] {
+  return (Object.entries(OrderStageOf) as Array<[OrderStatus, OrderStage]>)
+    .filter(([, entryStage]) => entryStage === stage)
+    .map(([status]) => status)
+}
+
+function parseOrderSearchId(search: string): number | null {
+  const match = /^(?:umc-)?0*(\d+)$/i.exec(search.trim())
+  if (!match) {
+    return null
+  }
+  const parsed = Number(match[1])
+  // Guard PostgreSQL int4 range so phone-number searches (e.g. 081234567890) never overflow orders.id.
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= 2_147_483_647 ? parsed : null
 }
 
 // Orders (ORD-1…ORD-3, CUST-4, CUST-6, STAFF-12, STAFF-13). `transitionOrder` is the only writer
@@ -642,5 +803,425 @@ export default class OrderService {
     } catch (error) {
       logger.error({ err: error, orderId: order.id }, 'Order received message failed')
     }
+  }
+
+  /**
+   * Lists all orders for the owner console with stage, source, normalized phone / order-number /
+   * name search, and server-side pagination (OWN-3).
+   */
+  async listOwnerOrders(options: {
+    stage?: string | null
+    source?: string | null
+    search?: string | null
+    page?: number
+    perPage?: number
+  }): Promise<OwnerOrderListPage> {
+    const page = Math.max(1, options.page ?? 1)
+    const perPage = Math.min(100, Math.max(1, options.perPage ?? 25))
+    const stage =
+      options.stage && VALID_STAGES.has(options.stage) ? (options.stage as OrderStage) : null
+    const source =
+      options.source && VALID_SOURCES.has(options.source) ? (options.source as OrderSource) : null
+    const search = options.search?.trim() ?? ''
+
+    const query = Order.query()
+      .preload('user')
+      .preload('bills', (billQuery) => {
+        billQuery.whereNull('replacedAt').orderBy('id', 'desc')
+      })
+      .preload('payments', (paymentQuery) => {
+        paymentQuery.orderBy('id', 'desc')
+      })
+      .orderBy('createdAt', 'desc')
+      .orderBy('id', 'desc')
+
+    if (stage) {
+      query.whereIn('status', statusesForStage(stage))
+    }
+    if (source) {
+      query.where('source', source)
+    }
+    if (search.length > 0) {
+      const orderIdMatch = parseOrderSearchId(search)
+      const normalizedPhone = normalizePhone(search)
+      query.where((builder) => {
+        builder.whereHas('user', (userQuery) => {
+          userQuery.whereILike('full_name', `%${search}%`)
+          if (normalizedPhone.length >= 3) {
+            userQuery.orWhere('phone', 'like', `%${normalizedPhone}%`)
+          }
+        })
+        if (orderIdMatch !== null) {
+          builder.orWhere('orders.id', orderIdMatch)
+        }
+      })
+    }
+
+    const paginated = await query.paginate(page, perPage)
+    const items: OwnerOrderListItem[] = paginated.all().map((order) => {
+      const activeBill = order.bills[0] ?? null
+      const latestPayment =
+        order.payments.find((p) => p.status === PaymentStatus.PAID) ?? order.payments[0] ?? null
+      const createdJakarta = order.createdAt.setZone(ZONE).setLocale('id')
+      const orderSource = order.source as OrderSource
+      return {
+        id: order.id,
+        number: order.number(),
+        status: order.status,
+        statusLabel: OrderStatusLabel[order.status],
+        stage: OrderStageOf[order.status],
+        source: orderSource,
+        sourceLabel: OrderSourceLabel[orderSource],
+        customerId: order.userId,
+        customerName: order.user.fullName,
+        customerPhoneMasked: maskPhone(order.user.phone),
+        isRegisteredCustomer: order.user.isRegistered(),
+        billTotal: activeBill ? activeBill.total : null,
+        paymentStatus: latestPayment ? (latestPayment.status as PaymentStatus) : null,
+        paymentStatusLabel: latestPayment
+          ? PaymentStatusLabel[latestPayment.status as PaymentStatus]
+          : null,
+        createdAtIso: order.createdAt.toISO() ?? '',
+        createdAtLabel: createdJakarta.toFormat('d LLL yyyy, HH.mm'),
+      }
+    })
+
+    return {
+      items,
+      meta: {
+        total: paginated.total,
+        perPage: paginated.perPage,
+        currentPage: paginated.currentPage,
+        lastPage: paginated.lastPage,
+      },
+    }
+  }
+
+  /**
+   * Loads full order detail plus the customer's past order history for `/admin/pesanan/:id` (OWN-3).
+   */
+  async getOwnerOrderDetail(orderId: number): Promise<OwnerOrderDetail> {
+    const order = await Order.query()
+      .where('id', orderId)
+      .preload('user')
+      .preload('tripStaff')
+      .preload('addresses')
+      .preload('items', (q) => q.orderBy('id', 'asc'))
+      .preload('events', (q) =>
+        q.preload('actor').orderBy('createdAt', 'desc').orderBy('id', 'desc')
+      )
+      .preload('photos', (q) => q.orderBy('id', 'asc'))
+      .preload('bills', (q) =>
+        q.preload('lines', (lq) => lq.orderBy('id', 'asc')).orderBy('id', 'desc')
+      )
+      .preload('payments', (q) => q.preload('recordedBy').orderBy('id', 'desc'))
+      .firstOrFail()
+
+    const historyRows = await Order.query()
+      .where('userId', order.userId)
+      .whereNot('id', order.id)
+      .preload('bills', (q) => q.whereNull('replacedAt').orderBy('id', 'desc'))
+      .orderBy('createdAt', 'desc')
+      .orderBy('id', 'desc')
+      .limit(20)
+
+    const activeBill = order.bills.find((b) => b.replacedAt === null) ?? null
+    const pickupScheduleLabel =
+      order.pickupDate && order.pickupStartsAt && order.pickupEndsAt
+        ? `${order.pickupDate.setZone(ZONE).setLocale('id').toFormat('cccc, d LLL yyyy')}, ${order.pickupStartsAt.slice(0, 5)}–${order.pickupEndsAt.slice(0, 5)}`
+        : null
+
+    const orderSource = order.source as OrderSource
+    const returnMethod = order.returnMethod as ReturnMethod
+
+    return {
+      id: order.id,
+      number: order.number(),
+      status: order.status,
+      statusLabel: OrderStatusLabel[order.status],
+      stage: OrderStageOf[order.status],
+      source: orderSource,
+      sourceLabel: OrderSourceLabel[orderSource],
+      returnMethod,
+      returnMethodLabel: ReturnMethodLabel[returnMethod],
+      note: order.note,
+      canCancel: order.status !== OrderStatus.COMPLETED && order.status !== OrderStatus.CANCELLED,
+      tripStaffName: order.tripStaff?.fullName ?? null,
+      pickupScheduleLabel,
+      deliveredToName: order.deliveredToName,
+      createdAtLabel: order.createdAt.setZone(ZONE).setLocale('id').toFormat('d LLL yyyy, HH.mm'),
+      customer: {
+        id: order.user.id,
+        fullName: order.user.fullName,
+        phoneMasked: maskPhone(order.user.phone),
+        isRegistered: order.user.isRegistered(),
+      },
+      addresses: order.addresses.map((address) => ({
+        id: address.id,
+        kind: address.kind,
+        label: address.label,
+        recipientName: address.recipientName,
+        recipientPhoneMasked: maskPhone(address.recipientPhone),
+        addressText: address.addressText,
+        kecamatan: address.kecamatan,
+        city: address.city,
+      })),
+      declaredItems: order.items
+        .filter((item) => item.phase === OrderItemPhase.DECLARED)
+        .map((item) => ({
+          id: item.id,
+          itemKind: item.itemKind,
+          itemKindLabel: ItemKindLabel[item.itemKind],
+          type: item.type ?? '',
+          brand: item.brand,
+          size: item.size ?? '',
+        })),
+      inspectedItems: order.items
+        .filter((item) => item.phase === OrderItemPhase.INSPECTED)
+        .map((item) => ({
+          id: item.id,
+          itemKind: item.itemKind,
+          itemKindLabel: ItemKindLabel[item.itemKind],
+          name: item.name ?? item.type ?? '',
+          size: item.size || null,
+          conditionNote: item.conditionNote,
+        })),
+      activeBill: activeBill
+        ? {
+            id: activeBill.id,
+            total: activeBill.total,
+            lines: activeBill.lines.map((line) => ({
+              id: line.id,
+              orderItemId: line.orderItemId,
+              serviceName: line.serviceName,
+              serviceType: line.serviceType,
+              listedPrice: line.listedPrice,
+              chargedPrice: line.chargedPrice,
+            })),
+          }
+        : null,
+      payments: order.payments.map((payment) => ({
+        id: payment.id,
+        method: payment.method,
+        methodLabel: PaymentMethodLabel[payment.method as PaymentMethod] ?? payment.method,
+        channel: payment.channel,
+        status: payment.status as PaymentStatus,
+        statusLabel: PaymentStatusLabel[payment.status as PaymentStatus],
+        amount: payment.amount,
+        settledAmount: payment.settledAmount,
+        paidAtLabel: payment.paidAt
+          ? payment.paidAt.setZone(ZONE).setLocale('id').toFormat('d LLL yyyy, HH.mm')
+          : null,
+        createdAtLabel: payment.createdAt
+          .setZone(ZONE)
+          .setLocale('id')
+          .toFormat('d LLL yyyy, HH.mm'),
+        note: payment.note,
+        recordedByName: payment.recordedBy?.fullName ?? null,
+      })),
+      events: order.events.map((event) => ({
+        id: event.id,
+        status: event.status,
+        statusLabel: OrderStatusLabel[event.status],
+        actorName: event.actor?.fullName ?? 'Sistem',
+        note: event.note,
+        createdAtLabel: event.createdAt.setZone(ZONE).setLocale('id').toFormat('d LLL yyyy, HH.mm'),
+      })),
+      photos: order.photos.map((photo) => ({
+        id: photo.id,
+        kind: photo.kind,
+        kindLabel: PhotoKindLabel[photo.kind],
+        createdAtLabel: photo.createdAt.setZone(ZONE).setLocale('id').toFormat('d LLL yyyy, HH.mm'),
+        hasFile: photo.prunedAt === null && photo.diskPath !== null,
+      })),
+      customerHistory: historyRows.map((row) => ({
+        id: row.id,
+        number: row.number(),
+        status: row.status,
+        statusLabel: OrderStatusLabel[row.status],
+        stage: OrderStageOf[row.status],
+        sourceLabel: OrderSourceLabel[row.source as OrderSource],
+        billTotal: row.bills[0]?.total ?? null,
+        createdAtLabel: row.createdAt.setZone(ZONE).setLocale('id').toFormat('d LLL yyyy, HH.mm'),
+      })),
+    }
+  }
+
+  /**
+   * Owner-only cancellation from any status except `completed` or `cancelled` (ORD-3, OWN-3).
+   * Clears active trips, marks `paid` payments `refund_due` (PAY-7), cancels live QRIS after
+   * commit (PAY-4), and sends MSG-1.5 only if the customer was already told about the order.
+   */
+  async cancelOrderByOwner(
+    owner: User,
+    orderId: number,
+    reason: string
+  ): Promise<OwnerCancelResult> {
+    if (!owner.canAccessAdmin()) {
+      throw new Exception('Hanya pemilik yang dapat membatalkan pesanan ini.', { status: 403 })
+    }
+
+    const { default: PaymentService } = await import('#services/payment_service')
+    const { default: TripService } = await import('#services/trip_service')
+    const paymentService = await app.container.make(PaymentService)
+
+    const { orderNumber, customerPhone, shouldNotify } = await db.transaction(
+      async (transaction) => {
+        const locked = await Order.query({ client: transaction })
+          .where('id', orderId)
+          .preload('user')
+          .forUpdate()
+          .firstOrFail()
+
+        if (locked.status === OrderStatus.COMPLETED || locked.status === OrderStatus.CANCELLED) {
+          throw new Exception(
+            `Pesanan ${locked.number()} sudah ${OrderStatusLabel[locked.status].toLowerCase()} dan tidak bisa dibatalkan.`,
+            { status: 409 }
+          )
+        }
+
+        const paidPayments = await Payment.query({ client: transaction })
+          .where('order_id', locked.id)
+          .where('status', PaymentStatus.PAID)
+          .forUpdate()
+
+        // Decide MSG-1.5 eligibility BEFORE moving paid payments to refund_due.
+        const notify = locked.source === OrderSource.ONLINE || paidPayments.length > 0
+
+        await this.transitionOrder(
+          locked,
+          OrderStatus.CANCELLED,
+          { actor: owner, note: reason },
+          transaction
+        )
+
+        for (const paidPayment of paidPayments) {
+          await paymentService.transitionPayment(
+            paidPayment,
+            PaymentStatus.REFUND_DUE,
+            { actor: owner, note: reason },
+            transaction
+          )
+        }
+
+        return {
+          orderNumber: locked.number(),
+          customerPhone: locked.user?.phone ?? null,
+          shouldNotify: notify,
+        }
+      }
+    )
+
+    TripService.clearPlanCache()
+    await paymentService.cancelLiveQrisPayments(orderId, reason, owner)
+
+    let whatsappUrl: string | null = null
+    if (shouldNotify && customerPhone) {
+      const text = cancelledByShopText({ id: orderId, number: orderNumber }, reason)
+      if (this.whatsapp.isEnabled()) {
+        try {
+          await this.whatsapp.sendMessage(customerPhone, text, 'cancelled_by_shop')
+        } catch (error) {
+          logger.error({ err: error, orderId }, 'Cancelled-by-shop message failed')
+        }
+      } else {
+        whatsappUrl = whatsappMessageUrl(customerPhone, text)
+      }
+    }
+
+    return {
+      orderId,
+      orderNumber,
+      ok: true,
+      message: `${orderNumber} dibatalkan.`,
+      whatsappUrl,
+    }
+  }
+
+  /**
+   * Cancels multiple orders one-by-one so each order commits with its own QRIS cleanup and
+   * per-order notification outcome (OWN-3, MSG-1.5).
+   */
+  async bulkCancelOrdersByOwner(
+    owner: User,
+    orderIds: number[],
+    reason: string
+  ): Promise<OwnerCancelResult[]> {
+    const uniqueIds = [...new Set(orderIds)]
+    const results: OwnerCancelResult[] = []
+
+    for (const id of uniqueIds) {
+      try {
+        results.push(await this.cancelOrderByOwner(owner, id, reason))
+      } catch (error) {
+        results.push({
+          orderId: id,
+          orderNumber: `UMC-${String(id).padStart(5, '0')}`,
+          ok: false,
+          message:
+            error instanceof Exception || error instanceof Error
+              ? error.message
+              : 'Gagal membatalkan pesanan.',
+          whatsappUrl: null,
+        })
+      }
+    }
+
+    return results
+  }
+
+  /**
+   * Moves multiple orders all-or-nothing, strictly limited to `picked_up -> in_inspection`
+   * and `ready_for_collection -> completed` (OWN-3).
+   */
+  async bulkMoveOrdersByOwner(
+    owner: User,
+    orderIds: number[],
+    targetStatus: typeof OrderStatus.IN_INSPECTION | typeof OrderStatus.COMPLETED
+  ): Promise<number> {
+    if (!owner.canAccessAdmin()) {
+      throw new Exception('Hanya pemilik yang dapat memindahkan pesanan.', { status: 403 })
+    }
+
+    const expectedSource =
+      targetStatus === OrderStatus.IN_INSPECTION
+        ? OrderStatus.PICKED_UP
+        : targetStatus === OrderStatus.COMPLETED
+          ? OrderStatus.READY_FOR_COLLECTION
+          : null
+
+    if (!expectedSource) {
+      throw new Exception('Tujuan pindah massal tidak diizinkan.', { status: 409 })
+    }
+
+    const uniqueIds = [...new Set(orderIds)]
+    const { default: TripService } = await import('#services/trip_service')
+
+    const movedCount = await db.transaction(async (transaction) => {
+      const lockedOrders = await Order.query({ client: transaction })
+        .whereIn('id', uniqueIds)
+        .forUpdate()
+
+      if (lockedOrders.length !== uniqueIds.length) {
+        throw new Exception('Sebagian pesanan tidak ditemukan.', { status: 404 })
+      }
+
+      const invalid = lockedOrders.find((order) => order.status !== expectedSource)
+      if (invalid) {
+        throw new Exception(
+          `Pesanan ${invalid.number()} berstatus "${OrderStatusLabel[invalid.status]}", harus "${OrderStatusLabel[expectedSource]}".`,
+          { status: 409 }
+        )
+      }
+
+      for (const order of lockedOrders) {
+        await this.transitionOrder(order, targetStatus, { actor: owner }, transaction)
+      }
+
+      return lockedOrders.length
+    })
+
+    TripService.clearPlanCache()
+    return movedCount
   }
 }

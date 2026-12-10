@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
+import type { OwnerCancelResult } from '#services/order_service'
 import UserTransformer from '#transformers/user_transformer'
 import { DateTime } from 'luxon'
 import SettingService, {
@@ -65,8 +66,10 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     const error: string | undefined = session?.flashMessages.get('error')
     const customerPasswordReset = session?.flashMessages.get('customerPasswordReset') as
       { customerName: string; maskedPhone: string; temporaryPassword: string } | undefined
+    const ownerCancelResults = session?.flashMessages.get('ownerCancelResults') as
+      OwnerCancelResult[] | undefined
 
-    return { success, error, customerPasswordReset }
+    return { success, error, customerPasswordReset, ownerCancelResults }
   }
 
   async handle(ctx: HttpContext, next: NextFn) {

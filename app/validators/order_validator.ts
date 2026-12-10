@@ -2,6 +2,7 @@ import vine from '@vinejs/vine'
 import type { Infer } from '@vinejs/vine/types'
 import { BagSize } from '#enums/bag_size_enum'
 import { ItemKind } from '#enums/item_kind_enum'
+import { OrderStatus } from '#enums/order_status_enum'
 
 // CUST-5: at most 20 shoes and 20 bags in one order.
 const MAX_ITEMS_PER_KIND = 20
@@ -64,6 +65,23 @@ export const unlockOrderValidator = vine.create({
     .string()
     .trim()
     .regex(/^\d{4}$/),
+})
+
+// OWN-3: owner single-order cancellation reason (3–200 characters).
+export const ownerCancelOrderValidator = vine.create({
+  reason: vine.string().trim().minLength(3).maxLength(200),
+})
+
+// OWN-3: owner bulk cancellation (1–50 orders + required reason).
+export const ownerBulkCancelOrdersValidator = vine.create({
+  orderIds: vine.array(vine.number().withoutDecimals().positive()).minLength(1).maxLength(50),
+  reason: vine.string().trim().minLength(3).maxLength(200),
+})
+
+// OWN-3: owner bulk move limited to picked_up -> in_inspection and ready_for_collection -> completed.
+export const ownerBulkMoveOrdersValidator = vine.create({
+  orderIds: vine.array(vine.number().withoutDecimals().positive()).minLength(1).maxLength(50),
+  targetStatus: vine.enum([OrderStatus.IN_INSPECTION, OrderStatus.COMPLETED] as const),
 })
 
 export type OrderDraft = Infer<typeof createOrderValidator>

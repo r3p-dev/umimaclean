@@ -223,6 +223,21 @@ router
   .group(() => {
     router.get('/admin', [controllers.OwnerSummary, 'index']).as('admin.home')
     router.get('/admin/aktivitas', [controllers.ActivityLogs, 'index']).as('admin.activity.index')
+    router.get('/admin/pesanan', [controllers.OwnerOrders, 'index']).as('admin.orders.index')
+    router
+      .post('/admin/pesanan/batal-massal', [controllers.OwnerOrders, 'bulkCancel'])
+      .as('admin.orders.bulk_cancel')
+    router
+      .post('/admin/pesanan/pindah-massal', [controllers.OwnerOrders, 'bulkMove'])
+      .as('admin.orders.bulk_move')
+    router
+      .get('/admin/pesanan/:id', [controllers.OwnerOrders, 'show'])
+      .where('id', router.matchers.number())
+      .as('admin.orders.show')
+    router
+      .post('/admin/pesanan/:id/batal', [controllers.OwnerOrders, 'cancel'])
+      .where('id', router.matchers.number())
+      .as('admin.orders.cancel')
     router
       .post('/admin/pelanggan/reset-kata-sandi', [controllers.AdminCustomerPassword, 'store'])
       .as('admin.customers.reset_password')

@@ -14,6 +14,7 @@ export const controllers = {
   OrderTracking: () => import('#controllers/order_tracking_controller'),
   Orders: () => import('#controllers/orders_controller'),
   Otp: () => import('#controllers/otp_controller'),
+  OwnerOrders: () => import('#controllers/owner_orders_controller'),
   OwnerSummary: () => import('#controllers/owner_summary_controller'),
   PasswordReset: () => import('#controllers/password_reset_controller'),
   PaymentWebhooks: () => import('#controllers/payment_webhooks_controller'),

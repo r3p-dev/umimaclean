@@ -89,6 +89,11 @@ export type ScannedRoutes = {
     'staff.phone.store': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'admin.activity.index': { paramsTuple?: []; params?: {} }
+    'admin.orders.index': { paramsTuple?: []; params?: {} }
+    'admin.orders.bulk_cancel': { paramsTuple?: []; params?: {} }
+    'admin.orders.bulk_move': { paramsTuple?: []; params?: {} }
+    'admin.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
@@ -158,6 +163,8 @@ export type ScannedRoutes = {
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'admin.activity.index': { paramsTuple?: []; params?: {} }
+    'admin.orders.index': { paramsTuple?: []; params?: {} }
+    'admin.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
@@ -214,6 +221,8 @@ export type ScannedRoutes = {
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'admin.activity.index': { paramsTuple?: []; params?: {} }
+    'admin.orders.index': { paramsTuple?: []; params?: {} }
+    'admin.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
@@ -258,6 +267,9 @@ export type ScannedRoutes = {
     'staff.walkin.pay.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.walkin.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
+    'admin.orders.bulk_cancel': { paramsTuple?: []; params?: {} }
+    'admin.orders.bulk_move': { paramsTuple?: []; params?: {} }
+    'admin.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }
     'admin.services.store': { paramsTuple?: []; params?: {} }

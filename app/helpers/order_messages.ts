@@ -48,3 +48,8 @@ export function paymentReminderText(order: { id: number; number: string }, total
   const baseUrl = env.get('APP_URL').replace(/\/$/, '')
   return `Pengingat pembayaran pesanan ${order.number} sebesar ${formatRupiah(total)}. Rincian dan pembayaran: ${baseUrl}/pesanan/${order.id}/bayar`
 }
+
+// MSG-1.5 (OWN-3): sent when the owner cancels an order the customer was already told about.
+export function cancelledByShopText(order: { id: number; number: string }, reason: string) {
+  return `Mohon maaf, pesanan ${order.number} dibatalkan oleh toko. Alasan: ${reason}. Jika ada pertanyaan, silakan hubungi kami melalui WhatsApp.`
+}

@@ -16,7 +16,7 @@ export interface SendMessageResult {
 
 // What a message is, for the log line written instead of its text outside development.
 export type MessageKind =
-  'otp' | 'order_received' | 'courier_en_route' | 'bill' | 'payment_reminder'
+  'otp' | 'order_received' | 'courier_en_route' | 'bill' | 'payment_reminder' | 'cancelled_by_shop'
 
 export default class WhatsAppService {
   isEnabled(): boolean {

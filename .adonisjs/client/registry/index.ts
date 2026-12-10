@@ -518,6 +518,36 @@ const routes = {
     tokens: [[0,"admin"],[0,"aktivitas"]],
     types: placeholder as Registry['admin.activity.index']['types'],
   },
+  'admin.orders.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/pesanan',
+    tokens: [[0,"admin"],[0,"pesanan"]],
+    types: placeholder as Registry['admin.orders.index']['types'],
+  },
+  'admin.orders.bulk_cancel': {
+    methods: ["POST"],
+    pattern: '/admin/pesanan/batal-massal',
+    tokens: [[0,"admin"],[0,"pesanan"],[0,"batal-massal"]],
+    types: placeholder as Registry['admin.orders.bulk_cancel']['types'],
+  },
+  'admin.orders.bulk_move': {
+    methods: ["POST"],
+    pattern: '/admin/pesanan/pindah-massal',
+    tokens: [[0,"admin"],[0,"pesanan"],[0,"pindah-massal"]],
+    types: placeholder as Registry['admin.orders.bulk_move']['types'],
+  },
+  'admin.orders.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/pesanan/:id',
+    tokens: [[0,"admin"],[0,"pesanan"],[1,"id"]],
+    types: placeholder as Registry['admin.orders.show']['types'],
+  },
+  'admin.orders.cancel': {
+    methods: ["POST"],
+    pattern: '/admin/pesanan/:id/batal',
+    tokens: [[0,"admin"],[0,"pesanan"],[1,"id"],[0,"batal"]],
+    types: placeholder as Registry['admin.orders.cancel']['types'],
+  },
   'admin.customers.reset_password': {
     methods: ["POST"],
     pattern: '/admin/pelanggan/reset-kata-sandi',

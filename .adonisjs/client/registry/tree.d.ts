@@ -141,6 +141,13 @@ export interface ApiDefinition {
     activity: {
       index: typeof routes['admin.activity.index']
     }
+    orders: {
+      index: typeof routes['admin.orders.index']
+      bulkCancel: typeof routes['admin.orders.bulk_cancel']
+      bulkMove: typeof routes['admin.orders.bulk_move']
+      show: typeof routes['admin.orders.show']
+      cancel: typeof routes['admin.orders.cancel']
+    }
     customers: {
       resetPassword: typeof routes['admin.customers.reset_password']
     }

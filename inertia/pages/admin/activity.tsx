@@ -127,10 +127,14 @@ export default function AdminActivityPage({ logs, categories, filters }: Props) 
                       </div>
 
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-                        {item.orderNumber && (
-                          <span className="font-mono text-xs font-semibold text-foreground">
+                        {item.orderId && item.orderNumber && (
+                          <Link
+                            route="admin.orders.show"
+                            routeParams={{ id: item.orderId }}
+                            className="font-mono text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                          >
                             {item.orderNumber}
-                          </span>
+                          </Link>
                         )}
                         <p className="text-foreground">{item.description}</p>
                       </div>
