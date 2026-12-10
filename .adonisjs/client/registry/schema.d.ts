@@ -1113,6 +1113,110 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/owner_summary_controller').default['index']>>>
     }
   }
+  'admin.reports.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/laporan'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
+    }
+  }
+  'admin.reports.costs.store': {
+    methods: ["POST"]
+    pattern: '/admin/laporan/biaya'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/operating_cost_validator').operatingCostValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/operating_cost_validator').operatingCostValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['storeCost']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['storeCost']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['storeCost']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.reports.costs.update': {
+    methods: ["PUT"]
+    pattern: '/admin/laporan/biaya/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/operating_cost_validator').operatingCostValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/operating_cost_validator').operatingCostValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['updateCost']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['updateCost']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['updateCost']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.reports.costs.destroy': {
+    methods: ["DELETE"]
+    pattern: '/admin/laporan/biaya/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['destroyCost']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['destroyCost']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['destroyCost']>>>
+    }
+  }
+  'admin.exports.orders': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/ekspor/pesanan'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['orders']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['orders']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['orders']>>>
+    }
+  }
+  'admin.exports.customers': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/ekspor/pelanggan'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['customers']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['customers']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['customers']>>>
+    }
+  }
+  'admin.exports.reports': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/ekspor/laporan'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['reports']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['reports']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['reports']>>>
+    }
+  }
+  'admin.exports.activity': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/ekspor/aktivitas'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['activity']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['activity']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/exports_controller').default['activity']>>>
+    }
+  }
   'admin.activity.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/aktivitas'

@@ -1,7 +1,13 @@
 import { useState, type ReactNode, type SyntheticEvent } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { Head, router, usePage } from '@inertiajs/react'
-import { IconBrandWhatsapp, IconReceipt, IconSearch, IconX } from '@tabler/icons-react'
+import {
+  IconBrandWhatsapp,
+  IconDownload,
+  IconReceipt,
+  IconSearch,
+  IconX,
+} from '@tabler/icons-react'
 import type { OwnerOrderListPage } from '#services/order_service'
 import { urlFor } from '~/client'
 import Note from '~/components/atoms/note'
@@ -133,7 +139,28 @@ export default function AdminOrdersIndex({ orders, stages, sources, filters }: P
   return (
     <>
       <Head title="Pesanan Pemilik" />
-      <OwnerPageHeader title="Pesanan" />
+      <OwnerPageHeader
+        title="Pesanan"
+        actions={
+          <a
+            href={urlFor(
+              'admin.exports.orders',
+              {},
+              {
+                qs: {
+                  stage: filters.stage || undefined,
+                  source: filters.source || undefined,
+                  search: filters.search || undefined,
+                },
+              }
+            )}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            <IconDownload aria-hidden="true" className="mr-1.5 size-4" />
+            Ekspor Excel
+          </a>
+        }
+      />
 
       <div className="flex flex-col gap-6">
         <div>

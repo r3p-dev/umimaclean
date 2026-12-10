@@ -139,6 +139,20 @@ export interface ApiDefinition {
   }
   admin: {
     home: typeof routes['admin.home']
+    reports: {
+      index: typeof routes['admin.reports.index']
+      costs: {
+        store: typeof routes['admin.reports.costs.store']
+        update: typeof routes['admin.reports.costs.update']
+        destroy: typeof routes['admin.reports.costs.destroy']
+      }
+    }
+    exports: {
+      orders: typeof routes['admin.exports.orders']
+      customers: typeof routes['admin.exports.customers']
+      reports: typeof routes['admin.exports.reports']
+      activity: typeof routes['admin.exports.activity']
+    }
     activity: {
       index: typeof routes['admin.activity.index']
     }

@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import { Head, router } from '@inertiajs/react'
-import { IconAlertTriangle, IconHistoryToggle } from '@tabler/icons-react'
+import { IconAlertTriangle, IconDownload, IconHistoryToggle } from '@tabler/icons-react'
 import type { ActivityLogPage } from '#services/owner_report_service'
 import { urlFor } from '~/client'
 import OwnerPageHeader from '~/components/organisms/owner_page_header'
 import OwnerLayout from '~/components/templates/owner_layout'
 import { Badge } from '~/components/ui/badge'
-import { Button } from '~/components/ui/button'
+import { Button, buttonVariants } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
 
 type Props = {
@@ -48,7 +48,22 @@ export default function AdminActivityPage({ logs, categories, filters }: Props) 
   return (
     <>
       <Head title="Aktivitas Staf" />
-      <OwnerPageHeader title="Aktivitas Staf" />
+      <OwnerPageHeader
+        title="Aktivitas Staf"
+        actions={
+          <a
+            href={urlFor(
+              'admin.exports.activity',
+              {},
+              { qs: { category: filters.category || undefined } }
+            )}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            <IconDownload aria-hidden="true" className="mr-1.5 size-4" />
+            Ekspor Excel
+          </a>
+        }
+      />
 
       <div className="flex flex-col gap-6">
         <div>

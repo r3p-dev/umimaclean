@@ -5,6 +5,7 @@ import {
   IconBrandWhatsapp,
   IconCheck,
   IconCopy,
+  IconDownload,
   IconKey,
   IconSearch,
   IconSend,
@@ -203,14 +204,33 @@ export default function AdminCustomers({ customers, filters }: Props) {
         title="Pelanggan"
         status="Riwayat belanja, segmen keaktifan, dan pengingat kembali."
         actions={
-          <Button
-            type="button"
-            isDisabled={selectedIds.length === 0 || isLoadingPreview}
-            onPress={openReminderPreview}
-          >
-            <IconSend aria-hidden="true" className="mr-1.5 size-4" />
-            Ingatkan ({selectedIds.length})
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={urlFor(
+                'admin.exports.customers',
+                {},
+                {
+                  qs: {
+                    search: filters.search || undefined,
+                    segment: filters.segment !== 'all' ? filters.segment : undefined,
+                    threshold: filters.threshold,
+                  },
+                }
+              )}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              <IconDownload aria-hidden="true" className="mr-1.5 size-4" />
+              Ekspor Excel
+            </a>
+            <Button
+              type="button"
+              isDisabled={selectedIds.length === 0 || isLoadingPreview}
+              onPress={openReminderPreview}
+            >
+              <IconSend aria-hidden="true" className="mr-1.5 size-4" />
+              Ingatkan ({selectedIds.length})
+            </Button>
+          </div>
         }
       />
 

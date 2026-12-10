@@ -223,6 +223,28 @@ router
 router
   .group(() => {
     router.get('/admin', [controllers.OwnerSummary, 'index']).as('admin.home')
+    router.get('/admin/laporan', [controllers.Reports, 'index']).as('admin.reports.index')
+    router
+      .post('/admin/laporan/biaya', [controllers.Reports, 'storeCost'])
+      .as('admin.reports.costs.store')
+    router
+      .put('/admin/laporan/biaya/:id', [controllers.Reports, 'updateCost'])
+      .where('id', router.matchers.number())
+      .as('admin.reports.costs.update')
+    router
+      .delete('/admin/laporan/biaya/:id', [controllers.Reports, 'destroyCost'])
+      .where('id', router.matchers.number())
+      .as('admin.reports.costs.destroy')
+    router.get('/admin/ekspor/pesanan', [controllers.Exports, 'orders']).as('admin.exports.orders')
+    router
+      .get('/admin/ekspor/pelanggan', [controllers.Exports, 'customers'])
+      .as('admin.exports.customers')
+    router
+      .get('/admin/ekspor/laporan', [controllers.Exports, 'reports'])
+      .as('admin.exports.reports')
+    router
+      .get('/admin/ekspor/aktivitas', [controllers.Exports, 'activity'])
+      .as('admin.exports.activity')
     router.get('/admin/aktivitas', [controllers.ActivityLogs, 'index']).as('admin.activity.index')
     router.get('/admin/pesanan', [controllers.OwnerOrders, 'index']).as('admin.orders.index')
     router
