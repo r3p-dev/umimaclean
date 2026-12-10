@@ -139,3 +139,69 @@ Tests  8 passed (8)
 ### Decisions & deviations (Stop 2)
 
 - `D127`: bulk cancel uses per-order transactions & results (returning per-order `wa.me` links when `WHATSAPP_ENABLED=false`), while bulk move is all-or-nothing (`picked_up → in_inspection` and `ready_for_collection → completed`); `shouldNotify` (`MSG-1.5`) is decided inside the transaction before `paid` → `refund_due`; `OrderService` resolves `PaymentService` & `TripService` lazily to avoid circular DI/ESM imports.
+
+---
+
+## Stop 3 — Payment correction, reconciliation, seed data (OWN-4, OWN-5)
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| OWN-4 (payment correction on `/admin/pesanan/:id`, required reason, sensitive activity log, `unpaid → paid` with `awaiting_payment → in_cleaning`, `PAY-4`, `PAY-7`, refuses cancelled/non-`awaiting_payment`) | PASS | `node scripts/evidence_run.ts M10a stop3-tests-2 -- sh -c 'EVIDENCE_MILESTONE=M10a node ace test --files="owner_payment_reconciliation.spec.ts,owner_reconciliation.spec.ts,owner_stop3_flow.spec.ts"'` | see below |
+| OWN-5 (`/admin/rekonsiliasi`, 5 review flags, re-check, advance paid order, mark refunded, resolve mismatch, retry cancel, mark handled, disabled Belibayar buttons when unconfigured) | PASS | `node scripts/evidence_run.ts M10a stop3-tests-2 -- sh -c 'EVIDENCE_MILESTONE=M10a node ace test --files="owner_payment_reconciliation.spec.ts,owner_reconciliation.spec.ts,owner_stop3_flow.spec.ts"'` | see below |
+
+Excerpt for `OWN-4`, `OWN-5` (`tmp/evidence/M10a/logs/stop3-tests-2.log`):
+
+```text
+unit / PaymentService owner correction & reconciliation (OWN-4, OWN-5, PAY-4, PAY-7) (tests/unit/owner_payment_reconciliation.spec.ts)
+  ✔ correctPayment edits method/channel/amount without changing status, and sets unpaid -> paid with side effects (OWN-4) (97.08ms)
+  ✔ reconciliation lists all 5 flags and executes recheck, advance, refund, mismatch, retry cancel, and mark handled (OWN-5) (107.72ms)
+
+functional / Owner payment correction & reconciliation routes (OWN-4, OWN-5) (tests/functional/owner_reconciliation.spec.ts)
+  ✔ guest, customer, and staff are refused on /admin/rekonsiliasi* and payment correction (120.45ms)
+  ✔ owner views reconciliation, resolves refund_due, and corrects order payment (OWN-4, OWN-5) (96.19ms)
+
+browser / Owner Stop 3 Browser Flow (OWN-4, OWN-5) (tests/browser/owner_stop3_flow.spec.ts)
+❯ Executed 1 seeders
+8:41:37 AM [vite] (ssr) connected.
+  ✔ owner views reconciliation flags on /admin/rekonsiliasi, marks refund_due refunded, and corrects a payment on /admin/pesanan/:id (7s)
+❯ Reverted 19 migrations (90 ms)
+
+ PASSED 
+
+Tests  5 passed (5)
+```
+
+### Run & view (Stop 3)
+
+1. Run `node ace migration:fresh --seed` to populate the 5 reconciliation flag demo orders (`seed-recon-*`).
+2. Sign in as owner at `/staf/masuk` and open `Rekonsiliasi` (`/admin/rekonsiliasi`) to inspect all 5 flags, click an order number to open `/admin/pesanan/:id`, and click `Koreksi` on any payment row.
+
+### Screens (Stop 3)
+
+- `/admin/rekonsiliasi` at 360 px: mobile stacked cards showing all 5 reconciliation flags (`Kedaluwarsa belum ditutup`, `Lunas tapi pesanan menunggu`, `Gagal dibatalkan`, `Nominal tidak cocok`, `Perlu refund`) with action buttons (`tmp/evidence/M10a/screenshots/owner_reconciliation_360.png`).
+- `/admin/rekonsiliasi` at 1440 px: owner sidebar with `Rekonsiliasi` active and full-width QRIS reconciliation list with linked order numbers and customer names (`tmp/evidence/M10a/screenshots/owner_reconciliation_1440.png`).
+
+### How it works (Stop 3)
+
+- Payment correction (`POST /admin/pesanan/:orderId/pembayaran/:id/koreksi`): `middleware.admin()` → `OwnerOrdersController.correctPayment` → `ownerPaymentCorrectionValidator` → `PaymentService.correctPayment` (locks payment scoped by `orderId` + order, updates method/channel/amount, optionally transitions `pending`/`expired`/`failed`/`cancelled`/`cancel_failed` → `paid` via `transitionPayment` + `#advanceOrderOnPaid` when `order.status === 'awaiting_payment'`, records sensitive `ActivityLog`, and runs `#completePaidPaymentSideEffects` after commit).
+- Reconciliation (`/admin/rekonsiliasi*`): `middleware.admin()` → `PaymentReconciliationController` → `PaymentService.{listReconciliationPayments,recheckQrisPayment,advancePaidOrder,markPaymentRefunded,resolveAmountMismatch,retryFailedCancel,markCancelFailedHandled}`.
+
+### Code tour (Stop 3)
+
+- `app/services/payment_service.ts`: extracted `#advanceOrderOnPaid` & `#completePaidPaymentSideEffects` shared across `recordCashPayment`, `applyQrisStatus`, `correctPayment`, and `resolveAmountMismatch`; added `correctPayment`, `listReconciliationPayments`, and reconciliation actions.
+- `app/validators/payment_validator.ts`: `ownerPaymentCorrectionValidator`, `reconciliationNoteValidator`, `reconciliationResolveMismatchValidator`.
+- `app/controllers/owner_orders_controller.ts`, `app/controllers/payment_reconciliation_controller.ts`, `start/routes.ts`: nested correction route and 7 reconciliation routes.
+- `inertia/pages/admin/orders/show.tsx`, `inertia/pages/admin/reconciliation.tsx`, `inertia/lib/navigation/owner_links.ts`: correction dialog and `/admin/rekonsiliasi` UI.
+- `database/seeders/order_seeder.ts`: seeded 5 demo QRIS orders covering all reconciliation flags.
+- `tests/unit/owner_payment_reconciliation.spec.ts`, `tests/functional/owner_reconciliation.spec.ts`, `tests/browser/owner_stop3_flow.spec.ts`: unit, functional, and browser tests.
+
+### Decisions & deviations (Stop 3)
+
+- `D128`: extracted `#advanceOrderOnPaid` + `#completePaidPaymentSideEffects` in `PaymentService`; `paid_order_waiting` can be resolved both by `recheckQrisPayment` (when Belibayar keys exist) and by `advancePaidOrder` ("Lanjutkan pesanan", works even without Belibayar keys); reconciliation list shows a 30-day server-side window plus any older unresolved flagged charges.
+
+## Known limitations / deferred
+
+- M10a is checkpoint `a` of `0.10.0` (no version bump yet; `0.10.0` ships at the end of M10b).
+- Live Belibayar sandbox 1x check (`docs/evidence/M8/EVIDENCE.md`) still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.

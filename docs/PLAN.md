@@ -23,7 +23,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M7 | 0.7.0 | Workshop | done | v0.7.0 | 16 |
 | M8 | 0.8.0 | Payments | done | v0.8.0 | 24 |
 | M9 | 0.9.0 | Walk-in orders | done | v0.9.0 | 16 |
-| M10a | 0.10.0 | Owner area: orders, money, activity | in progress | – | 18 |
+| M10a | 0.10.0 | Owner area: orders, money, activity | done | – | 18 |
 | M10b | 0.10.0 | Owner area: customers, reports, staff accounts | not started | – | 18 |
 | M11 | 0.11.0 | Live updates and jobs | not started | – | 10 |
 | M12 | 1.0.0 | Hardening and release | not started | – | 20 |
@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M10a: Owner area: orders, money, activity** (section M10a below). M9 is done (`v0.9.0`, confirmed).
+**M10b: Owner area: customers, reports, staff accounts** (section M10b below). M10a is done (checkpoint `a` of `0.10.0`, 2026-12-10; no version bump yet).
 
-**Handoff** (M10a start, 2026-12-10):
+**Handoff** (M10a done, 2026-12-10):
 
-- Done: M9 (`v0.9.0`) confirmed; M10a starting.
-- Next: **Stop 1** — `OWN-1` (`/admin/aktivitas`, `ActivityLog` cleanup & `activity_category_enum`), `OWN-2` (`/admin` real metrics + `inactive_customer_days` setting), `MSG-2` (test over every message kind proving nothing is sent to staff/owner phones); then **Stop 2** (`OWN-3`, `MSG-1.5`) and **Stop 3** (`OWN-4`, `OWN-5`).
+- Done, M10a (`OWN-1`…`OWN-5`, `MSG-1.5`, `MSG-2`): standardized `ActivityCategory` enum & `/admin/aktivitas` (`OWN-1`, `D126`), real `/admin` summary metrics (`OWN-2`, `D126`), `MSG-2` test across all message kinds, `/admin/pesanan` + `/admin/pesanan/:id` with single/bulk cancel, bulk move, and `MSG-1.5` (`OWN-3`, `D127`), payment correction (`OWN-4`, `D128`), `/admin/rekonsiliasi` (`OWN-5`, `D128`) + seeded reconciliation flags, `docs/evidence/M10a/EVIDENCE.md`, `CHANGELOG.md` `Unreleased`.
+- Next: **M10b** (`OWN-6`, `OWN-8` payment methods & inactivity threshold, `OWN-10`…`OWN-12`, `OWN-14`, `STAFF-16`, `MSG-1.6` come-back reminder; ends with `0.10.0` bump). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
 
 ## M0: Spikes and plan
 
