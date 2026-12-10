@@ -3,6 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import User from '#models/user'
 import Setting from '#models/setting'
 import ActivityLog from '#models/activity_log'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import { Role } from '#enums/role_enum'
 
 function createUser(phone: string, role: Role) {
@@ -21,11 +22,11 @@ test.group('Store Settings & Pickup Slots (OWN-8, SLOT-2)', (group) => {
     return testUtils.db().wrapInGlobalTransaction()
   })
 
-  test('/admin/pengaturan redirects to /admin/pengaturan/toko', async ({ client }) => {
+  test('/admin/pengaturan renders staff accounts page for owner (OWN-10)', async ({ client }) => {
     const owner = await createUser('6281299990020', Role.ADMIN)
-    const response = await client.get('/admin/pengaturan').loginAs(owner).redirects(0)
-    response.assertStatus(302)
-    response.assertHeader('location', '/admin/pengaturan/toko')
+    const response = await client.get('/admin/pengaturan').loginAs(owner).withInertia()
+    response.assertStatus(200)
+    response.assertInertiaComponent('admin/settings/staff')
   })
 
   test('guest is redirected to staff login when opening /admin/pengaturan/toko', async ({
@@ -123,5 +124,69 @@ test.group('Store Settings & Pickup Slots (OWN-8, SLOT-2)', (group) => {
     const response = await client.get('/admin/pengaturan/toko').withInertia().loginAs(owner)
     assert.notProperty(response.inertiaProps, 'pickupDays')
     assert.isNull(await Setting.findBy('key', 'pickup_days'))
+  })
+
+  test('OWN-8 / PAY-5: owner updates payment methods and inactivity threshold, logged as SETTING; staff and customer refused', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await createUser('6281299990026', Role.ADMIN)
+    const staff = await createUser('6281311110027', Role.STAFF)
+    const customer = await createUser('6282111110028', Role.CUSTOMER)
+
+    const staffMethodsRes = await client
+      .put('/admin/pengaturan/pembayaran')
+      .loginAs(staff)
+      .withCsrfToken()
+      .json({ qris: false, cash: true })
+    staffMethodsRes.assertStatus(403)
+
+    const customerDaysRes = await client
+      .put('/admin/pengaturan/pelanggan-tidak-aktif')
+      .loginAs(customer)
+      .withCsrfToken()
+      .json({ days: 90 })
+    customerDaysRes.assertStatus(403)
+
+    const methodsRes = await client
+      .put('/admin/pengaturan/pembayaran')
+      .header('Referer', '/admin/pengaturan/toko')
+      .loginAs(owner)
+      .withCsrfToken()
+      .json({ qris: false, cash: true })
+      .redirects(0)
+    methodsRes.assertStatus(302)
+
+    const methodsSetting = await Setting.findByOrFail('key', 'payment_methods')
+    assert.deepEqual(methodsSetting.value, { qris: false, cash: true })
+
+    const daysRes = await client
+      .put('/admin/pengaturan/pelanggan-tidak-aktif')
+      .header('Referer', '/admin/pengaturan/toko')
+      .loginAs(owner)
+      .withCsrfToken()
+      .json({ days: 90 })
+      .redirects(0)
+    daysRes.assertStatus(302)
+
+    const daysSetting = await Setting.findByOrFail('key', 'inactive_customer_days')
+    assert.deepEqual(daysSetting.value, { days: 90 })
+
+    const invalidDaysRes = await client
+      .put('/admin/pengaturan/pelanggan-tidak-aktif')
+      .header('Referer', '/admin/pengaturan/toko')
+      .loginAs(owner)
+      .withCsrfToken()
+      .json({ days: 45 })
+      .redirects(0)
+    invalidDaysRes.assertStatus(302)
+    const unchangedDays = await Setting.findByOrFail('key', 'inactive_customer_days')
+    assert.deepEqual(unchangedDays.value, { days: 90 })
+
+    const logs = await ActivityLog.query()
+      .where('user_id', owner.id)
+      .where('category', ActivityCategory.SETTING)
+    assert.isTrue(logs.some((log) => log.action === 'settings.payment_methods.update'))
+    assert.isTrue(logs.some((log) => log.action === 'settings.inactive_customer_days.update'))
   })
 })

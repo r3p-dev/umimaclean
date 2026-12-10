@@ -57,3 +57,14 @@ export const openingHoursValidator = vine.create({
     })
     .use(closureWindow()),
 })
+
+export const paymentMethodsValidator = vine.create({
+  qris: vine.boolean(),
+  cash: vine.boolean(),
+})
+
+export const INACTIVE_CUSTOMER_DAY_OPTIONS = [30, 60, 90, 180] as const
+
+export const inactiveCustomerDaysValidator = vine.create({
+  days: vine.number().in([...INACTIVE_CUSTOMER_DAY_OPTIONS]),
+})

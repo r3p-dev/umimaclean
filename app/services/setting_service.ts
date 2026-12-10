@@ -3,7 +3,12 @@ import { ActivityCategory } from '#enums/activity_category_enum'
 import ActivityLog from '#models/activity_log'
 import Setting from '#models/setting'
 import type User from '#models/user'
-import { openingHoursValidator, storeSettingValidator } from '#validators/setting_validator'
+import {
+  inactiveCustomerDaysValidator,
+  openingHoursValidator,
+  paymentMethodsValidator,
+  storeSettingValidator,
+} from '#validators/setting_validator'
 
 export interface StoreInfoSetting {
   [key: string]: string | number
@@ -170,5 +175,66 @@ export default class SettingService {
     })
 
     return validated
+  }
+
+  async updatePaymentMethodSettings(actor: User, payload: unknown): Promise<PaymentMethodsSetting> {
+    const current = await this.getPaymentMethodSettings()
+    const validated = await paymentMethodsValidator.validate(payload)
+    const next: PaymentMethodsSetting = {
+      qris: validated.qris,
+      cash: validated.cash,
+    }
+
+    await Setting.updateOrCreate({ key: 'payment_methods' }, { value: next })
+
+    const diffs: string[] = []
+    if (current.qris !== next.qris) {
+      diffs.push(
+        `QRIS: ${current.qris ? 'Aktif' : 'Nonaktif'} → ${next.qris ? 'Aktif' : 'Nonaktif'}`
+      )
+    }
+    if (current.cash !== next.cash) {
+      diffs.push(
+        `Tunai: ${current.cash ? 'Aktif' : 'Nonaktif'} → ${next.cash ? 'Aktif' : 'Nonaktif'}`
+      )
+    }
+
+    await ActivityLog.create({
+      userId: actor.id,
+      category: ActivityCategory.SETTING,
+      action: 'settings.payment_methods.update',
+      description:
+        diffs.length > 0
+          ? `Mengubah metode pembayaran (${diffs.join(', ')})`
+          : 'Memperbarui metode pembayaran',
+      isSensitive: false,
+    })
+
+    return next
+  }
+
+  async updateInactiveCustomerDays(actor: User, payload: unknown): Promise<number> {
+    const current = await this.getInactiveCustomerDays()
+    const validated = await inactiveCustomerDaysValidator.validate(payload)
+
+    await Setting.updateOrCreate(
+      { key: 'inactive_customer_days' },
+      { value: { days: validated.days } }
+    )
+
+    const description =
+      current !== validated.days
+        ? `Mengubah ambang pelanggan tidak aktif (${current} hari → ${validated.days} hari)`
+        : `Memperbarui ambang pelanggan tidak aktif (${validated.days} hari)`
+
+    await ActivityLog.create({
+      userId: actor.id,
+      category: ActivityCategory.SETTING,
+      action: 'settings.inactive_customer_days.update',
+      description,
+      isSensitive: false,
+    })
+
+    return validated.days
   }
 }
