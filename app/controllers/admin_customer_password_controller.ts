@@ -22,6 +22,6 @@ export default class AdminCustomerPasswordController {
       temporaryPassword,
     })
     session.flash('success', `Kata sandi sementara untuk ${user.fullName} berhasil dibuat.`)
-    return response.redirect().toRoute('admin.home')
+    return response.redirect().toRoute('admin.customers.index')
   }
 }

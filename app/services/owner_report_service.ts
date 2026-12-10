@@ -6,6 +6,7 @@ import { OrderStatus } from '#enums/order_status_enum'
 import { PaymentStatus } from '#enums/payment_status_enum'
 import { Role, STAFF_ROLES } from '#enums/role_enum'
 import { ZONE } from '#helpers/opening_hours'
+import { maskPhone } from '#helpers/phone'
 import ActivityLog from '#models/activity_log'
 import SettingService from '#services/setting_service'
 
@@ -53,6 +54,45 @@ export type OwnerSummary = {
     thresholdDays: number
   }
   latestActivity: ActivityLogItem[]
+}
+
+export type CustomerSegment = 'new' | 'active' | 'inactive'
+
+export type OwnerCustomerRow = {
+  id: number
+  fullName: string
+  phoneMasked: string
+  isRegistered: boolean
+  area: string | null
+  paidOrderCount: number
+  totalSpent: number
+  moneyHeld: number
+  firstPaidAtIso: string | null
+  firstPaidAtLabel: string | null
+  lastPaidAtIso: string | null
+  lastPaidAtLabel: string | null
+  lastRemindedAtIso: string | null
+  lastRemindedAtLabel: string | null
+  segment: CustomerSegment | null
+  segmentLabel: string
+}
+
+export type OwnerCustomerListPage = {
+  items: OwnerCustomerRow[]
+  thresholdDays: number
+  segmentCounts: {
+    all: number
+    inactive: number
+    active: number
+    new: number
+    none: number
+  }
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
 }
 
 const VALID_CATEGORIES = new Set<string>(Object.values(ActivityCategory))
@@ -222,6 +262,231 @@ export default class OwnerReportService {
         thresholdDays,
       },
       latestActivity: latestActivity.items,
+    }
+  }
+
+  /**
+   * Lists customers with paid-order aggregates, money held, primary area, segments, and server-side
+   * search/filter/pagination (OWN-6, D126, D131).
+   */
+  async listCustomers(options: {
+    search?: string | null
+    segment?: string | null
+    thresholdDays?: number | null
+    page?: number
+    perPage?: number
+    now?: DateTime
+  }): Promise<OwnerCustomerListPage> {
+    const jakartaNow = (options.now ?? DateTime.now()).setZone(ZONE)
+    const defaultThreshold = await this.settingService.getInactiveCustomerDays()
+    const thresholdDays =
+      options.thresholdDays && [30, 60, 90, 180].includes(options.thresholdDays)
+        ? options.thresholdDays
+        : defaultThreshold
+
+    const inactiveCutoff = jakartaNow.minus({ days: thresholdDays }).toJSDate()
+    const newCutoff = jakartaNow.minus({ days: 30 }).toJSDate()
+
+    const page = Math.max(1, options.page ?? 1)
+    const perPage = Math.min(100, Math.max(1, options.perPage ?? 25))
+    const search = options.search?.trim() ?? ''
+    const segment =
+      options.segment && ['all', 'inactive', 'active', 'new', 'none'].includes(options.segment)
+        ? options.segment
+        : 'all'
+
+    const statsSubquery = db
+      .from('orders')
+      .innerJoin('payments', 'payments.order_id', 'orders.id')
+      .groupBy('orders.user_id')
+      .select('orders.user_id as user_id')
+      .select(
+        db.raw(`COUNT(*) FILTER (WHERE payments.status = ?) as paid_order_count`, [
+          PaymentStatus.PAID,
+        ])
+      )
+      .select(
+        db.raw(
+          `COALESCE(SUM(payments.amount) FILTER (WHERE payments.status = ?), 0) as total_spent`,
+          [PaymentStatus.PAID]
+        )
+      )
+      .select(
+        db.raw(
+          `COALESCE(SUM(payments.amount) FILTER (WHERE payments.status IN (?, ?)), 0) as money_held`,
+          [PaymentStatus.REFUND_DUE, PaymentStatus.AMOUNT_MISMATCH]
+        )
+      )
+      .select(
+        db.raw(`MIN(payments.paid_at) FILTER (WHERE payments.status = ?) as first_paid_at`, [
+          PaymentStatus.PAID,
+        ])
+      )
+      .select(
+        db.raw(`MAX(payments.paid_at) FILTER (WHERE payments.status = ?) as last_paid_at`, [
+          PaymentStatus.PAID,
+        ])
+      )
+
+    function buildBaseQuery() {
+      const query = db
+        .from('users')
+        .with('stats', statsSubquery)
+        .leftJoin('stats', 'stats.user_id', 'users.id')
+        .leftJoin('customer_addresses', (join) => {
+          join
+            .on('customer_addresses.user_id', 'users.id')
+            .andOnVal('customer_addresses.is_primary', true)
+        })
+        .where('users.role', Role.CUSTOMER)
+
+      if (search.length > 0) {
+        const digits = search.replace(/\D/g, '')
+        const normalizedDigits = digits.startsWith('0') ? `62${digits.slice(1)}` : digits
+        query.where((builder) => {
+          builder.whereILike('users.full_name', `%${search}%`)
+          if (digits.length > 0) {
+            builder
+              .orWhere('users.phone', 'like', `%${digits}%`)
+              .orWhere('users.phone', 'like', `%${normalizedDigits}%`)
+          }
+        })
+      }
+
+      return query
+    }
+
+    const countsRow = await db
+      .from('users')
+      .with('stats', statsSubquery)
+      .leftJoin('stats', 'stats.user_id', 'users.id')
+      .where('users.role', Role.CUSTOMER)
+      .select(db.raw('COUNT(*) as all_count'))
+      .select(
+        db.raw(
+          'COUNT(*) FILTER (WHERE stats.last_paid_at IS NOT NULL AND stats.last_paid_at < ?) as inactive_count',
+          [inactiveCutoff]
+        )
+      )
+      .select(
+        db.raw(
+          'COUNT(*) FILTER (WHERE stats.last_paid_at IS NOT NULL AND stats.last_paid_at >= ? AND stats.first_paid_at < ?) as active_count',
+          [inactiveCutoff, newCutoff]
+        )
+      )
+      .select(
+        db.raw(
+          'COUNT(*) FILTER (WHERE stats.first_paid_at IS NOT NULL AND stats.first_paid_at >= ?) as new_count',
+          [newCutoff]
+        )
+      )
+      .select(db.raw('COUNT(*) FILTER (WHERE stats.first_paid_at IS NULL) as none_count'))
+      .first()
+
+    const filteredQuery = buildBaseQuery()
+    if (segment === 'inactive') {
+      filteredQuery
+        .whereNotNull('stats.last_paid_at')
+        .where('stats.last_paid_at', '<', inactiveCutoff)
+    } else if (segment === 'active') {
+      filteredQuery
+        .whereNotNull('stats.last_paid_at')
+        .where('stats.last_paid_at', '>=', inactiveCutoff)
+        .where('stats.first_paid_at', '<', newCutoff)
+    } else if (segment === 'new') {
+      filteredQuery
+        .whereNotNull('stats.first_paid_at')
+        .where('stats.first_paid_at', '>=', newCutoff)
+    } else if (segment === 'none') {
+      filteredQuery.whereNull('stats.first_paid_at')
+    }
+
+    const totalRow = await filteredQuery.clone().count('* as total').first()
+    const total = Number(totalRow?.total ?? 0)
+    const lastPage = Math.max(1, Math.ceil(total / perPage))
+    const currentPage = Math.min(page, lastPage)
+
+    const rows = await filteredQuery
+      .select(
+        'users.id',
+        'users.full_name as fullName',
+        'users.phone',
+        db.raw('(users.password IS NOT NULL) as "isRegistered"'),
+        'users.last_reminded_at as lastRemindedAt',
+        'customer_addresses.kecamatan as area',
+        db.raw('COALESCE(stats.paid_order_count, 0) as "paidOrderCount"'),
+        db.raw('COALESCE(stats.total_spent, 0) as "totalSpent"'),
+        db.raw('COALESCE(stats.money_held, 0) as "moneyHeld"'),
+        'stats.first_paid_at as firstPaidAt',
+        'stats.last_paid_at as lastPaidAt'
+      )
+      .orderByRaw('stats.last_paid_at DESC NULLS LAST')
+      .orderBy('users.id', 'desc')
+      .limit(perPage)
+      .offset((currentPage - 1) * perPage)
+
+    const items: OwnerCustomerRow[] = rows.map((row) => {
+      const firstPaid = row.firstPaidAt
+        ? DateTime.fromJSDate(new Date(row.firstPaidAt)).setZone(ZONE).setLocale('id')
+        : null
+      const lastPaid = row.lastPaidAt
+        ? DateTime.fromJSDate(new Date(row.lastPaidAt)).setZone(ZONE).setLocale('id')
+        : null
+      const lastReminded = row.lastRemindedAt
+        ? DateTime.fromJSDate(new Date(row.lastRemindedAt)).setZone(ZONE).setLocale('id')
+        : null
+
+      let rowSegment: CustomerSegment | null = null
+      let segmentLabel = 'Belum ada pesanan lunas'
+      if (firstPaid && lastPaid) {
+        if (firstPaid.toJSDate() >= newCutoff) {
+          rowSegment = 'new'
+          segmentLabel = 'Baru (30 hari)'
+        } else if (lastPaid.toJSDate() < inactiveCutoff) {
+          rowSegment = 'inactive'
+          segmentLabel = 'Tidak aktif'
+        } else {
+          rowSegment = 'active'
+          segmentLabel = 'Aktif'
+        }
+      }
+
+      return {
+        id: Number(row.id),
+        fullName: String(row.fullName),
+        phoneMasked: maskPhone(String(row.phone)),
+        isRegistered: Boolean(row.isRegistered),
+        area: row.area ? String(row.area) : null,
+        paidOrderCount: Number(row.paidOrderCount ?? 0),
+        totalSpent: Number(row.totalSpent ?? 0),
+        moneyHeld: Number(row.moneyHeld ?? 0),
+        firstPaidAtIso: firstPaid?.toISO() ?? null,
+        firstPaidAtLabel: firstPaid ? firstPaid.toFormat('d LLL yyyy') : null,
+        lastPaidAtIso: lastPaid?.toISO() ?? null,
+        lastPaidAtLabel: lastPaid ? lastPaid.toFormat('d LLL yyyy') : null,
+        lastRemindedAtIso: lastReminded?.toISO() ?? null,
+        lastRemindedAtLabel: lastReminded ? lastReminded.toFormat('d LLL yyyy, HH.mm') : null,
+        segment: rowSegment,
+        segmentLabel,
+      }
+    })
+
+    return {
+      items,
+      thresholdDays,
+      segmentCounts: {
+        all: Number(countsRow?.all_count ?? 0),
+        inactive: Number(countsRow?.inactive_count ?? 0),
+        active: Number(countsRow?.active_count ?? 0),
+        new: Number(countsRow?.new_count ?? 0),
+        none: Number(countsRow?.none_count ?? 0),
+      },
+      meta: {
+        total,
+        perPage,
+        currentPage,
+        lastPage,
+      },
     }
   }
 }

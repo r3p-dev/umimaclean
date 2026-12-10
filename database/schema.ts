@@ -613,6 +613,7 @@ export class UserSchema extends BaseModel {
     'fullName',
     'id',
     'isActive',
+    'lastRemindedAt',
     'lastSeenAt',
     'password',
     'phone',
@@ -628,6 +629,8 @@ export class UserSchema extends BaseModel {
   declare id: number
   @column()
   declare isActive: boolean
+  @column.dateTime()
+  declare lastRemindedAt: DateTime | null
   @column.dateTime()
   declare lastSeenAt: DateTime | null
   @column({ serializeAs: null })

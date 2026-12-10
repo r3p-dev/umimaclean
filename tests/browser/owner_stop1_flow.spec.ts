@@ -35,7 +35,6 @@ test.group('Owner Stop 1 Browser Flow (OWN-1, OWN-2)', (group) => {
     await page.assertExists('text=Omzet hari ini')
     await page.assertExists('text=Laporan Layanan (30 Hari Terakhir)')
     await page.assertExists('text=Aktivitas Staf Terbaru')
-    await page.assertExists('text=Reset Kata Sandi Pelanggan')
 
     const adminAxe = await new AxeBuilder({ page }).analyze()
     assert.deepEqual(adminAxe.violations, [])

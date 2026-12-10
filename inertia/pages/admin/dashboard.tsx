@@ -1,12 +1,10 @@
-import { useState, type ReactNode } from 'react'
-import { Form, Link } from '@adonisjs/inertia/react'
+import type { ReactNode } from 'react'
+import { Link } from '@adonisjs/inertia/react'
 import { Head, usePage } from '@inertiajs/react'
 import {
   IconAlertTriangle,
   IconCheck,
-  IconCopy,
   IconHistory,
-  IconKey,
   IconReceipt,
   IconShoppingBag,
   IconTag,
@@ -14,14 +12,10 @@ import {
 } from '@tabler/icons-react'
 import type { OwnerSummary } from '#services/owner_report_service'
 import { urlFor } from '~/client'
-import CsrfField from '~/components/atoms/csrf_field'
-import Note from '~/components/atoms/note'
-import PhoneInput from '~/components/molecules/phone_input'
 import StatCard from '~/components/molecules/stat_card'
 import OwnerPageHeader from '~/components/organisms/owner_page_header'
 import OwnerLayout from '~/components/templates/owner_layout'
 import { Badge } from '~/components/ui/badge'
-import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { formatRupiah } from '~/lib/format'
 
@@ -30,21 +24,9 @@ type Props = {
 }
 
 export default function AdminDashboard({ summary }: Props) {
-  const { props, flash } = usePage()
+  const { props } = usePage()
   const user = props.user
-  const resetResult = flash?.customerPasswordReset
   const firstName = user?.fullName.split(' ')[0] ?? 'Pemilik'
-  const [copied, setCopied] = useState(false)
-
-  async function handleCopy(password: string) {
-    try {
-      await navigator.clipboard.writeText(password)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // Clipboard API unavailable; the password remains selectable in the UI.
-    }
-  }
 
   return (
     <>
@@ -197,84 +179,6 @@ export default function AdminDashboard({ summary }: Props) {
             </Card>
           </section>
         </div>
-
-        <section aria-labelledby="heading-reset-sandi">
-          <Card>
-            <CardHeader>
-              <CardTitle id="heading-reset-sandi" className="flex items-center gap-2 text-lg">
-                <IconKey className="size-5" />
-                Reset Kata Sandi Pelanggan
-              </CardTitle>
-              <CardDescription>
-                Buat kata sandi sementara jika pelanggan lupa kata sandi. Semua perangkat pelanggan
-                akan dikeluarkan dan tindakan ini dicatat di log aktivitas.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {resetResult && (
-                <Note tone="attention">
-                  <div className="flex flex-col gap-2">
-                    <p className="font-semibold">
-                      Kata sandi sementara untuk {resetResult.customerName} (
-                      {resetResult.maskedPhone})
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <code className="rounded bg-background px-2.5 py-1 font-mono text-base font-bold tracking-wider">
-                        {resetResult.temporaryPassword}
-                      </code>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 gap-1.5"
-                        onPress={() => handleCopy(resetResult.temporaryPassword)}
-                      >
-                        {copied ? (
-                          <IconCheck className="size-4" />
-                        ) : (
-                          <IconCopy className="size-4" />
-                        )}
-                        {copied ? 'Tersalin' : 'Salin'}
-                      </Button>
-                    </div>
-                    <p className="text-xs">
-                      Kata sandi ini hanya ditampilkan sekali. Segera kirimkan ke pelanggan melalui
-                      WhatsApp.
-                    </p>
-                  </div>
-                </Note>
-              )}
-
-              <Form
-                route="admin.customers.reset_password"
-                resetOnSuccess
-                className="flex flex-col gap-4 sm:flex-row sm:items-end"
-              >
-                {({ errors, processing }) => (
-                  <>
-                    <CsrfField />
-                    <div className="flex-1">
-                      <PhoneInput
-                        id="reset-customer-phone"
-                        name="phone"
-                        label="Nomor WhatsApp pelanggan"
-                        error={errors.phone}
-                        required
-                      />
-                    </div>
-                    <Button
-                      type="submit"
-                      isDisabled={processing}
-                      className="h-11 shrink-0 text-base"
-                    >
-                      {processing ? 'Memproses…' : 'Buat Kata Sandi Sementara'}
-                    </Button>
-                  </>
-                )}
-              </Form>
-            </CardContent>
-          </Card>
-        </section>
       </div>
     </>
   )

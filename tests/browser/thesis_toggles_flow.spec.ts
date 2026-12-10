@@ -154,6 +154,7 @@ test.group('Thesis toggles browser journeys (0.6.1)', (group) => {
     await adminPage.locator('input[name="password"]').fill('password123')
     await adminPage.getByRole('button', { name: 'Masuk' }).click()
     await adminPage.waitForURL('**/admin', { waitUntil: 'commit' })
+    await adminPage.goto('/admin/pelanggan')
     await adminPage.locator('input[name="phone"]').waitFor({ state: 'visible' })
 
     await adminPage.locator('input[name="phone"]').fill('081299991111')

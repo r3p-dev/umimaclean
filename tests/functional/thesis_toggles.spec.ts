@@ -207,7 +207,7 @@ test.group('Thesis toggles (WHATSAPP_ENABLED, TURNSTILE_ENABLED, owner reset)', 
       .form({ phone: '081288887777' })
 
     response.assertStatus(302)
-    response.assertHeader('location', '/admin')
+    response.assertHeader('location', '/admin/pelanggan')
 
     const resetInfo = response.flashMessages().customerPasswordReset as
       { customerName: string; maskedPhone: string; temporaryPassword: string } | undefined
