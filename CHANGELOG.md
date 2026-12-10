@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.10.0] - 2026-12-10
 
 ### Added
 
@@ -12,8 +12,18 @@ All notable changes to this project are documented here. The format follows
 - Owner QRIS reconciliation (`/admin/rekonsiliasi`, `OWN-5`, `D128`): 30-day QRIS window plus unresolved flagged charges (`refund_due`, `cancel_failed`, `amount_mismatch`, `paid_order_waiting`, `pending_expired`) with re-check, advance order, mark refunded, resolve mismatch (accept or refund), retry cancel, and mark handled actions (plus demo fixtures in `OrderSeeder`).
 - Owner orders console (`/admin/pesanan`, `/admin/pesanan/:id`, `OWN-3`, `ORD-3`, `PAY-4`, `PAY-7`, `MSG-1.5`, `D127`): stage/source filters, normalized phone/name/`UMC-*` search, server-side pagination, order detail with customer order history and `"belum daftar"` indicator, single & bulk cancel (clearing active trips + `TripService` cache, moving `paid` → `refund_due`, cancelling live QRIS after commit, and sending `cancelledByShopText` or `wa.me` links only when the customer was already notified), all-or-nothing bulk move (`picked_up → in_inspection`, `ready_for_collection → completed`), and order links from `/admin` & `/admin/aktivitas`.
 - Owner activity log (`/admin/aktivitas`, `OWN-1`, `D126`): standardized `ActivityCategory` enum (`auth`, `order`, `payment`, `service`, `setting`, `area`, `account`, `cost`) with Indonesian labels, fixed missing `orderId` on `OrderService.transitionOrder` and `TripService.markArrived`, category filter, sensitive flags, server-side pagination, and customer-action exclusion.
-- Owner dashboard summary (`/admin`, `OWN-2`, `D126`): real-time Asia/Jakarta today metrics (revenue, paid transactions, orders created, average per transaction), 30-day active-bill services report, inactive customer count (configurable `inactive_customer_days` setting, default 60, including passwordless walk-in accounts), and latest 10 staff activity entries.
+- Owner dashboard summary (`/admin`, `OWN-2`, `D126`): real-time Asia/Jakarta today metrics (revenue, paid transactions, orders created, average per transaction), 30-day active-bill services report, inactive customer count (configurable `inactive_customer_days` setting, default 60, including walk-in accounts), and latest 10 staff activity entries.
 - `MSG-2` test coverage proving all WhatsApp `MessageKind` triggers send only to customer phones, never to staff or owner phones.
+- Store settings rest (`/admin/pengaturan/toko`, `OWN-8`, `PAY-5`): QRIS/cash payment method toggles and `30/60/90/180`-day customer inactivity threshold, logged under `ActivityCategory.SETTING`.
+- Staff accounts management (`/admin/pengaturan`, `OWN-10`, `ACC-5`): create, edit name, reset temporary password, change phone without OTP, deactivate/reactivate (with active-trip guard, all-user phone uniqueness check, and `ACC-5` session/token clearing), and `last_seen_at` display.
+- Staff 7-day work history (`/staf/riwayat`) and docked mobile menu sheet (`StaffMenuSheet`, `STAFF-16`, `D130`), sharing `STAFF_NAVIGATION` and `inertia/lib/staff/map_app.ts`.
+- Owner customers page (`/admin/pelanggan`, `OWN-6`, `OWN-14`, `MSG-1.6`, `D131`): paid-order aggregates, money held (`refund_due` + `amount_mismatch`), primary area, mutually exclusive segments (`Baru (30 hari)`, `Aktif`, `Tidak aktif`) matching `/admin` summary counts, masked phones (`ACC-1`), `"Belum daftar"` badge, moved customer password reset card (`D118 (3)`), and come-back reminder (`ReminderService` serialized 5–15 s background sender when `WHATSAPP_ENABLED=true`, or `<a href={wa.me}>` + `keepalive` POST when `false`, recorded on `users.last_reminded_at`).
+- Reports & operating costs (`/admin/laporan`, `OWN-11`, `D133`): period picker, daily revenue bars, top services, payment mix (QRIS vs Tunai), money received, `operating_costs` CRUD (`CostCategory`: `rent`, `salary`, `materials`, `utilities`, `other`), and net profit matching `/admin` today revenue.
+- Excel exports (`/admin/ekspor/{pesanan,pelanggan,laporan,aktivitas}`, `OWN-12`, `D133`) via `write-excel-file` (`4.1.10`) with phones masked via `maskPhone`.
+
+### Changed
+
+- Walk-in customer accounts (`D132`, superseding null-password rules in `D124`): restored `users.password` `NOT NULL`, creating walk-in accounts as `is_active = false` with a random unshared password, activated on registration (`GUEST-13`) and treated as unregistered by `User.isRegistered()`, `User.isPhoneTaken()`, sign-in (`ACC-3`), and forgot-password (`GUEST-12`).
 
 ## [0.9.0] - 2026-12-10
 

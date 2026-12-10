@@ -1,6 +1,6 @@
 {
   "name": "umimaclean",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -112,7 +112,8 @@
     "react-aria-components": "^1.22.1",
     "react-dom": "^19.3.0",
     "reflect-metadata": "^0.2.2",
-    "sonner": "^2.0.8"
+    "sonner": "^2.0.8",
+    "write-excel-file": "^4.1.10"
   },
   "hotHook": {
     "boundaries": [
