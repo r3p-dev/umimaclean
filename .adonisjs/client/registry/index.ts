@@ -602,6 +602,30 @@ const routes = {
     tokens: [[0,"admin"],[0,"rekonsiliasi"],[1,"id"],[0,"tandai-selesai"]],
     types: placeholder as Registry['admin.reconciliation.handled']['types'],
   },
+  'admin.customers.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/pelanggan',
+    tokens: [[0,"admin"],[0,"pelanggan"]],
+    types: placeholder as Registry['admin.customers.index']['types'],
+  },
+  'admin.customers.remind_preview': {
+    methods: ["POST"],
+    pattern: '/admin/pelanggan/ingatkan/pratinjau',
+    tokens: [[0,"admin"],[0,"pelanggan"],[0,"ingatkan"],[0,"pratinjau"]],
+    types: placeholder as Registry['admin.customers.remind_preview']['types'],
+  },
+  'admin.customers.remind': {
+    methods: ["POST"],
+    pattern: '/admin/pelanggan/ingatkan',
+    tokens: [[0,"admin"],[0,"pelanggan"],[0,"ingatkan"]],
+    types: placeholder as Registry['admin.customers.remind']['types'],
+  },
+  'admin.customers.remind_manual': {
+    methods: ["POST"],
+    pattern: '/admin/pelanggan/:id/ingatkan-manual',
+    tokens: [[0,"admin"],[0,"pelanggan"],[1,"id"],[0,"ingatkan-manual"]],
+    types: placeholder as Registry['admin.customers.remind_manual']['types'],
+  },
   'admin.customers.reset_password': {
     methods: ["POST"],
     pattern: '/admin/pelanggan/reset-kata-sandi',

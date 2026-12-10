@@ -162,6 +162,10 @@ export interface ApiDefinition {
       handled: typeof routes['admin.reconciliation.handled']
     }
     customers: {
+      index: typeof routes['admin.customers.index']
+      remindPreview: typeof routes['admin.customers.remind_preview']
+      remind: typeof routes['admin.customers.remind']
+      remindManual: typeof routes['admin.customers.remind_manual']
       resetPassword: typeof routes['admin.customers.reset_password']
     }
     profile: typeof routes['admin.profile'] & {

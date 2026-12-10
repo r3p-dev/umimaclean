@@ -10,6 +10,7 @@ export const controllers = {
   AdminCustomerPassword: () => import('#controllers/admin_customer_password_controller'),
   AreaCheck: () => import('#controllers/area_check_controller'),
   CounterPayments: () => import('#controllers/counter_payments_controller'),
+  Customers: () => import('#controllers/customers_controller'),
   Home: () => import('#controllers/home_controller'),
   OrderTracking: () => import('#controllers/order_tracking_controller'),
   Orders: () => import('#controllers/orders_controller'),

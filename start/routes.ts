@@ -284,6 +284,17 @@ router
       ])
       .where('id', router.matchers.number())
       .as('admin.reconciliation.handled')
+    router.get('/admin/pelanggan', [controllers.Customers, 'index']).as('admin.customers.index')
+    router
+      .post('/admin/pelanggan/ingatkan/pratinjau', [controllers.Customers, 'previewReminders'])
+      .as('admin.customers.remind_preview')
+    router
+      .post('/admin/pelanggan/ingatkan', [controllers.Customers, 'sendReminders'])
+      .as('admin.customers.remind')
+    router
+      .post('/admin/pelanggan/:id/ingatkan-manual', [controllers.Customers, 'recordManualReminder'])
+      .where('id', router.matchers.number())
+      .as('admin.customers.remind_manual')
     router
       .post('/admin/pelanggan/reset-kata-sandi', [controllers.AdminCustomerPassword, 'store'])
       .as('admin.customers.reset_password')

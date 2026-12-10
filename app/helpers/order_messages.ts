@@ -53,3 +53,8 @@ export function paymentReminderText(order: { id: number; number: string }, total
 export function cancelledByShopText(order: { id: number; number: string }, reason: string) {
   return `Mohon maaf, pesanan ${order.number} dibatalkan oleh toko. Alasan: ${reason}. Jika ada pertanyaan, silakan hubungi kami melalui WhatsApp.`
 }
+
+// MSG-1.6 (OWN-14): come-back reminder sent only when the owner explicitly triggers it.
+export function comeBackReminderText(customerName: string, storeName: string) {
+  return `Halo ${customerName}, sudah lama tidak mampir ke ${storeName}. Sepatu, tas, atau helm butuh perawatan? Yuk pesan penjemputan atau mampir ke toko kami!`
+}

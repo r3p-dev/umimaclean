@@ -1295,6 +1295,58 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['markHandled']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'admin.customers.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/pelanggan'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['index']>>>
+    }
+  }
+  'admin.customers.remind_preview': {
+    methods: ["POST"]
+    pattern: '/admin/pelanggan/ingatkan/pratinjau'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/customer_reminder_validator').customerIdsValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/customer_reminder_validator').customerIdsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['previewReminders']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['previewReminders']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['previewReminders']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.customers.remind': {
+    methods: ["POST"]
+    pattern: '/admin/pelanggan/ingatkan'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/customer_reminder_validator').customerIdsValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/customer_reminder_validator').customerIdsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['sendReminders']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['sendReminders']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['sendReminders']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.customers.remind_manual': {
+    methods: ["POST"]
+    pattern: '/admin/pelanggan/:id/ingatkan-manual'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['recordManualReminder']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['recordManualReminder']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['recordManualReminder']>>>
+    }
+  }
   'admin.customers.reset_password': {
     methods: ["POST"]
     pattern: '/admin/pelanggan/reset-kata-sandi'

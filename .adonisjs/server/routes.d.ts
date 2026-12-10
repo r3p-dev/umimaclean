@@ -103,6 +103,10 @@ export type ScannedRoutes = {
     'admin.reconciliation.mismatch': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.reconciliation.retry_cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.reconciliation.handled': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.customers.index': { paramsTuple?: []; params?: {} }
+    'admin.customers.remind_preview': { paramsTuple?: []; params?: {} }
+    'admin.customers.remind': { paramsTuple?: []; params?: {} }
+    'admin.customers.remind_manual': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
@@ -183,6 +187,7 @@ export type ScannedRoutes = {
     'admin.orders.index': { paramsTuple?: []; params?: {} }
     'admin.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.reconciliation.index': { paramsTuple?: []; params?: {} }
+    'admin.customers.index': { paramsTuple?: []; params?: {} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
@@ -243,6 +248,7 @@ export type ScannedRoutes = {
     'admin.orders.index': { paramsTuple?: []; params?: {} }
     'admin.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.reconciliation.index': { paramsTuple?: []; params?: {} }
+    'admin.customers.index': { paramsTuple?: []; params?: {} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
@@ -297,6 +303,9 @@ export type ScannedRoutes = {
     'admin.reconciliation.mismatch': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.reconciliation.retry_cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.reconciliation.handled': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.customers.remind_preview': { paramsTuple?: []; params?: {} }
+    'admin.customers.remind': { paramsTuple?: []; params?: {} }
+    'admin.customers.remind_manual': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }
     'admin.services.store': { paramsTuple?: []; params?: {} }
