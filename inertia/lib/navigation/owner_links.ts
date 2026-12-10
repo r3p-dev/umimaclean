@@ -17,7 +17,7 @@ export const OWNER_NAVIGATION: NavigationItem<Exclude<OwnerSection, 'profil'>>[]
   { key: 'rekonsiliasi', label: 'Rekonsiliasi', route: 'admin.reconciliation.index' },
   { key: 'layanan', label: 'Layanan & Harga', route: 'admin.services.index' },
   { key: 'aktivitas', label: 'Aktivitas Staf', route: 'admin.activity.index' },
-  { key: 'pengaturan', label: 'Pengaturan', route: 'admin.settings.store' },
+  { key: 'pengaturan', label: 'Pengaturan', route: 'admin.settings.index' },
 ]
 
 export const OWNER_PROFILE_LINK: NavigationItem<'profil'> = {

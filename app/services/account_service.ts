@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { inject } from '@adonisjs/core'
+import { Exception } from '@adonisjs/core/exceptions'
 import { errors as authErrors } from '@adonisjs/auth'
 import { RememberMeToken } from '@adonisjs/auth/session'
 import limiter from '@adonisjs/limiter/services/main'
@@ -13,7 +14,8 @@ import Order from '#models/order'
 import CustomerAddress from '#models/customer_address'
 import ActivityLog from '#models/activity_log'
 import { ActivityCategory } from '#enums/activity_category_enum'
-import { Role } from '#enums/role_enum'
+import { OrderStatus } from '#enums/order_status_enum'
+import { Role, STAFF_ROLES } from '#enums/role_enum'
 import { maskPhone } from '#helpers/phone'
 import type { CreateSessionInput } from '#validators/auth'
 
@@ -366,5 +368,215 @@ export default class AccountService {
     await this.signOutOtherDevices(user, { sessionId: '' })
 
     return { user, temporaryPassword }
+  }
+
+  async listStaffAccounts(): Promise<User[]> {
+    return User.query()
+      .whereIn('role', [...STAFF_ROLES])
+      .orderBy('is_active', 'desc')
+      .orderBy('role', 'asc')
+      .orderBy('id', 'asc')
+  }
+
+  // Staff phone must be free across all users, including passwordless walk-in customers (OWN-10).
+  async createStaffAccount(
+    actor: User,
+    data: { fullName: string; phone: string; password: string }
+  ): Promise<User> {
+    return db.transaction(async (transaction) => {
+      const existing = await User.query({ client: transaction }).where('phone', data.phone).first()
+      if (existing) {
+        fieldError('phone', PHONE_IN_USE_MESSAGE, 'phone')
+      }
+
+      const staff = await User.create(
+        {
+          fullName: data.fullName,
+          phone: data.phone,
+          password: data.password,
+          role: Role.STAFF,
+          isActive: true,
+        },
+        { client: transaction }
+      )
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          category: ActivityCategory.ACCOUNT,
+          action: 'staff.create',
+          description: `Menambah akun staf ${staff.fullName} (${maskPhone(staff.phone)})`,
+          isSensitive: false,
+        },
+        { client: transaction }
+      )
+
+      return staff
+    })
+  }
+
+  async updateStaffAccount(
+    actor: User,
+    staffId: number,
+    data: { fullName: string }
+  ): Promise<User> {
+    return db.transaction(async (transaction) => {
+      const staff = await this.#findStaffOrFail(staffId, transaction)
+      const previousName = staff.fullName
+      staff.fullName = data.fullName
+      await staff.useTransaction(transaction).save()
+
+      if (previousName !== staff.fullName) {
+        await ActivityLog.create(
+          {
+            userId: actor.id,
+            category: ActivityCategory.ACCOUNT,
+            action: 'staff.update',
+            description: `Mengubah nama staf "${previousName}" → "${staff.fullName}"`,
+            isSensitive: false,
+          },
+          { client: transaction }
+        )
+      }
+
+      return staff
+    })
+  }
+
+  async resetStaffPassword(
+    actor: User,
+    staffId: number
+  ): Promise<{ user: User; temporaryPassword: string }> {
+    if (staffId === actor.id) {
+      throw new Exception('Gunakan halaman Profil untuk mengubah kata sandi Anda sendiri.', {
+        status: 400,
+      })
+    }
+
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+    let temporaryPassword = ''
+    for (let i = 0; i < 10; i++) {
+      temporaryPassword += alphabet[randomInt(alphabet.length)]
+    }
+
+    const staff = await db.transaction(async (transaction) => {
+      const target = await this.#findStaffOrFail(staffId, transaction)
+      target.password = temporaryPassword
+      await target.useTransaction(transaction).save()
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          category: ActivityCategory.ACCOUNT,
+          action: 'staff.password_reset',
+          description: `Reset kata sandi staf ${target.fullName} (${maskPhone(target.phone)})`,
+          isSensitive: true,
+        },
+        { client: transaction }
+      )
+
+      return target
+    })
+
+    await this.signOutOtherDevices(staff, { sessionId: '' })
+
+    return { user: staff, temporaryPassword }
+  }
+
+  // Changes a staff member's phone without OTP (e.g. lost phone) and ends all their sessions (OWN-10, ACC-5).
+  async changeStaffPhone(actor: User, staffId: number, phone: string): Promise<User> {
+    if (staffId === actor.id) {
+      fieldError('phone', 'Gunakan halaman Profil untuk mengubah nomor Anda sendiri.', 'self')
+    }
+
+    const staff = await db.transaction(async (transaction) => {
+      const target = await this.#findStaffOrFail(staffId, transaction)
+      const existing = await User.query({ client: transaction })
+        .where('phone', phone)
+        .whereNot('id', target.id)
+        .first()
+      if (existing) {
+        fieldError('phone', PHONE_IN_USE_MESSAGE, 'phone')
+      }
+
+      const previousPhone = target.phone
+      target.phone = phone
+      await target.useTransaction(transaction).save()
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          category: ActivityCategory.ACCOUNT,
+          action: 'staff.phone_change',
+          description: `Mengubah nomor staf ${target.fullName} (${maskPhone(previousPhone)} → ${maskPhone(target.phone)})`,
+          isSensitive: true,
+        },
+        { client: transaction }
+      )
+
+      return target
+    })
+
+    await this.signOutOtherDevices(staff, { sessionId: '' })
+
+    return staff
+  }
+
+  async toggleStaffActive(actor: User, staffId: number, isActive: boolean): Promise<User> {
+    if (staffId === actor.id && !isActive) {
+      fieldError('isActive', 'Anda tidak dapat menonaktifkan akun Anda sendiri.', 'self')
+    }
+
+    const staff = await db.transaction(async (transaction) => {
+      const target = await this.#findStaffOrFail(staffId, transaction)
+
+      if (!isActive) {
+        const activeTrip = await Order.query({ client: transaction })
+          .where('trip_staff_id', target.id)
+          .whereIn('status', [OrderStatus.COURIER_EN_ROUTE, OrderStatus.IN_DELIVERY])
+          .first()
+        if (activeTrip) {
+          fieldError(
+            'isActive',
+            `Staf ini sedang memegang tugas aktif (${activeTrip.number()}). Selesaikan atau ambil alih tugas terlebih dahulu.`,
+            'active_trip'
+          )
+        }
+      }
+
+      target.isActive = isActive
+      await target.useTransaction(transaction).save()
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          category: ActivityCategory.ACCOUNT,
+          action: isActive ? 'staff.activate' : 'staff.deactivate',
+          description: `${isActive ? 'Mengaktifkan' : 'Menonaktifkan'} akun staf ${target.fullName} (${maskPhone(target.phone)})`,
+          isSensitive: false,
+        },
+        { client: transaction }
+      )
+
+      return target
+    })
+
+    if (!isActive) {
+      await this.signOutOtherDevices(staff, { sessionId: '' })
+    }
+
+    return staff
+  }
+
+  async #findStaffOrFail(staffId: number, transaction: TransactionClientContract): Promise<User> {
+    const user = await User.query({ client: transaction })
+      .where('id', staffId)
+      .whereIn('role', [...STAFF_ROLES])
+      .forUpdate()
+      .first()
+    if (!user) {
+      throw new Exception('Akun staf tidak ditemukan.', { status: 404 })
+    }
+    return user
   }
 }

@@ -5,6 +5,7 @@ import { cn } from 'cn'
 import { Button, Disclosure, DisclosurePanel } from 'react-aria-components'
 
 const SECTIONS = [
+  { key: 'staff', label: 'Akun staf', route: 'admin.settings.index' },
   { key: 'store', label: 'Toko', route: 'admin.settings.store' },
   { key: 'slots', label: 'Slot penjemputan', route: 'admin.settings.slots' },
   { key: 'areas', label: 'Area layanan', route: 'admin.areas.index' },
