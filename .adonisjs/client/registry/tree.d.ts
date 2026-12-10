@@ -138,6 +138,9 @@ export interface ApiDefinition {
   }
   admin: {
     home: typeof routes['admin.home']
+    activity: {
+      index: typeof routes['admin.activity.index']
+    }
     customers: {
       resetPassword: typeof routes['admin.customers.reset_password']
     }

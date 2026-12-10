@@ -221,7 +221,8 @@ router
 
 router
   .group(() => {
-    router.on('/admin').renderInertia('admin/dashboard', {}).as('admin.home')
+    router.get('/admin', [controllers.OwnerSummary, 'index']).as('admin.home')
+    router.get('/admin/aktivitas', [controllers.ActivityLogs, 'index']).as('admin.activity.index')
     router
       .post('/admin/pelanggan/reset-kata-sandi', [controllers.AdminCustomerPassword, 'store'])
       .as('admin.customers.reset_password')

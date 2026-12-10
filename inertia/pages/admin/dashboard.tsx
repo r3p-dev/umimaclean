@@ -1,24 +1,35 @@
 import { useState, type ReactNode } from 'react'
-import { Form } from '@adonisjs/inertia/react'
+import { Form, Link } from '@adonisjs/inertia/react'
 import { Head, usePage } from '@inertiajs/react'
-import { IconCheck, IconCopy, IconHistory, IconKey } from '@tabler/icons-react'
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconCopy,
+  IconHistory,
+  IconKey,
+  IconReceipt,
+  IconShoppingBag,
+  IconTag,
+  IconUserOff,
+} from '@tabler/icons-react'
+import type { OwnerSummary } from '#services/owner_report_service'
+import { urlFor } from '~/client'
 import CsrfField from '~/components/atoms/csrf_field'
 import Note from '~/components/atoms/note'
 import PhoneInput from '~/components/molecules/phone_input'
 import StatCard from '~/components/molecules/stat_card'
 import OwnerPageHeader from '~/components/organisms/owner_page_header'
 import OwnerLayout from '~/components/templates/owner_layout'
+import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
+import { formatRupiah } from '~/lib/format'
 
-const METRICS = [
-  { label: 'Omzet hari ini', value: 'Rp0' },
-  { label: 'Transaksi lunas', value: '0' },
-  { label: 'Rata-rata per pesanan', value: 'Rp0' },
-  { label: 'Laba bersih', value: 'Rp0' },
-]
+type Props = {
+  summary: OwnerSummary
+}
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ summary }: Props) {
   const { props, flash } = usePage()
   const user = props.user
   const resetResult = flash?.customerPasswordReset
@@ -44,20 +55,137 @@ export default function AdminDashboard() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Selamat datang, {firstName}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Ringkasan pendapatan dan performa operasional Umima Clean hari ini.
+            Ringkasan pendapatan dan operasional Umima Clean hari ini. Rata-rata transaksi lunas
+            hari ini:{' '}
+            <span className="font-medium text-foreground tabular-nums">
+              {formatRupiah(summary.today.averagePerTransaction)}
+            </span>
+            .
           </p>
         </div>
 
         <section aria-labelledby="heading-metrik">
           <h2 id="heading-metrik" className="sr-only">
-            Metrik Keuangan Hari Ini
+            Metrik Operasional Hari Ini
           </h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {METRICS.map(({ label, value }) => (
-              <StatCard key={label} label={label} value={value} />
-            ))}
+            <StatCard
+              label="Omzet hari ini"
+              value={formatRupiah(summary.today.revenue)}
+              icon={IconReceipt}
+            />
+            <StatCard
+              label="Transaksi lunas"
+              value={summary.today.paidTransactions}
+              icon={IconCheck}
+            />
+            <StatCard
+              label="Pesanan masuk hari ini"
+              value={summary.today.ordersCreated}
+              icon={IconShoppingBag}
+            />
+            <StatCard
+              label={`Pelanggan tidak aktif (>${summary.inactiveCustomers.thresholdDays} hr)`}
+              value={summary.inactiveCustomers.count}
+              icon={IconUserOff}
+            />
           </ul>
         </section>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section aria-labelledby="heading-layanan">
+            <Card className="h-full">
+              <CardHeader>
+                <CardTitle id="heading-layanan" className="flex items-center gap-2 text-lg">
+                  <IconTag className="size-5" />
+                  Laporan Layanan (30 Hari Terakhir)
+                </CardTitle>
+                <CardDescription>
+                  Layanan teratas berdasarkan tagihan aktif pada pesanan yang sudah lunas.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {summary.servicesReport.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-muted-foreground">
+                    Belum ada transaksi lunas dalam 30 hari terakhir.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {summary.servicesReport.map((row) => (
+                      <li
+                        key={row.serviceName}
+                        className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{row.serviceName}</p>
+                          <p className="text-xs text-muted-foreground">{row.itemCount} item</p>
+                        </div>
+                        <span className="shrink-0 font-semibold tabular-nums">
+                          {formatRupiah(row.totalRevenue)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+
+          <section aria-labelledby="heading-aktivitas">
+            <Card className="h-full">
+              <CardHeader className="flex flex-row items-start justify-between gap-3">
+                <div>
+                  <CardTitle id="heading-aktivitas" className="flex items-center gap-2 text-lg">
+                    <IconHistory className="size-5" />
+                    Aktivitas Staf Terbaru
+                  </CardTitle>
+                  <CardDescription>10 catatan tindakan staf dan pemilik terakhir.</CardDescription>
+                </div>
+                <Link
+                  href={urlFor('admin.activity.index')}
+                  className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Lihat semua
+                </Link>
+              </CardHeader>
+              <CardContent>
+                {summary.latestActivity.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-muted-foreground">
+                    Belum ada aktivitas staf yang tercatat.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {summary.latestActivity.map((item) => (
+                      <li key={item.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-sm font-medium">{item.actorName}</span>
+                            <Badge variant="outline" className="text-xs">
+                              {item.categoryLabel}
+                            </Badge>
+                            {item.isSensitive && (
+                              <Badge variant="destructive" className="gap-1 text-xs">
+                                <IconAlertTriangle className="size-3" />
+                                Sensitif
+                              </Badge>
+                            )}
+                          </div>
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {item.createdAtLabel}
+                          </span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {item.orderNumber ? `${item.orderNumber} · ` : ''}
+                          {item.description}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+        </div>
 
         <section aria-labelledby="heading-reset-sandi">
           <Card>
@@ -135,22 +263,6 @@ export default function AdminDashboard() {
               </Form>
             </CardContent>
           </Card>
-        </section>
-
-        <section
-          aria-labelledby="heading-aktivitas"
-          className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card/50 px-6 py-12 text-center"
-        >
-          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <IconHistory className="size-6" />
-          </div>
-          <h2 id="heading-aktivitas" className="text-base font-semibold">
-            Belum ada aktivitas hari ini
-          </h2>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Aktivitas tim operasional dan transaksi pesanan terbaru akan tercatat dan muncul di
-            sini.
-          </p>
         </section>
       </div>
     </>

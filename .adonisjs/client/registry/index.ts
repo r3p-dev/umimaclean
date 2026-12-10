@@ -512,6 +512,12 @@ const routes = {
     tokens: [[0,"admin"]],
     types: placeholder as Registry['admin.home']['types'],
   },
+  'admin.activity.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/aktivitas',
+    tokens: [[0,"admin"],[0,"aktivitas"]],
+    types: placeholder as Registry['admin.activity.index']['types'],
+  },
   'admin.customers.reset_password': {
     methods: ["POST"],
     pattern: '/admin/pelanggan/reset-kata-sandi',

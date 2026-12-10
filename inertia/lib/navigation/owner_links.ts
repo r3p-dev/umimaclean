@@ -14,6 +14,7 @@ export type OwnerSection =
 export const OWNER_NAVIGATION: NavigationItem<Exclude<OwnerSection, 'profil'>>[] = [
   { key: 'ringkasan', label: 'Ringkasan', route: 'admin.home' },
   { key: 'layanan', label: 'Layanan & Harga', route: 'admin.services.index' },
+  { key: 'aktivitas', label: 'Aktivitas Staf', route: 'admin.activity.index' },
   { key: 'pengaturan', label: 'Pengaturan', route: 'admin.settings.store' },
 ]
 
