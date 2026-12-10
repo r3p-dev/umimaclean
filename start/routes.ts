@@ -2,7 +2,10 @@ import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import app from '@adonisjs/core/services/app'
 import router from '@adonisjs/core/services/router'
+import transmit from '@adonisjs/transmit/services/main'
 import { areaCheckThrottle, placeThrottle } from '#start/limiter'
+
+transmit.registerRoutes()
 
 router.get('/', [controllers.Home, 'index']).as('home')
 router.get('/area/cek', [controllers.AreaCheck, 'show']).as('area.check').use(areaCheckThrottle)

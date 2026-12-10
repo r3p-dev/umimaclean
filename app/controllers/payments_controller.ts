@@ -3,12 +3,12 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { OrderStatus } from '#enums/order_status_enum'
 import { PaymentMethodLabel } from '#enums/payment_method_enum'
 import { PaymentStatus } from '#enums/payment_status_enum'
+import { isOrderUnlocked } from '#helpers/unlocked_orders'
 import type BillLine from '#models/bill_line'
 import Order from '#models/order'
 import OrderPolicy from '#policies/order_policy'
 import PaymentService from '#services/payment_service'
 
-const UNLOCKED_SESSION_KEY = 'unlocked_orders'
 const ZONE = 'Asia/Jakarta'
 
 @inject()
@@ -22,8 +22,7 @@ export default class PaymentsController {
       return true
     }
 
-    const unlocked = (session.get(UNLOCKED_SESSION_KEY) as number[] | undefined) ?? []
-    if (unlocked.includes(order.id)) {
+    if (isOrderUnlocked(session, order.id)) {
       return true
     }
 

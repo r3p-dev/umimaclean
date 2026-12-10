@@ -14,6 +14,7 @@ import { PaymentStatus, PaymentStatusLabel } from '#enums/payment_status_enum'
 import { formatRupiah } from '#helpers/money'
 import { ZONE } from '#helpers/opening_hours'
 import { paymentReminderText, walkInReceivedText } from '#helpers/order_messages'
+import { signalOrderChanged } from '#helpers/order_signals'
 import { normalizePhone } from '#helpers/phone'
 import ActivityLog from '#models/activity_log'
 import Bill from '#models/bill'
@@ -767,6 +768,7 @@ export default class PaymentService {
         )
       } else {
         this.#broadcastPaymentUpdate(outcome.payment.orderId, outcome.payment.status)
+        signalOrderChanged(outcome.payment.orderId, { channels: ['order', 'admin_orders'] })
       }
     }
 
@@ -1201,6 +1203,10 @@ export default class PaymentService {
         { client: trx }
       )
 
+      if (!markedPaid && changes.length > 0) {
+        signalOrderChanged(order.id, { channels: ['order', 'admin_orders'] }, trx)
+      }
+
       return {
         updatedPayment: current,
         becamePaid: markedPaid,
@@ -1440,6 +1446,8 @@ export default class PaymentService {
         { client: trx }
       )
 
+      signalOrderChanged(locked.orderId, { channels: ['order', 'admin_orders'] }, trx)
+
       return updated
     })
   }
@@ -1527,6 +1535,8 @@ export default class PaymentService {
         { client: trx }
       )
 
+      signalOrderChanged(order.id, { channels: ['order', 'admin_orders'] }, trx)
+
       return { updatedPayment: updated, acceptedPaid: false, amountPaid: 0 }
     })
 
@@ -1592,6 +1602,7 @@ export default class PaymentService {
         },
         { client: trx }
       )
+      signalOrderChanged(payment.orderId, { channels: ['order', 'admin_orders'] }, trx)
       return updated
     })
   }
@@ -1628,6 +1639,7 @@ export default class PaymentService {
         },
         { client: trx }
       )
+      signalOrderChanged(locked.orderId, { channels: ['order', 'admin_orders'] }, trx)
       return updated
     })
   }

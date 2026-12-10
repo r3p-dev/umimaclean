@@ -1,11 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import transmit from '@adonisjs/transmit/services/main'
-import { Role } from '#enums/role_enum'
+import { canAccessOrderWithSession } from '#helpers/unlocked_orders'
 import Order from '#models/order'
 
-const UNLOCKED_SESSION_KEY = 'unlocked_orders'
-
-transmit.authorize<{ id: string }>('orders/:id/payment', async (ctx: HttpContext, { id }) => {
+async function authorizeOrderChannel(ctx: HttpContext, id: string): Promise<boolean> {
   const orderId = Number(id)
   if (!Number.isInteger(orderId) || orderId <= 0) {
     return false
@@ -16,11 +14,23 @@ transmit.authorize<{ id: string }>('orders/:id/payment', async (ctx: HttpContext
     return false
   }
 
-  const user = ctx.auth.user
-  if (user) {
-    return user.canAccessStaff() || (user.role === Role.CUSTOMER && order.userId === user.id)
-  }
+  return canAccessOrderWithSession(ctx.auth.user, ctx.session, order)
+}
 
-  const unlocked = (ctx.session.get(UNLOCKED_SESSION_KEY) as number[] | undefined) ?? []
-  return unlocked.includes(order.id)
+// PAY-2, D122: live payment status updates on /pesanan/:id/bayar and /staf/transaksi/:id/bayar.
+transmit.authorize<{ id: string }>('orders/:id/payment', (ctx, { id }) =>
+  authorizeOrderChannel(ctx, id)
+)
+
+// ORD-4: live order updates on customer, unlocked guest, and owner order detail pages.
+transmit.authorize<{ id: string }>('orders/:id', (ctx, { id }) => authorizeOrderChannel(ctx, id))
+
+// ORD-4: live queue updates on staff home and pickup/workshop/delivery queues.
+transmit.authorize('staff/queues', (ctx: HttpContext) => {
+  return Boolean(ctx.auth.user?.canAccessStaff())
+})
+
+// ORD-4: live order list updates for the owner.
+transmit.authorize('admin/orders', (ctx: HttpContext) => {
+  return Boolean(ctx.auth.user?.canAccessAdmin())
 })

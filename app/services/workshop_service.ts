@@ -14,6 +14,7 @@ import { ReturnMethod } from '#enums/return_method_enum'
 import { ServiceType } from '#enums/service_type_enum'
 import { formatRupiah } from '#helpers/money'
 import { billReadyText, whatsappMessageUrl } from '#helpers/order_messages'
+import { signalOrderChanged } from '#helpers/order_signals'
 import { maskPhone } from '#helpers/phone'
 import { fieldError } from '#helpers/validation'
 import ActivityLog from '#models/activity_log'
@@ -304,6 +305,11 @@ export default class WorkshopService {
             note: 'Pemeriksaan diperbarui — tagihan diganti',
           },
           { client: trx }
+        )
+        signalOrderChanged(
+          locked.id,
+          { status: locked.status, channels: ['order', 'staff_queues', 'admin_orders'] },
+          trx
         )
       }
 

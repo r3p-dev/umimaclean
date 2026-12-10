@@ -20,6 +20,7 @@ import { ReturnMethod, ReturnMethodLabel } from '#enums/return_method_enum'
 import { Role } from '#enums/role_enum'
 import { ZONE } from '#helpers/opening_hours'
 import { cancelledByShopText, orderReceivedText, whatsappMessageUrl } from '#helpers/order_messages'
+import { signalOrderChanged } from '#helpers/order_signals'
 import { maskPhone, normalizePhone } from '#helpers/phone'
 import { fieldError } from '#helpers/validation'
 import ActivityLog from '#models/activity_log'
@@ -290,6 +291,11 @@ export default class OrderService {
       )
     }
     order.status = status
+    signalOrderChanged(
+      locked.id,
+      { status, channels: ['order', 'staff_queues', 'admin_orders'] },
+      transaction
+    )
     return locked
   }
 
@@ -426,6 +432,11 @@ export default class OrderService {
       await OrderEvent.create(
         { orderId: order.id, status: OrderStatus.AWAITING_PICKUP, actorId: user.id },
         { client: transaction }
+      )
+      signalOrderChanged(
+        order.id,
+        { status: OrderStatus.AWAITING_PICKUP, channels: ['staff_queues', 'admin_orders'] },
+        transaction
       )
       return { order, isNew: true }
     })
@@ -745,6 +756,12 @@ export default class OrderService {
             isSensitive: false,
           },
           { client: trx }
+        )
+
+        signalOrderChanged(
+          order.id,
+          { status: OrderStatus.IN_INSPECTION, channels: ['staff_queues', 'admin_orders'] },
+          trx
         )
 
         return { order, created: true }

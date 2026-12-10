@@ -1,12 +1,12 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { Role } from '#enums/role_enum'
+import { isOrderUnlocked, markOrderUnlocked } from '#helpers/unlocked_orders'
 import Order from '#models/order'
+
 import OrderService from '#services/order_service'
 import OrderDetailTransformer from '#transformers/order_detail_transformer'
 import { unlockOrderValidator } from '#validators/order_validator'
-
-const UNLOCKED_SESSION_KEY = 'unlocked_orders'
 
 // GUEST-4, GUEST-5, GUEST-6, CUST-7: public order tracking with 4-digit phone unlock.
 @inject()
@@ -29,8 +29,7 @@ export default class OrderTrackingController {
       })
     }
 
-    const unlocked = (session.get(UNLOCKED_SESSION_KEY) as number[] | undefined) ?? []
-    if (order && unlocked.includes(orderId)) {
+    if (order && isOrderUnlocked(session, orderId)) {
       return inertia.render('customer/orders/show', {
         order: OrderDetailTransformer.transform(order),
         isOwner: false,
@@ -47,11 +46,7 @@ export default class OrderTrackingController {
     const orderId = Number(params.id)
     const { digits } = await request.validateUsing(unlockOrderValidator)
     await this.orderService.verifyUnlockDigits(orderId, digits, request.ip())
-
-    const unlocked = (session.get(UNLOCKED_SESSION_KEY) as number[] | undefined) ?? []
-    if (!unlocked.includes(orderId)) {
-      session.put(UNLOCKED_SESSION_KEY, [...unlocked, orderId])
-    }
+    markOrderUnlocked(session, orderId)
 
     return response.redirect().toRoute('customer.orders.show', { id: orderId })
   }
