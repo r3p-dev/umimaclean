@@ -98,5 +98,13 @@ export default {
         },
       },
     },
+    operating_costs: {
+      columns: {
+        category: {
+          tsType: 'CostCategory',
+          imports: [{ source: '#enums/cost_category_enum', namedImports: ['type CostCategory'] }],
+        },
+      },
+    },
   },
 } satisfies SchemaRules

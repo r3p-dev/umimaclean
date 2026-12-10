@@ -2,12 +2,17 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { ActivityCategory, ActivityCategoryLabel } from '#enums/activity_category_enum'
+import { CostCategory, CostCategoryLabel } from '#enums/cost_category_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PaymentMethod, PaymentMethodLabel } from '#enums/payment_method_enum'
 import { PaymentStatus } from '#enums/payment_status_enum'
 import { Role, STAFF_ROLES } from '#enums/role_enum'
+import { formatRupiah } from '#helpers/money'
 import { ZONE } from '#helpers/opening_hours'
 import { maskPhone } from '#helpers/phone'
 import ActivityLog from '#models/activity_log'
+import OperatingCost from '#models/operating_cost'
+import type User from '#models/user'
 import SettingService from '#services/setting_service'
 
 export type ActivityLogItem = {
@@ -93,6 +98,48 @@ export type OwnerCustomerListPage = {
     currentPage: number
     lastPage: number
   }
+}
+
+export type DailyRevenueRow = {
+  date: string
+  dateLabel: string
+  revenue: number
+  transactions: number
+}
+
+export type PaymentMixRow = {
+  method: PaymentMethod
+  label: string
+  count: number
+  amount: number
+}
+
+export type OperatingCostRow = {
+  id: number
+  category: CostCategory
+  categoryLabel: string
+  note: string
+  amount: number
+  costDate: string
+  costDateLabel: string
+}
+
+export type OwnerReport = {
+  period: {
+    startDate: string
+    endDate: string
+  }
+  totals: {
+    revenue: number
+    moneyReceived: number
+    paidTransactions: number
+    operatingCosts: number
+    profit: number
+  }
+  dailyRevenue: DailyRevenueRow[]
+  topServices: ServiceReportRow[]
+  paymentMix: PaymentMixRow[]
+  operatingCosts: OperatingCostRow[]
 }
 
 const VALID_CATEGORIES = new Set<string>(Object.values(ActivityCategory))
@@ -488,5 +535,254 @@ export default class OwnerReportService {
         lastPage,
       },
     }
+  }
+
+  /**
+   * Computes revenue, top services, payment mix, operating costs, and profit for an Asia/Jakarta
+   * date range using the same paid-payment rule as getSummary (OWN-11, D126, D133).
+   */
+  async getReport(options: {
+    startDate?: string | null
+    endDate?: string | null
+    now?: DateTime
+  }): Promise<OwnerReport> {
+    const jakartaNow = (options.now ?? DateTime.now()).setZone(ZONE)
+    const defaultEnd = jakartaNow.toISODate()!
+    const defaultStart = jakartaNow.minus({ days: 29 }).toISODate()!
+
+    const parsedStart = options.startDate
+      ? DateTime.fromISO(options.startDate, { zone: ZONE })
+      : null
+    const parsedEnd = options.endDate ? DateTime.fromISO(options.endDate, { zone: ZONE }) : null
+
+    let start = parsedStart?.isValid
+      ? parsedStart.startOf('day')
+      : DateTime.fromISO(defaultStart, { zone: ZONE }).startOf('day')
+    let end = parsedEnd?.isValid
+      ? parsedEnd.startOf('day')
+      : DateTime.fromISO(defaultEnd, { zone: ZONE }).startOf('day')
+
+    if (start > end) {
+      const swap = start
+      start = end
+      end = swap
+    }
+
+    const startDateStr = start.toISODate()!
+    const endDateStr = end.toISODate()!
+    const startJs = start.toJSDate()
+    const endExclusiveJs = end.plus({ days: 1 }).toJSDate()
+
+    const dailyRows = await db
+      .from('payments')
+      .where('status', PaymentStatus.PAID)
+      .where('paid_at', '>=', startJs)
+      .where('paid_at', '<', endExclusiveJs)
+      .groupByRaw("(paid_at AT TIME ZONE 'Asia/Jakarta')::date")
+      .select(db.raw("to_char((paid_at AT TIME ZONE 'Asia/Jakarta')::date, 'YYYY-MM-DD') as day"))
+      .count('* as transactions')
+      .sum('amount as revenue')
+
+    const dailyMap = new Map<string, { revenue: number; transactions: number }>()
+    for (const row of dailyRows) {
+      dailyMap.set(String(row.day), {
+        revenue: Number(row.revenue ?? 0),
+        transactions: Number(row.transactions ?? 0),
+      })
+    }
+
+    const dailyRevenue: DailyRevenueRow[] = []
+    let cursor = start
+    while (cursor <= end && dailyRevenue.length < 366) {
+      const iso = cursor.toISODate()!
+      const hit = dailyMap.get(iso)
+      dailyRevenue.push({
+        date: iso,
+        dateLabel: cursor.setLocale('id').toFormat('d LLL'),
+        revenue: hit?.revenue ?? 0,
+        transactions: hit?.transactions ?? 0,
+      })
+      cursor = cursor.plus({ days: 1 })
+    }
+
+    const serviceRows = await db
+      .from('bill_lines')
+      .innerJoin('bills', 'bills.id', 'bill_lines.bill_id')
+      .innerJoin('payments', 'payments.order_id', 'bills.order_id')
+      .whereNull('bills.replaced_at')
+      .where('payments.status', PaymentStatus.PAID)
+      .where('payments.paid_at', '>=', startJs)
+      .where('payments.paid_at', '<', endExclusiveJs)
+      .groupBy('bill_lines.service_name')
+      .select('bill_lines.service_name as serviceName')
+      .count('* as itemCount')
+      .sum('bill_lines.charged_price as totalRevenue')
+      .orderBy('totalRevenue', 'desc')
+      .orderBy('itemCount', 'desc')
+      .limit(10)
+
+    const topServices: ServiceReportRow[] = serviceRows.map((row) => ({
+      serviceName: String(row.serviceName),
+      itemCount: Number(row.itemCount ?? 0),
+      totalRevenue: Number(row.totalRevenue ?? 0),
+    }))
+
+    const mixRows = await db
+      .from('payments')
+      .where('status', PaymentStatus.PAID)
+      .where('paid_at', '>=', startJs)
+      .where('paid_at', '<', endExclusiveJs)
+      .groupBy('method')
+      .select('method')
+      .count('* as count')
+      .sum('amount as amount')
+
+    const mixMap = new Map<string, { count: number; amount: number }>()
+    for (const row of mixRows) {
+      mixMap.set(String(row.method), {
+        count: Number(row.count ?? 0),
+        amount: Number(row.amount ?? 0),
+      })
+    }
+
+    const paymentMix: PaymentMixRow[] = [PaymentMethod.QRIS, PaymentMethod.CASH].map((method) => {
+      const hit = mixMap.get(method)
+      return {
+        method,
+        label: PaymentMethodLabel[method],
+        count: hit?.count ?? 0,
+        amount: hit?.amount ?? 0,
+      }
+    })
+
+    const costModels = await OperatingCost.query()
+      .where('cost_date', '>=', startDateStr)
+      .where('cost_date', '<=', endDateStr)
+      .orderBy('cost_date', 'desc')
+      .orderBy('id', 'desc')
+
+    const operatingCosts: OperatingCostRow[] = costModels.map((cost) => {
+      const costDateIso = cost.costDate.toISODate()!
+      return {
+        id: cost.id,
+        category: cost.category,
+        categoryLabel: CostCategoryLabel[cost.category] ?? cost.category,
+        note: cost.note,
+        amount: cost.amount,
+        costDate: costDateIso,
+        costDateLabel: cost.costDate.setLocale('id').toFormat('d LLL yyyy'),
+      }
+    })
+
+    const totalRevenue = paymentMix.reduce((sum, item) => sum + item.amount, 0)
+    const paidTransactions = paymentMix.reduce((sum, item) => sum + item.count, 0)
+    const totalOperatingCosts = operatingCosts.reduce((sum, item) => sum + item.amount, 0)
+
+    return {
+      period: {
+        startDate: startDateStr,
+        endDate: endDateStr,
+      },
+      totals: {
+        revenue: totalRevenue,
+        moneyReceived: totalRevenue,
+        paidTransactions,
+        operatingCosts: totalOperatingCosts,
+        profit: totalRevenue - totalOperatingCosts,
+      },
+      dailyRevenue,
+      topServices,
+      paymentMix,
+      operatingCosts,
+    }
+  }
+
+  async createOperatingCost(
+    actor: User,
+    data: { category: CostCategory; note: string; amount: number; costDate: string }
+  ): Promise<OperatingCost> {
+    const costDate = DateTime.fromISO(data.costDate, { zone: ZONE })
+    return db.transaction(async (transaction) => {
+      const cost = await OperatingCost.create(
+        {
+          category: data.category,
+          note: data.note,
+          amount: data.amount,
+          costDate,
+          recordedById: actor.id,
+        },
+        { client: transaction }
+      )
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          category: ActivityCategory.COST,
+          action: 'cost.create',
+          description: `Mencatat biaya ${CostCategoryLabel[data.category]} ${formatRupiah(data.amount)} (${data.note})`,
+          isSensitive: false,
+        },
+        { client: transaction }
+      )
+
+      return cost
+    })
+  }
+
+  async updateOperatingCost(
+    actor: User,
+    costId: number,
+    data: { category: CostCategory; note: string; amount: number; costDate: string }
+  ): Promise<OperatingCost> {
+    const costDate = DateTime.fromISO(data.costDate, { zone: ZONE })
+    return db.transaction(async (transaction) => {
+      const cost = await OperatingCost.query({ client: transaction })
+        .where('id', costId)
+        .forUpdate()
+        .firstOrFail()
+
+      const previousSummary = `${CostCategoryLabel[cost.category]} ${formatRupiah(cost.amount)}`
+      cost.category = data.category
+      cost.note = data.note
+      cost.amount = data.amount
+      cost.costDate = costDate
+      await cost.useTransaction(transaction).save()
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          category: ActivityCategory.COST,
+          action: 'cost.update',
+          description: `Mengubah biaya (${previousSummary} → ${CostCategoryLabel[data.category]} ${formatRupiah(data.amount)}: ${data.note})`,
+          isSensitive: false,
+        },
+        { client: transaction }
+      )
+
+      return cost
+    })
+  }
+
+  async deleteOperatingCost(actor: User, costId: number): Promise<void> {
+    await db.transaction(async (transaction) => {
+      const cost = await OperatingCost.query({ client: transaction })
+        .where('id', costId)
+        .forUpdate()
+        .firstOrFail()
+
+      const summary = `${CostCategoryLabel[cost.category]} ${formatRupiah(cost.amount)} (${cost.note})`
+      await cost.useTransaction(transaction).delete()
+
+      await ActivityLog.create(
+        {
+          userId: actor.id,
+          category: ActivityCategory.COST,
+          action: 'cost.delete',
+          description: `Menghapus biaya ${summary}`,
+          isSensitive: true,
+        },
+        { client: transaction }
+      )
+    })
   }
 }

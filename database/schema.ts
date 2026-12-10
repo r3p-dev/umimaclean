@@ -6,6 +6,7 @@
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
+import { type CostCategory } from '#enums/cost_category_enum'
 import { type OrderAddressKind } from '#enums/order_address_kind_enum'
 import { type OrderStatus } from '#enums/order_status_enum'
 import { type ItemKind } from '#enums/item_kind_enum'
@@ -155,6 +156,36 @@ export class CustomerAddressSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare userId: number
+}
+
+export class OperatingCostSchema extends BaseModel {
+  static $columns = [
+    'amount',
+    'category',
+    'costDate',
+    'createdAt',
+    'id',
+    'note',
+    'recordedById',
+    'updatedAt',
+  ] as const
+  $columns = OperatingCostSchema.$columns
+  @column()
+  declare amount: number
+  @column()
+  declare category: CostCategory
+  @column.date()
+  declare costDate: DateTime
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare note: string
+  @column()
+  declare recordedById: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class OrderAddressSchema extends BaseModel {
