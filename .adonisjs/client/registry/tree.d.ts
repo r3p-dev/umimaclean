@@ -127,6 +127,7 @@ export interface ApiDefinition {
         qris: typeof routes['staff.walkin.pay.qris']
       }
     }
+    history: typeof routes['staff.history']
     profile: typeof routes['staff.profile'] & {
       edit: typeof routes['staff.profile.edit']
       update: typeof routes['staff.profile.update']
@@ -181,6 +182,13 @@ export interface ApiDefinition {
     }
     settings: {
       index: typeof routes['admin.settings.index']
+      staff: {
+        store: typeof routes['admin.settings.staff.store']
+        update: typeof routes['admin.settings.staff.update']
+        resetPassword: typeof routes['admin.settings.staff.reset_password']
+        changePhone: typeof routes['admin.settings.staff.change_phone']
+        toggle: typeof routes['admin.settings.staff.toggle']
+      }
       store: typeof routes['admin.settings.store'] & {
         update: typeof routes['admin.settings.store.update']
       }
@@ -190,6 +198,12 @@ export interface ApiDefinition {
       }
       hours: {
         update: typeof routes['admin.settings.hours.update']
+      }
+      paymentMethods: {
+        update: typeof routes['admin.settings.payment_methods.update']
+      }
+      inactiveDays: {
+        update: typeof routes['admin.settings.inactive_days.update']
       }
     }
     areas: {

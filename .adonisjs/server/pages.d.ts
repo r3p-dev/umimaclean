@@ -23,6 +23,7 @@ declare module '@adonisjs/inertia/types' {
     'admin/services': ExtractProps<(typeof import('../../inertia/pages/admin/services.tsx'))['default']>
     'admin/settings/areas': ExtractProps<(typeof import('../../inertia/pages/admin/settings/areas.tsx'))['default']>
     'admin/settings/slots': ExtractProps<(typeof import('../../inertia/pages/admin/settings/slots.tsx'))['default']>
+    'admin/settings/staff': ExtractProps<(typeof import('../../inertia/pages/admin/settings/staff.tsx'))['default']>
     'admin/settings/store': ExtractProps<(typeof import('../../inertia/pages/admin/settings/store.tsx'))['default']>
     'admin/template_preview': ExtractProps<(typeof import('../../inertia/pages/admin/template_preview.tsx'))['default']>
     'auth/forgot_password': ExtractProps<(typeof import('../../inertia/pages/auth/forgot_password.tsx'))['default']>
@@ -52,6 +53,7 @@ declare module '@adonisjs/inertia/types' {
     'legal/terms': ExtractProps<(typeof import('../../inertia/pages/legal/terms.tsx'))['default']>
     'og_image': ExtractProps<(typeof import('../../inertia/pages/og_image.tsx'))['default']>
     'staff/dashboard': ExtractProps<(typeof import('../../inertia/pages/staff/dashboard.tsx'))['default']>
+    'staff/history': ExtractProps<(typeof import('../../inertia/pages/staff/history.tsx'))['default']>
     'staff/print_template_preview': ExtractProps<(typeof import('../../inertia/pages/staff/print_template_preview.tsx'))['default']>
     'staff/print/label': ExtractProps<(typeof import('../../inertia/pages/staff/print/label.tsx'))['default']>
     'staff/print/receipt': ExtractProps<(typeof import('../../inertia/pages/staff/print/receipt.tsx'))['default']>

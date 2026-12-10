@@ -1022,6 +1022,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/counter_payments_controller').default['createQris']>>>
     }
   }
+  'staff.history': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/riwayat'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/staff_history_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/staff_history_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/staff_history_controller').default['index']>>>
+    }
+  }
   'staff.profile': {
     methods: ["GET","HEAD"]
     pattern: '/staf/profil'
@@ -1446,9 +1459,74 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: unknown
-      errorResponse: unknown
-      rawResponse: ExtractRawResponse<unknown>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['index']>>>
+    }
+  }
+  'admin.settings.staff.store': {
+    methods: ["POST"]
+    pattern: '/admin/pengaturan/staf'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/staff_account_validator').createStaffAccountValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/staff_account_validator').createStaffAccountValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.settings.staff.update': {
+    methods: ["PUT"]
+    pattern: '/admin/pengaturan/staf/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/staff_account_validator').updateStaffAccountValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/staff_account_validator').updateStaffAccountValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.settings.staff.reset_password': {
+    methods: ["POST"]
+    pattern: '/admin/pengaturan/staf/:id/reset-kata-sandi'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['resetPassword']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['resetPassword']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['resetPassword']>>>
+    }
+  }
+  'admin.settings.staff.change_phone': {
+    methods: ["PUT"]
+    pattern: '/admin/pengaturan/staf/:id/nomor'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/staff_account_validator').changeStaffPhoneValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/staff_account_validator').changeStaffPhoneValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['changePhone']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['changePhone']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['changePhone']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.settings.staff.toggle': {
+    methods: ["PATCH"]
+    pattern: '/admin/pengaturan/staf/:id/toggle'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/staff_account_validator').toggleStaffActiveValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/staff_account_validator').toggleStaffActiveValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['toggleActive']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['toggleActive']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/staff_accounts_controller').default['toggleActive']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.settings.store': {
@@ -1527,6 +1605,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updateHours']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updateHours']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updateHours']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.settings.payment_methods.update': {
+    methods: ["PUT"]
+    pattern: '/admin/pengaturan/pembayaran'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/setting_validator').paymentMethodsValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/setting_validator').paymentMethodsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updatePaymentMethods']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updatePaymentMethods']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updatePaymentMethods']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.settings.inactive_days.update': {
+    methods: ["PUT"]
+    pattern: '/admin/pengaturan/pelanggan-tidak-aktif'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/setting_validator').inactiveCustomerDaysValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/setting_validator').inactiveCustomerDaysValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updateInactiveCustomerDays']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updateInactiveCustomerDays']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/store_settings_controller').default['updateInactiveCustomerDays']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.areas.index': {

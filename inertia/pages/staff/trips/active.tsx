@@ -17,6 +17,7 @@ import Note from '~/components/atoms/note'
 import StaffTopBar from '~/components/organisms/staff_top_bar'
 import TripRouteMap from '~/components/organisms/trip_route_map'
 import StaffLayout from '~/components/templates/staff_layout'
+import { usePreferredNavApp } from '~/lib/staff/map_app'
 import { Badge } from '~/components/ui/badge'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -78,9 +79,6 @@ type Props = {
   trip: ActiveTrip | null
 }
 
-type NavApp = 'google' | 'waze'
-const NAV_STORAGE_KEY = 'umima_staff_nav_app'
-
 function formatDistance(meters: number, isEstimate: boolean) {
   const prefix = isEstimate ? '±' : ''
   if (meters >= 1000) {
@@ -101,17 +99,7 @@ export default function StaffActiveTrip({ queue, tilesUrl, devWarning, skipReaso
   const activeRoute = isPickup ? urlFor('staff.pickup.active') : urlFor('staff.delivery.active')
   const pageErrors = usePage().props.errors ?? {}
 
-  const [navApp, setNavApp] = useState<NavApp>(() => {
-    if (typeof window === 'undefined') {
-      return 'google'
-    }
-    try {
-      const saved = window.localStorage.getItem(NAV_STORAGE_KEY)
-      return saved === 'waze' ? 'waze' : 'google'
-    } catch {
-      return 'google'
-    }
-  })
+  const [navApp, chooseNavApp] = usePreferredNavApp()
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [receiverName, setReceiverName] = useState('')
   const [skipOpen, setSkipOpen] = useState(false)
@@ -154,15 +142,6 @@ export default function StaffActiveTrip({ queue, tilesUrl, devWarning, skipReaso
     }
     return () => URL.revokeObjectURL(photoPreviewUrl)
   }, [photoPreviewUrl])
-
-  function chooseNavApp(choice: NavApp) {
-    setNavApp(choice)
-    try {
-      window.localStorage.setItem(NAV_STORAGE_KEY, choice)
-    } catch {
-      // Ignore storage errors.
-    }
-  }
 
   function handleArrived() {
     if (!trip) {

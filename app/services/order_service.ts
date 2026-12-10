@@ -1225,4 +1225,56 @@ export default class OrderService {
     TripService.clearPlanCache()
     return movedCount
   }
+
+  /**
+   * Lists the signed-in staff member's own order work from the last 7 Asia/Jakarta days (STAFF-16).
+   */
+  async listStaffHistory(actorId: number): Promise<
+    {
+      id: number
+      orderId: number
+      orderNumber: string
+      orderSource: OrderSource
+      orderSourceLabel: string
+      status: OrderStatus
+      statusLabel: string
+      note: string | null
+      createdAtIso: string
+      dayKey: string
+      dayLabel: string
+      timeLabel: string
+    }[]
+  > {
+    const since = DateTime.now()
+      .setZone('Asia/Jakarta')
+      .minus({ days: 6 })
+      .startOf('day')
+      .toJSDate()
+
+    const events = await OrderEvent.query()
+      .where('actor_id', actorId)
+      .where('created_at', '>=', since)
+      .preload('order')
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+
+    return events.map((event) => {
+      const jakarta = event.createdAt.setZone('Asia/Jakarta')
+      const source = event.order.source as OrderSource
+      return {
+        id: event.id,
+        orderId: event.orderId,
+        orderNumber: event.order.number(),
+        orderSource: source,
+        orderSourceLabel: OrderSourceLabel[source],
+        status: event.status as OrderStatus,
+        statusLabel: OrderStatusLabel[event.status as OrderStatus],
+        note: event.note,
+        createdAtIso: event.createdAt.toISO() ?? '',
+        dayKey: jakarta.toISODate() ?? '',
+        dayLabel: jakarta.setLocale('id').toFormat('cccc, d LLL yyyy'),
+        timeLabel: jakarta.toFormat('HH.mm'),
+      }
+    })
+  }
 }

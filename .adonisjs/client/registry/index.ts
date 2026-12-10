@@ -476,6 +476,12 @@ const routes = {
     tokens: [[0,"staf"],[0,"transaksi"],[1,"id"],[0,"bayar"],[0,"qris"]],
     types: placeholder as Registry['staff.walkin.pay.qris']['types'],
   },
+  'staff.history': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/riwayat',
+    tokens: [[0,"staf"],[0,"riwayat"]],
+    types: placeholder as Registry['staff.history']['types'],
+  },
   'staff.profile': {
     methods: ["GET","HEAD"],
     pattern: '/staf/profil',
@@ -674,6 +680,36 @@ const routes = {
     tokens: [[0,"admin"],[0,"pengaturan"]],
     types: placeholder as Registry['admin.settings.index']['types'],
   },
+  'admin.settings.staff.store': {
+    methods: ["POST"],
+    pattern: '/admin/pengaturan/staf',
+    tokens: [[0,"admin"],[0,"pengaturan"],[0,"staf"]],
+    types: placeholder as Registry['admin.settings.staff.store']['types'],
+  },
+  'admin.settings.staff.update': {
+    methods: ["PUT"],
+    pattern: '/admin/pengaturan/staf/:id',
+    tokens: [[0,"admin"],[0,"pengaturan"],[0,"staf"],[1,"id"]],
+    types: placeholder as Registry['admin.settings.staff.update']['types'],
+  },
+  'admin.settings.staff.reset_password': {
+    methods: ["POST"],
+    pattern: '/admin/pengaturan/staf/:id/reset-kata-sandi',
+    tokens: [[0,"admin"],[0,"pengaturan"],[0,"staf"],[1,"id"],[0,"reset-kata-sandi"]],
+    types: placeholder as Registry['admin.settings.staff.reset_password']['types'],
+  },
+  'admin.settings.staff.change_phone': {
+    methods: ["PUT"],
+    pattern: '/admin/pengaturan/staf/:id/nomor',
+    tokens: [[0,"admin"],[0,"pengaturan"],[0,"staf"],[1,"id"],[0,"nomor"]],
+    types: placeholder as Registry['admin.settings.staff.change_phone']['types'],
+  },
+  'admin.settings.staff.toggle': {
+    methods: ["PATCH"],
+    pattern: '/admin/pengaturan/staf/:id/toggle',
+    tokens: [[0,"admin"],[0,"pengaturan"],[0,"staf"],[1,"id"],[0,"toggle"]],
+    types: placeholder as Registry['admin.settings.staff.toggle']['types'],
+  },
   'admin.settings.store': {
     methods: ["GET","HEAD"],
     pattern: '/admin/pengaturan/toko',
@@ -709,6 +745,18 @@ const routes = {
     pattern: '/admin/pengaturan/jam',
     tokens: [[0,"admin"],[0,"pengaturan"],[0,"jam"]],
     types: placeholder as Registry['admin.settings.hours.update']['types'],
+  },
+  'admin.settings.payment_methods.update': {
+    methods: ["PUT"],
+    pattern: '/admin/pengaturan/pembayaran',
+    tokens: [[0,"admin"],[0,"pengaturan"],[0,"pembayaran"]],
+    types: placeholder as Registry['admin.settings.payment_methods.update']['types'],
+  },
+  'admin.settings.inactive_days.update': {
+    methods: ["PUT"],
+    pattern: '/admin/pengaturan/pelanggan-tidak-aktif',
+    tokens: [[0,"admin"],[0,"pengaturan"],[0,"pelanggan-tidak-aktif"]],
+    types: placeholder as Registry['admin.settings.inactive_days.update']['types'],
   },
   'admin.areas.index': {
     methods: ["GET","HEAD"],

@@ -211,6 +211,7 @@ router
       .post('/staf/transaksi/:id/bayar/qris', [controllers.CounterPayments, 'createQris'])
       .where('id', router.matchers.number())
       .as('staff.walkin.pay.qris')
+    router.get('/staf/riwayat', [controllers.StaffHistory, 'index']).as('staff.history')
     router.get('/staf/profil', [controllers.Profile, 'show']).as('staff.profile')
     router.get('/staf/profil/ubah', [controllers.Profile, 'edit']).as('staff.profile.edit')
     router.put('/staf/profil', [controllers.Profile, 'update']).as('staff.profile.update')
@@ -304,11 +305,29 @@ router
       .delete('/admin/layanan/:id', [controllers.Services, 'destroy'])
       .as('admin.services.destroy')
 
+    router.get('/admin/pengaturan', [controllers.StaffAccounts, 'index']).as('admin.settings.index')
     router
-      .get('/admin/pengaturan', ({ response }) =>
-        response.redirect().toRoute('admin.settings.store')
-      )
-      .as('admin.settings.index')
+      .post('/admin/pengaturan/staf', [controllers.StaffAccounts, 'store'])
+      .as('admin.settings.staff.store')
+    router
+      .put('/admin/pengaturan/staf/:id', [controllers.StaffAccounts, 'update'])
+      .where('id', router.matchers.number())
+      .as('admin.settings.staff.update')
+    router
+      .post('/admin/pengaturan/staf/:id/reset-kata-sandi', [
+        controllers.StaffAccounts,
+        'resetPassword',
+      ])
+      .where('id', router.matchers.number())
+      .as('admin.settings.staff.reset_password')
+    router
+      .put('/admin/pengaturan/staf/:id/nomor', [controllers.StaffAccounts, 'changePhone'])
+      .where('id', router.matchers.number())
+      .as('admin.settings.staff.change_phone')
+    router
+      .patch('/admin/pengaturan/staf/:id/toggle', [controllers.StaffAccounts, 'toggleActive'])
+      .where('id', router.matchers.number())
+      .as('admin.settings.staff.toggle')
     router
       .get('/admin/pengaturan/toko', [controllers.StoreSettings, 'index'])
       .as('admin.settings.store')
@@ -329,6 +348,15 @@ router
     router
       .put('/admin/pengaturan/jam', [controllers.StoreSettings, 'updateHours'])
       .as('admin.settings.hours.update')
+    router
+      .put('/admin/pengaturan/pembayaran', [controllers.StoreSettings, 'updatePaymentMethods'])
+      .as('admin.settings.payment_methods.update')
+    router
+      .put('/admin/pengaturan/pelanggan-tidak-aktif', [
+        controllers.StoreSettings,
+        'updateInactiveCustomerDays',
+      ])
+      .as('admin.settings.inactive_days.update')
 
     router
       .get('/admin/pengaturan/area', [controllers.ServiceAreas, 'index'])

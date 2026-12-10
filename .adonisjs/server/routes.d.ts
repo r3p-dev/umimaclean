@@ -82,6 +82,7 @@ export type ScannedRoutes = {
     'staff.walkin.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.walkin.pay.cash': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'staff.walkin.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.history': { paramsTuple?: []; params?: {} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.profile.update': { paramsTuple?: []; params?: {} }
@@ -115,12 +116,19 @@ export type ScannedRoutes = {
     'admin.services.bulk_toggle': { paramsTuple?: []; params?: {} }
     'admin.services.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.settings.index': { paramsTuple?: []; params?: {} }
+    'admin.settings.staff.store': { paramsTuple?: []; params?: {} }
+    'admin.settings.staff.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.settings.staff.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.settings.staff.change_phone': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.settings.staff.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.settings.store': { paramsTuple?: []; params?: {} }
     'admin.settings.store.update': { paramsTuple?: []; params?: {} }
     'admin.settings.slots': { paramsTuple?: []; params?: {} }
     'admin.settings.slots.update': { paramsTuple: [ParamValue]; params: {'weekday': ParamValue} }
     'admin.settings.slots.copy': { paramsTuple: [ParamValue]; params: {'weekday': ParamValue} }
     'admin.settings.hours.update': { paramsTuple?: []; params?: {} }
+    'admin.settings.payment_methods.update': { paramsTuple?: []; params?: {} }
+    'admin.settings.inactive_days.update': { paramsTuple?: []; params?: {} }
     'admin.areas.index': { paramsTuple?: []; params?: {} }
     'admin.areas.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
@@ -166,6 +174,7 @@ export type ScannedRoutes = {
     'staff.walkin.create': { paramsTuple?: []; params?: {} }
     'staff.walkin.lookup': { paramsTuple?: []; params?: {} }
     'staff.walkin.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.history': { paramsTuple?: []; params?: {} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -225,6 +234,7 @@ export type ScannedRoutes = {
     'staff.walkin.create': { paramsTuple?: []; params?: {} }
     'staff.walkin.lookup': { paramsTuple?: []; params?: {} }
     'staff.walkin.pay': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'staff.history': { paramsTuple?: []; params?: {} }
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
@@ -291,6 +301,8 @@ export type ScannedRoutes = {
     'admin.phone.store': { paramsTuple?: []; params?: {} }
     'admin.services.store': { paramsTuple?: []; params?: {} }
     'admin.services.bulk_toggle': { paramsTuple?: []; params?: {} }
+    'admin.settings.staff.store': { paramsTuple?: []; params?: {} }
+    'admin.settings.staff.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.settings.slots.copy': { paramsTuple: [ParamValue]; params: {'weekday': ParamValue} }
   }
   PUT: {
@@ -300,9 +312,13 @@ export type ScannedRoutes = {
     'staff.profile.update': { paramsTuple?: []; params?: {} }
     'admin.profile.update': { paramsTuple?: []; params?: {} }
     'admin.services.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.settings.staff.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.settings.staff.change_phone': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.settings.store.update': { paramsTuple?: []; params?: {} }
     'admin.settings.slots.update': { paramsTuple: [ParamValue]; params: {'weekday': ParamValue} }
     'admin.settings.hours.update': { paramsTuple?: []; params?: {} }
+    'admin.settings.payment_methods.update': { paramsTuple?: []; params?: {} }
+    'admin.settings.inactive_days.update': { paramsTuple?: []; params?: {} }
   }
   DELETE: {
     'customer.addresses.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -310,6 +326,7 @@ export type ScannedRoutes = {
   }
   PATCH: {
     'admin.services.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.settings.staff.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.areas.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
