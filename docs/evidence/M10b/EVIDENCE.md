@@ -109,3 +109,94 @@ exit 0
 ### Known limitations / deferred
 
 - Stop 2 (`OWN-6`, `OWN-14`, `MSG-1.6`) and Stop 3 (`OWN-11`, `OWN-12`, `0.10.0` bump) follow in this milestone.
+
+---
+
+## Stop 2 — Customers, moved password reset, and come-back reminder (`OWN-6`, `OWN-14`, `MSG-1.6`, `D118 (3)`, `D131`)
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| `OWN-6`: `/admin/pelanggan` with paid orders, total spent, money held, first & last paid order, primary area, segments (`Baru` / `Aktif` / `Tidak aktif`) matching `getSummary`, masked phones, walk-in `Belum daftar` badge, server-side search/filter/pagination | PASS | `EVIDENCE_MILESTONE=M10b node scripts/evidence_run.ts M10b stop2-tests-3 -- sh -c 'node ace test --files="owner_customers_and_reminders,owner_customers,m10b_stop2_flow"'` | see below |
+| `D118 (3)`: Customer password reset card moved from `/admin` to `/admin/pelanggan` | PASS | same | see below |
+| `OWN-14` / `MSG-1.6`: `comeBackReminderText`, preview, serialized 5–15 s background sender (`WHATSAPP_ENABLED=true`) and `<a href={wa.me}>` + `keepalive` POST (`WHATSAPP_ENABLED=false`), `users.last_reminded_at`, `ActivityCategory.ACCOUNT` logs | PASS | same | see below |
+| Full `lint`, `typecheck`, `test`, `knip` | PASS | `node scripts/evidence_run.ts M10b stop2-check-5 -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt for Stop 2 tests (`tmp/evidence/M10b/logs/stop2-tests-3.log`):
+
+```text
+  ✔ OWN-6: guest redirected and customer/staff refused on /admin/pelanggan routes (344.67ms)
+❯ Executed 1 seeders
+  ✔ OWN-6: /admin/pelanggan renders masked phones, walk-in badge, and filters (273.51ms)
+❯ Executed 1 seeders
+  ✔ OWN-14: preview, background send, and manual reminder recording work and log activity (285.75ms)
+❯ Executed 1 seeders
+  ✔ D118 (3): customer password reset redirects to /admin/pelanggan (270.75ms)
+
+browser / M10b Stop 2 Browser Flow (OWN-6, OWN-14, D118) (tests/browser/m10b_stop2_flow.spec.ts)
+❯ Executed 1 seeders
+10:59:01 AM [vite] (ssr) connected.
+  ✔ owner views /admin/pelanggan, previews come-back reminder, and sees moved password reset card (6s)
+❯ Reverted 19 migrations (94 ms)
+
+ PASSED 
+
+Tests  7 passed (7)
+ Time  8s
+
+exit 0
+```
+
+Excerpt for full check & knip (`tmp/evidence/M10b/logs/stop2-check-5.log`):
+
+```text
+> umimaclean@0.9.0 check
+> node scripts/check.ts
+
+ok   lint (45s)
+ok   typecheck (16s)
+ok   test (539s)
+
+> umimaclean@0.9.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+### Run & view
+
+- Clean start: `node ace migration:fresh --seed` then `npm run dev`.
+- Owner `/admin/pelanggan`: filter by segment (`Semua`, `Tidak aktif`, `Aktif`, `Baru 30 hr`, `Belum lunas`), switch inactivity threshold (`30/60/90/180 hr`), search by name or phone, select customers and click **Ingatkan (N)** to preview and send `MSG-1.6`.
+- Customer password reset card (`Reset Kata Sandi Pelanggan`) now lives at the bottom of `/admin/pelanggan`.
+
+### Screens
+
+- `/admin/pelanggan` at 360 px: Search bar, threshold toggle (`30/60/90/180 hr`), segment filter chips with counts, customer cards with `Belum daftar` badge on walk-in, masked phones, primary area, paid-order totals, and moved `Reset Kata Sandi Pelanggan` card (`tmp/evidence/M10b/screenshots/m10b-stop2-customers-360.png`).
+- `/admin/pelanggan` at 1440 px: Full `OwnerSidebar` (`Pelanggan` active), filter card, customer table (`Pelanggan`, `Area`, `Pesanan lunas`, `Total belanja`, `Uang tertahan`, `Pertama / Terakhir`, `Segmen`, `Terakhir diingatkan`), and `Reset Kata Sandi Pelanggan` card (`tmp/evidence/M10b/screenshots/m10b-stop2-customers-1440.png`).
+- `/admin/pelanggan` reminder preview at 1440 px: `Pratinjau Pengingat Kembali` dialog showing masked phone, `comeBackReminderText` preview, and `Kirim Pengingat` CTA (`tmp/evidence/M10b/screenshots/m10b-stop2-reminder-preview-1440.png`).
+
+### How it works
+
+1. **OWN-6 (`GET /admin/pelanggan`)**: `router` → `auth` + `admin` middleware → `CustomersController.index` → `OwnerReportService.listCustomers` (CTE aggregating `paid` orders, `total_spent`, `refund_due` + `amount_mismatch` as `money_held`, `first_paid_at`, `last_paid_at`, primary address `kecamatan`, and mutually exclusive segments matching `getSummary`) → `admin/customers.tsx`.
+2. **OWN-14 / MSG-1.6 (`POST /admin/pelanggan/ingatkan/pratinjau`, `POST /admin/pelanggan/ingatkan`, `POST /admin/pelanggan/:id/ingatkan-manual`)**: `CustomersController` → `ReminderService` (`previewComeBackReminders` builds `comeBackReminderText` + `whatsappMessageUrl`; `enqueueComeBackReminders` runs one serialized in-process batch queue with 5–15 s random spacing and updates `users.last_reminded_at` + `ActivityLog` on `result.sent`, logging failures per `MSG-3`; `recordManualComeBackReminder` records manual `wa.me` clicks when `WHATSAPP_ENABLED=false`).
+3. **D118 (3) (`POST /admin/pelanggan/reset-kata-sandi`)**: `AdminCustomerPasswordController.store` now redirects to `admin.customers.index` where the card moved from `admin/dashboard.tsx`.
+
+### Code tour
+
+- `database/migrations/1761885935168_create_users_table.ts`, `database/schema.ts`: folded `last_reminded_at` into `users`.
+- `app/helpers/order_messages.ts`, `app/services/whatsapp_service.ts`: added `comeBackReminderText` (`MSG-1.6`) and `'come_back_reminder'` `MessageKind`.
+- `app/services/owner_report_service.ts`: added `listCustomers` (`OWN-6`) with segments matching `getSummary`.
+- `app/services/reminder_service.ts`, `app/validators/customer_reminder_validator.ts`, `app/controllers/customers_controller.ts`: customer list, preview, serialized 5–15 s background sender, and manual `wa.me` recording (`OWN-14`).
+- `app/controllers/admin_customer_password_controller.ts`, `inertia/pages/admin/dashboard.tsx`: moved password reset card and redirect to `/admin/pelanggan` (`D118 (3)`).
+- `inertia/lib/navigation/owner_links.ts`, `inertia/pages/admin/customers.tsx`: added `Pelanggan` sidebar link and `/admin/pelanggan` UI.
+- `start/routes.ts` (+ `.adonisjs/` via `node ace codegen`): Stop 2 routes.
+- `tests/unit/owner_customers_and_reminders.spec.ts`, `tests/functional/owner_customers.spec.ts`, `tests/browser/m10b_stop2_flow.spec.ts`, `tests/browser/owner_stop1_flow.spec.ts`, `tests/browser/thesis_toggles_flow.spec.ts`, `tests/functional/thesis_toggles.spec.ts`: Stop 2 tests and moved-card updates.
+
+### Decisions & deviations
+
+- **D131** (`docs/ARCHITECTURE.md` §7): Customer list segments (`Baru` / `Aktif` / `Tidak aktif` / no segment), `users.last_reminded_at`, serialized 5–15 s in-process background sender (with process-restart trade-off), and `wa.me` + `keepalive` POST when `WHATSAPP_ENABLED=false`.
