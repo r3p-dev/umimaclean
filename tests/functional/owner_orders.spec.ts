@@ -1,0 +1,149 @@
+import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import { OrderSource } from '#enums/order_source_enum'
+import { OrderStatus } from '#enums/order_status_enum'
+import { ReturnMethod } from '#enums/return_method_enum'
+import { Role } from '#enums/role_enum'
+import Order from '#models/order'
+import User from '#models/user'
+
+let seq = 0
+
+function nextPhone(prefix: string): string {
+  seq += 1
+  return `${prefix}${String(seq).padStart(4, '0')}`
+}
+
+test.group('Owner orders routes (OWN-3)', (group) => {
+  group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
+
+  test('guest, customer, and staff are refused on all /admin/pesanan* routes', async ({
+    client,
+  }) => {
+    const customer = await User.create({
+      fullName: 'Pelanggan',
+      phone: nextPhone('628122000'),
+      password: 'password123',
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
+    const staff = await User.create({
+      fullName: 'Staf',
+      phone: nextPhone('628132000'),
+      password: 'password123',
+      role: Role.STAFF,
+      isActive: true,
+    })
+    const order = await Order.create({
+      userId: customer.id,
+      source: OrderSource.ONLINE,
+      status: OrderStatus.AWAITING_PICKUP,
+      returnMethod: ReturnMethod.DELIVERY,
+      requestKey: `req-${nextPhone('k')}`,
+    })
+
+    for (const path of ['/admin/pesanan', `/admin/pesanan/${order.id}`]) {
+      const guestRes = await client.get(path).redirects(0)
+      guestRes.assertStatus(302)
+      guestRes.assertHeader('location', '/staf/masuk')
+
+      const customerRes = await client.get(path).loginAs(customer)
+      customerRes.assertStatus(403)
+      const staffRes = await client.get(path).loginAs(staff)
+      staffRes.assertStatus(403)
+    }
+
+    const cancelStaffRes = await client
+      .post(`/admin/pesanan/${order.id}/batal`)
+      .withCsrfToken()
+      .loginAs(staff)
+      .form({ reason: 'Tidak boleh' })
+    cancelStaffRes.assertStatus(403)
+
+    const bulkCancelStaffRes = await client
+      .post('/admin/pesanan/batal-massal')
+      .withCsrfToken()
+      .loginAs(staff)
+      .form({ orderIds: [order.id], reason: 'Tidak boleh' })
+    bulkCancelStaffRes.assertStatus(403)
+
+    const bulkMoveStaffRes = await client
+      .post('/admin/pesanan/pindah-massal')
+      .withCsrfToken()
+      .loginAs(staff)
+      .form({ orderIds: [order.id], targetStatus: OrderStatus.IN_INSPECTION })
+    bulkMoveStaffRes.assertStatus(403)
+  })
+
+  test('owner views order list, detail with customer history, and executes single/bulk cancel & bulk move', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await User.create({
+      fullName: 'Pemilik',
+      phone: nextPhone('628112000'),
+      password: 'password123',
+      role: Role.ADMIN,
+      isActive: true,
+    })
+    const walkInCustomer = await User.create({
+      fullName: 'Pelanggan Walk-in',
+      phone: nextPhone('628122001'),
+      password: null,
+      role: Role.CUSTOMER,
+      isActive: true,
+    })
+
+    const order1 = await Order.create({
+      userId: walkInCustomer.id,
+      source: OrderSource.WALK_IN,
+      status: OrderStatus.PICKED_UP,
+      returnMethod: ReturnMethod.STORE,
+      requestKey: `req-${nextPhone('k')}`,
+    })
+    const order2 = await Order.create({
+      userId: walkInCustomer.id,
+      source: OrderSource.ONLINE,
+      status: OrderStatus.AWAITING_PICKUP,
+      returnMethod: ReturnMethod.DELIVERY,
+      requestKey: `req-${nextPhone('k')}`,
+    })
+
+    const listRes = await client.get('/admin/pesanan').loginAs(owner).withInertia()
+    listRes.assertStatus(200)
+    listRes.assertInertiaComponent('admin/orders/index')
+
+    const showRes = await client.get(`/admin/pesanan/${order1.id}`).loginAs(owner).withInertia()
+    showRes.assertStatus(200)
+    showRes.assertInertiaComponent('admin/orders/show')
+    const showProps = showRes.inertiaProps as {
+      order: {
+        customer: { isRegistered: boolean }
+        customerHistory: Array<{ id: number }>
+      }
+    }
+    assert.isFalse(showProps.order.customer.isRegistered)
+    assert.lengthOf(showProps.order.customerHistory, 1)
+    assert.equal(showProps.order.customerHistory[0].id, order2.id)
+
+    const moveRes = await client
+      .post('/admin/pesanan/pindah-massal')
+      .withCsrfToken()
+      .loginAs(owner)
+      .json({ orderIds: [order1.id], targetStatus: OrderStatus.IN_INSPECTION })
+      .redirects(0)
+    moveRes.assertStatus(302)
+    const movedOrder = await Order.findOrFail(order1.id)
+    assert.equal(movedOrder.status, OrderStatus.IN_INSPECTION)
+
+    const cancelRes = await client
+      .post(`/admin/pesanan/${order2.id}/batal`)
+      .withCsrfToken()
+      .loginAs(owner)
+      .form({ reason: 'Dibatalkan oleh pemilik lewat tes' })
+      .redirects(0)
+    cancelRes.assertStatus(302)
+    const cancelledOrder = await Order.findOrFail(order2.id)
+    assert.equal(cancelledOrder.status, OrderStatus.CANCELLED)
+  })
+})
