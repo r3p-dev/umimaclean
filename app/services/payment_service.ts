@@ -9,8 +9,9 @@ import { DateTime } from 'luxon'
 import { ActivityCategory } from '#enums/activity_category_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
-import { PaymentMethod } from '#enums/payment_method_enum'
+import { PaymentMethod, PaymentMethodLabel } from '#enums/payment_method_enum'
 import { PaymentStatus, PaymentStatusLabel } from '#enums/payment_status_enum'
+import { formatRupiah } from '#helpers/money'
 import { ZONE } from '#helpers/opening_hours'
 import { paymentReminderText, walkInReceivedText } from '#helpers/order_messages'
 import { normalizePhone } from '#helpers/phone'
@@ -72,6 +73,55 @@ export interface PaymentStatusResult {
   paidAt: DateTime | null
   expiresAt: DateTime | null
 }
+
+export type ReconciliationFlag =
+  'refund_due' | 'cancel_failed' | 'amount_mismatch' | 'paid_order_waiting' | 'pending_expired'
+
+export type ReconciliationPaymentItem = {
+  id: number
+  orderId: number
+  orderNumber: string
+  orderStatus: OrderStatus
+  customerName: string
+  status: PaymentStatus
+  statusLabel: string
+  amount: number
+  settledAmount: number | null
+  reference: string | null
+  expiresAtLabel: string | null
+  paidAtLabel: string | null
+  createdAtLabel: string
+  note: string | null
+  flags: ReconciliationFlag[]
+}
+
+export type ReconciliationPage = {
+  items: ReconciliationPaymentItem[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+  qrisConfigured: boolean
+}
+
+export type PaymentCorrectionInput = {
+  method?: PaymentMethod
+  channel?: string | null
+  amount?: number
+  markAsPaid?: boolean
+  reason: string
+}
+
+const RECONCILIATION_WINDOW_DAYS = 30
+const CORRECTABLE_TO_PAID_STATUSES = new Set<PaymentStatus>([
+  PaymentStatus.PENDING,
+  PaymentStatus.EXPIRED,
+  PaymentStatus.FAILED,
+  PaymentStatus.CANCELLED,
+  PaymentStatus.CANCEL_FAILED,
+])
 
 interface PaymentApiResponse<T> {
   success?: boolean
@@ -656,14 +706,7 @@ export default class PaymentService {
           trx
         )
 
-        if (order.status === OrderStatus.AWAITING_PAYMENT) {
-          await this.orderService.transitionOrder(
-            order,
-            OrderStatus.IN_CLEANING,
-            { actor: null, note: 'Pembayaran QRIS lunas' },
-            trx
-          )
-        }
+        await this.#advanceOrderOnPaid(order, null, 'Pembayaran QRIS lunas', trx)
 
         return { payment: updated, changed: true }
       }
@@ -702,12 +745,16 @@ export default class PaymentService {
     })
 
     if (outcome.changed && outcome.payment) {
-      this.#broadcastPaymentUpdate(outcome.payment.orderId, outcome.payment.status)
       if (outcome.payment.status === PaymentStatus.PAID) {
-        await this.#sendWalkInOrderReceived(
+        await this.#completePaidPaymentSideEffects(
           outcome.payment.orderId,
-          outcome.payment.settledAmount ?? outcome.payment.amount
+          outcome.payment.settledAmount ?? outcome.payment.amount,
+          'Pembayaran QRIS lunas',
+          null,
+          { cancelOtherQris: false }
         )
+      } else {
+        this.#broadcastPaymentUpdate(outcome.payment.orderId, outcome.payment.status)
       }
     }
 
@@ -824,19 +871,17 @@ export default class PaymentService {
         { client: trx }
       )
 
-      await this.orderService.transitionOrder(
-        order,
-        OrderStatus.IN_CLEANING,
-        { actor, note: 'Pembayaran tunai diterima' },
-        trx
-      )
+      await this.#advanceOrderOnPaid(order, actor, 'Pembayaran tunai diterima', trx)
 
       return payment
     })
 
-    await this.cancelLiveQrisPayments(orderId, 'Pesanan dibayar tunai', actor)
-    this.#broadcastPaymentUpdate(orderId, PaymentStatus.PAID)
-    await this.#sendWalkInOrderReceived(orderId, created.amount)
+    await this.#completePaidPaymentSideEffects(
+      orderId,
+      created.amount,
+      'Pesanan dibayar tunai',
+      actor
+    )
     return created
   }
 
@@ -945,5 +990,594 @@ export default class PaymentService {
     }
 
     return { checked: candidates.length, sent, skippedOutsideWindow: false, skippedDisabled: false }
+  }
+
+  /**
+   * Shared inside-transaction step when a payment becomes `paid`: moves `awaiting_payment`
+   * orders to `in_cleaning` idempotently.
+   */
+  async #advanceOrderOnPaid(
+    order: Order,
+    actor: User | null,
+    note: string,
+    trx: TransactionClientContract
+  ): Promise<void> {
+    if (order.status === OrderStatus.AWAITING_PAYMENT) {
+      await this.orderService.transitionOrder(order, OrderStatus.IN_CLEANING, { actor, note }, trx)
+    }
+  }
+
+  /**
+   * Shared after-commit side effects when a payment becomes `paid`: cancels any remaining live
+   * QRIS (PAY-4), broadcasts Transmit update, and sends walk-in MSG-1.1 once (D125, D123).
+   */
+  async #completePaidPaymentSideEffects(
+    orderId: number,
+    amountPaid: number,
+    cancelReason: string,
+    actor: User | null,
+    options: { cancelOtherQris?: boolean } = {}
+  ): Promise<void> {
+    if (options.cancelOtherQris !== false) {
+      await this.cancelLiveQrisPayments(orderId, cancelReason, actor)
+    }
+    this.#broadcastPaymentUpdate(orderId, PaymentStatus.PAID)
+    await this.#sendWalkInOrderReceived(orderId, amountPaid)
+  }
+
+  async #assertNoOtherPaidPayment(
+    orderId: number,
+    exceptPaymentId: number,
+    trx: TransactionClientContract
+  ): Promise<void> {
+    const otherPaid = await Payment.query({ client: trx })
+      .where('order_id', orderId)
+      .where('status', PaymentStatus.PAID)
+      .whereNot('id', exceptPaymentId)
+      .first()
+    if (otherPaid) {
+      throw new Exception('Pesanan ini sudah memiliki pembayaran lunas lain.', { status: 409 })
+    }
+  }
+
+  /**
+   * Owner payment correction (OWN-4, PAY-4, PAY-7): updates method/channel/amount and/or sets
+   * an unpaid payment to `paid` with a required reason and sensitive activity log entry.
+   */
+  async correctPayment(
+    orderId: number,
+    paymentId: number,
+    input: PaymentCorrectionInput,
+    owner: User
+  ): Promise<Payment> {
+    if (!owner.canAccessAdmin()) {
+      throw new Exception('Hanya pemilik yang dapat mengoreksi pembayaran.', { status: 403 })
+    }
+
+    const { updatedPayment, becamePaid, amountPaid } = await db.transaction(async (trx) => {
+      // Scope by both paymentId and orderId so a nested route cannot touch another order's payment.
+      const locked = await Payment.query({ client: trx })
+        .where('id', paymentId)
+        .where('order_id', orderId)
+        .forUpdate()
+        .firstOrFail()
+
+      const order = await Order.query({ client: trx })
+        .where('id', orderId)
+        .forUpdate()
+        .firstOrFail()
+
+      const changes: string[] = []
+      if (input.method !== undefined && input.method !== locked.method) {
+        changes.push(
+          `metode ${PaymentMethodLabel[locked.method as PaymentMethod] ?? locked.method} → ${PaymentMethodLabel[input.method]}`
+        )
+        locked.method = input.method
+      }
+
+      if (input.channel !== undefined) {
+        const nextChannel = input.channel?.trim() || null
+        if (nextChannel !== locked.channel) {
+          changes.push(`kanal "${locked.channel ?? '-'}" → "${nextChannel ?? '-'}"`)
+          locked.channel = nextChannel
+        }
+      }
+
+      if (input.amount !== undefined && input.amount !== locked.amount) {
+        changes.push(`nominal ${formatRupiah(locked.amount)} → ${formatRupiah(input.amount)}`)
+        locked.amount = input.amount
+      }
+
+      if (changes.length > 0) {
+        locked.note = input.reason
+        await locked.useTransaction(trx).save()
+      }
+
+      let markedPaid = false
+      let current = locked
+      if (input.markAsPaid) {
+        if (order.status === OrderStatus.CANCELLED) {
+          throw new Exception('Pesanan yang dibatalkan tidak bisa ditandai lunas.', { status: 409 })
+        }
+        if (order.status !== OrderStatus.AWAITING_PAYMENT) {
+          throw new Exception('Pesanan tidak sedang menunggu pembayaran.', { status: 409 })
+        }
+        if (!CORRECTABLE_TO_PAID_STATUSES.has(locked.status as PaymentStatus)) {
+          throw new Exception(
+            `Pembayaran berstatus "${PaymentStatusLabel[locked.status as PaymentStatus]}" tidak dapat diubah ke lunas.`,
+            { status: 409 }
+          )
+        }
+
+        await this.#assertNoOtherPaidPayment(order.id, locked.id, trx)
+
+        try {
+          current = await this.transitionPayment(
+            locked,
+            PaymentStatus.PAID,
+            {
+              actor: owner,
+              note: input.reason,
+              paidAt: locked.paidAt ?? DateTime.now(),
+              settledAmount: locked.amount,
+            },
+            trx
+          )
+        } catch (error) {
+          const pgCode = (error as { code?: string; constraint?: string })?.code
+          const constraint = (error as { constraint?: string })?.constraint
+          if (pgCode === '23505' && constraint === 'payments_one_paid_per_order_unique') {
+            throw new Exception('Pesanan ini sudah memiliki pembayaran lunas lain.', {
+              status: 409,
+            })
+          }
+          throw error
+        }
+
+        await this.#advanceOrderOnPaid(
+          order,
+          owner,
+          `Koreksi pembayaran lunas: ${input.reason}`,
+          trx
+        )
+        changes.push('status → Lunas')
+        markedPaid = true
+      }
+
+      await ActivityLog.create(
+        {
+          userId: owner.id,
+          orderId: order.id,
+          category: ActivityCategory.PAYMENT,
+          action: 'payments.correct',
+          description: `${order.number()}: koreksi pembayaran #${current.id} (${changes.join(', ') || 'catatan diperbarui'}) — ${input.reason}`,
+          isSensitive: true,
+        },
+        { client: trx }
+      )
+
+      return {
+        updatedPayment: current,
+        becamePaid: markedPaid,
+        amountPaid: current.settledAmount ?? current.amount,
+      }
+    })
+
+    if (becamePaid) {
+      await this.#completePaidPaymentSideEffects(
+        orderId,
+        amountPaid,
+        'Pembayaran dikoreksi lunas',
+        owner
+      )
+    }
+
+    return updatedPayment
+  }
+
+  /**
+   * Lists recent QRIS charges (30-day window) plus any older unresolved flagged charges for
+   * `/admin/rekonsiliasi` with server-side pagination (OWN-5).
+   */
+  async listReconciliationPayments(
+    options: { page?: number; perPage?: number; now?: DateTime } = {}
+  ): Promise<ReconciliationPage> {
+    const page = Math.max(1, options.page ?? 1)
+    const perPage = Math.min(100, Math.max(1, options.perPage ?? 25))
+    const now = options.now ?? DateTime.now()
+    const windowStart = now.setZone(ZONE).startOf('day').minus({ days: RECONCILIATION_WINDOW_DAYS })
+
+    const paginated = await Payment.query()
+      .where('method', PaymentMethod.QRIS)
+      .where((query) => {
+        query
+          .where('created_at', '>=', windowStart.toJSDate())
+          .orWhereIn('status', [
+            PaymentStatus.REFUND_DUE,
+            PaymentStatus.CANCEL_FAILED,
+            PaymentStatus.AMOUNT_MISMATCH,
+          ])
+          .orWhere((subQuery) => {
+            subQuery
+              .where('status', PaymentStatus.PAID)
+              .whereHas('order', (oq) => oq.where('status', OrderStatus.AWAITING_PAYMENT))
+          })
+      })
+      .preload('order', (oq) => oq.preload('user'))
+      .orderBy('createdAt', 'desc')
+      .orderBy('id', 'desc')
+      .paginate(page, perPage)
+
+    const items: ReconciliationPaymentItem[] = paginated.all().map((payment) => {
+      const status = payment.status as PaymentStatus
+      const flags: ReconciliationFlag[] = []
+      if (status === PaymentStatus.REFUND_DUE) {
+        flags.push('refund_due')
+      }
+      if (status === PaymentStatus.CANCEL_FAILED) {
+        flags.push('cancel_failed')
+      }
+      if (status === PaymentStatus.AMOUNT_MISMATCH) {
+        flags.push('amount_mismatch')
+      }
+      if (status === PaymentStatus.PAID && payment.order.status === OrderStatus.AWAITING_PAYMENT) {
+        flags.push('paid_order_waiting')
+      }
+      if (
+        status === PaymentStatus.PENDING &&
+        payment.expiresAt !== null &&
+        payment.expiresAt < now
+      ) {
+        flags.push('pending_expired')
+      }
+
+      return {
+        id: payment.id,
+        orderId: payment.orderId,
+        orderNumber: payment.order.number(),
+        orderStatus: payment.order.status,
+        customerName: payment.order.user.fullName,
+        status,
+        statusLabel: PaymentStatusLabel[status],
+        amount: payment.amount,
+        settledAmount: payment.settledAmount,
+        reference: payment.reference,
+        expiresAtLabel: payment.expiresAt
+          ? payment.expiresAt.setZone(ZONE).setLocale('id').toFormat('d LLL yyyy, HH.mm')
+          : null,
+        paidAtLabel: payment.paidAt
+          ? payment.paidAt.setZone(ZONE).setLocale('id').toFormat('d LLL yyyy, HH.mm')
+          : null,
+        createdAtLabel: payment.createdAt
+          .setZone(ZONE)
+          .setLocale('id')
+          .toFormat('d LLL yyyy, HH.mm'),
+        note: payment.note,
+        flags,
+      }
+    })
+
+    return {
+      items,
+      meta: {
+        total: paginated.total,
+        perPage: paginated.perPage,
+        currentPage: paginated.currentPage,
+        lastPage: paginated.lastPage,
+      },
+      qrisConfigured: this.isQrisConfigured(),
+    }
+  }
+
+  /**
+   * Re-checks a QRIS charge with Belibayar (`inquiryStatus` + `applyQrisStatus`) and advances
+   * `awaiting_payment` orders idempotently if already `paid` (OWN-5, D128).
+   */
+  async recheckQrisPayment(paymentId: number, note: string, owner: User): Promise<Payment> {
+    if (!this.isQrisConfigured()) {
+      throw new Exception('Konfigurasi Belibayar belum tersedia.', { status: 409 })
+    }
+
+    const payment = await Payment.query().where('id', paymentId).preload('order').firstOrFail()
+    if (payment.method !== PaymentMethod.QRIS || !payment.reference) {
+      throw new Exception('Pembayaran ini tidak memiliki referensi QRIS Belibayar.', {
+        status: 409,
+      })
+    }
+
+    const inquiry = await this.inquiryStatus(payment.reference)
+    const outcome = await this.applyQrisStatus(payment.reference, inquiry)
+    const latest = outcome.payment ?? (await Payment.findOrFail(paymentId))
+
+    if (latest.status === PaymentStatus.PAID) {
+      await this.advancePaidOrder(paymentId, note, owner, { logPrefix: 'Cek ulang QRIS' })
+    } else {
+      await ActivityLog.create({
+        userId: owner.id,
+        orderId: payment.orderId,
+        category: ActivityCategory.PAYMENT,
+        action: 'payments.reconcile.recheck',
+        description: `${payment.order.number()}: cek ulang QRIS #${payment.id} (${PaymentStatusLabel[latest.status as PaymentStatus]}) — ${note}`,
+        isSensitive: false,
+      })
+    }
+
+    return latest
+  }
+
+  /**
+   * Idempotently advances an order stuck in `awaiting_payment` when its QRIS payment is `paid`
+   * (OWN-5, D128). Works even without Belibayar keys.
+   */
+  async advancePaidOrder(
+    paymentId: number,
+    note: string,
+    owner: User,
+    options: { logPrefix?: string } = {}
+  ): Promise<void> {
+    const { orderId, amountPaid, movedOrder } = await db.transaction(async (trx) => {
+      const locked = await Payment.query({ client: trx })
+        .where('id', paymentId)
+        .forUpdate()
+        .firstOrFail()
+
+      if (locked.status !== PaymentStatus.PAID) {
+        throw new Exception('Pembayaran ini belum berstatus lunas.', { status: 409 })
+      }
+
+      const order = await Order.query({ client: trx })
+        .where('id', locked.orderId)
+        .forUpdate()
+        .firstOrFail()
+
+      const wasWaiting = order.status === OrderStatus.AWAITING_PAYMENT
+      await this.#advanceOrderOnPaid(order, owner, note, trx)
+
+      await ActivityLog.create(
+        {
+          userId: owner.id,
+          orderId: order.id,
+          category: ActivityCategory.PAYMENT,
+          action: 'payments.reconcile.advance',
+          description: `${order.number()}: ${options.logPrefix ?? 'lanjutkan pesanan lunas'} #${locked.id} — ${note}`,
+          isSensitive: false,
+        },
+        { client: trx }
+      )
+
+      return {
+        orderId: order.id,
+        amountPaid: locked.settledAmount ?? locked.amount,
+        movedOrder: wasWaiting,
+      }
+    })
+
+    if (movedOrder) {
+      await this.#completePaidPaymentSideEffects(
+        orderId,
+        amountPaid,
+        'Pesanan dilanjutkan setelah pembayaran lunas',
+        owner
+      )
+    }
+  }
+
+  /**
+   * Marks a `refund_due` payment as `refunded` after an out-of-band refund (OWN-5, PAY-7).
+   */
+  async markPaymentRefunded(paymentId: number, note: string, owner: User): Promise<Payment> {
+    return db.transaction(async (trx) => {
+      const locked = await Payment.query({ client: trx })
+        .where('id', paymentId)
+        .preload('order')
+        .forUpdate()
+        .firstOrFail()
+
+      const updated = await this.transitionPayment(
+        locked,
+        PaymentStatus.REFUNDED,
+        { actor: owner, note },
+        trx
+      )
+
+      await ActivityLog.create(
+        {
+          userId: owner.id,
+          orderId: locked.orderId,
+          category: ActivityCategory.PAYMENT,
+          action: 'payments.reconcile.refunded',
+          description: `${locked.order.number()}: tandai refund selesai #${locked.id} — ${note}`,
+          isSensitive: false,
+        },
+        { client: trx }
+      )
+
+      return updated
+    })
+  }
+
+  /**
+   * Resolves an `amount_mismatch` payment by accepting it as `paid` (if no other paid payment
+   * exists) or marking it `refunded` (OWN-5, PAY-7).
+   */
+  async resolveAmountMismatch(
+    paymentId: number,
+    resolution: 'accept' | 'refund',
+    note: string,
+    owner: User
+  ): Promise<Payment> {
+    const { updatedPayment, acceptedPaid, amountPaid } = await db.transaction(async (trx) => {
+      const locked = await Payment.query({ client: trx })
+        .where('id', paymentId)
+        .forUpdate()
+        .firstOrFail()
+
+      if (locked.status !== PaymentStatus.AMOUNT_MISMATCH) {
+        throw new Exception('Pembayaran ini tidak berstatus nominal tidak cocok.', {
+          status: 409,
+        })
+      }
+
+      const order = await Order.query({ client: trx })
+        .where('id', locked.orderId)
+        .forUpdate()
+        .firstOrFail()
+
+      if (resolution === 'accept') {
+        if (order.status === OrderStatus.CANCELLED) {
+          throw new Exception('Pesanan yang dibatalkan tidak bisa menerima pembayaran.', {
+            status: 409,
+          })
+        }
+        await this.#assertNoOtherPaidPayment(order.id, locked.id, trx)
+
+        const updated = await this.transitionPayment(
+          locked,
+          PaymentStatus.PAID,
+          { actor: owner, note, paidAt: locked.paidAt ?? DateTime.now() },
+          trx
+        )
+        await this.#advanceOrderOnPaid(order, owner, `Selisih diterima: ${note}`, trx)
+
+        await ActivityLog.create(
+          {
+            userId: owner.id,
+            orderId: order.id,
+            category: ActivityCategory.PAYMENT,
+            action: 'payments.reconcile.mismatch_accept',
+            description: `${order.number()}: terima selisih pembayaran #${locked.id} — ${note}`,
+            isSensitive: true,
+          },
+          { client: trx }
+        )
+
+        return {
+          updatedPayment: updated,
+          acceptedPaid: true,
+          amountPaid: updated.settledAmount ?? updated.amount,
+        }
+      }
+
+      const updated = await this.transitionPayment(
+        locked,
+        PaymentStatus.REFUNDED,
+        { actor: owner, note },
+        trx
+      )
+      await ActivityLog.create(
+        {
+          userId: owner.id,
+          orderId: order.id,
+          category: ActivityCategory.PAYMENT,
+          action: 'payments.reconcile.mismatch_refund',
+          description: `${order.number()}: refund selisih pembayaran #${locked.id} — ${note}`,
+          isSensitive: false,
+        },
+        { client: trx }
+      )
+
+      return { updatedPayment: updated, acceptedPaid: false, amountPaid: 0 }
+    })
+
+    if (acceptedPaid) {
+      await this.#completePaidPaymentSideEffects(
+        updatedPayment.orderId,
+        amountPaid,
+        'Selisih pembayaran diterima',
+        owner
+      )
+    }
+
+    return updatedPayment
+  }
+
+  /**
+   * Retries cancelling a `cancel_failed` QRIS charge at Belibayar (OWN-5, PAY-7).
+   */
+  async retryFailedCancel(paymentId: number, note: string, owner: User): Promise<Payment> {
+    if (!this.isQrisConfigured()) {
+      throw new Exception('Konfigurasi Belibayar belum tersedia.', { status: 409 })
+    }
+
+    const payment = await Payment.query().where('id', paymentId).preload('order').firstOrFail()
+    if (payment.status !== PaymentStatus.CANCEL_FAILED || !payment.reference) {
+      throw new Exception('Pembayaran ini tidak dalam status gagal dibatalkan.', { status: 409 })
+    }
+
+    const ok = await this.cancelCharge(payment.reference, note)
+    if (!ok) {
+      await ActivityLog.create({
+        userId: owner.id,
+        orderId: payment.orderId,
+        category: ActivityCategory.PAYMENT,
+        action: 'payments.reconcile.retry_cancel_failed',
+        description: `${payment.order.number()}: coba ulang batal QRIS #${payment.id} gagal — ${note}`,
+        isSensitive: false,
+      })
+      throw new Exception('Pembatalan ke Belibayar masih gagal. Coba lagi atau tandai selesai.', {
+        status: 502,
+      })
+    }
+
+    return db.transaction(async (trx) => {
+      const locked = await Payment.query({ client: trx })
+        .where('id', paymentId)
+        .forUpdate()
+        .firstOrFail()
+      const updated = await this.transitionPayment(
+        locked,
+        PaymentStatus.CANCELLED,
+        { actor: owner, note },
+        trx
+      )
+      await ActivityLog.create(
+        {
+          userId: owner.id,
+          orderId: payment.orderId,
+          category: ActivityCategory.PAYMENT,
+          action: 'payments.reconcile.retry_cancel',
+          description: `${payment.order.number()}: coba ulang batal QRIS #${payment.id} berhasil — ${note}`,
+          isSensitive: false,
+        },
+        { client: trx }
+      )
+      return updated
+    })
+  }
+
+  /**
+   * Marks a `cancel_failed` QRIS charge as handled (`cancelled`) manually (OWN-5, PAY-7).
+   */
+  async markCancelFailedHandled(paymentId: number, note: string, owner: User): Promise<Payment> {
+    return db.transaction(async (trx) => {
+      const locked = await Payment.query({ client: trx })
+        .where('id', paymentId)
+        .preload('order')
+        .forUpdate()
+        .firstOrFail()
+
+      if (locked.status !== PaymentStatus.CANCEL_FAILED) {
+        throw new Exception('Pembayaran ini tidak dalam status gagal dibatalkan.', { status: 409 })
+      }
+
+      const updated = await this.transitionPayment(
+        locked,
+        PaymentStatus.CANCELLED,
+        { actor: owner, note },
+        trx
+      )
+      await ActivityLog.create(
+        {
+          userId: owner.id,
+          orderId: locked.orderId,
+          category: ActivityCategory.PAYMENT,
+          action: 'payments.reconcile.cancel_handled',
+          description: `${locked.order.number()}: tandai batal gagal selesai #${locked.id} — ${note}`,
+          isSensitive: false,
+        },
+        { client: trx }
+      )
+      return updated
+    })
   }
 }

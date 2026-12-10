@@ -1061,6 +1061,7 @@ export default class OrderService {
       throw new Exception('Hanya pemilik yang dapat membatalkan pesanan ini.', { status: 403 })
     }
 
+    // Lazy imports break circular DI/ESM cycles with PaymentService and TripService (D127).
     const { default: PaymentService } = await import('#services/payment_service')
     const { default: TripService } = await import('#services/trip_service')
     const paymentService = await app.container.make(PaymentService)

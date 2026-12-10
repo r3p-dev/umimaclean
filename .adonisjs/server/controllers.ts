@@ -17,6 +17,7 @@ export const controllers = {
   OwnerOrders: () => import('#controllers/owner_orders_controller'),
   OwnerSummary: () => import('#controllers/owner_summary_controller'),
   PasswordReset: () => import('#controllers/password_reset_controller'),
+  PaymentReconciliation: () => import('#controllers/payment_reconciliation_controller'),
   PaymentWebhooks: () => import('#controllers/payment_webhooks_controller'),
   Payments: () => import('#controllers/payments_controller'),
   PhoneChange: () => import('#controllers/phone_change_controller'),

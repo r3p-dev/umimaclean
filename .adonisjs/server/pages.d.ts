@@ -19,6 +19,7 @@ declare module '@adonisjs/inertia/types' {
     'admin/profile_edit': ExtractProps<(typeof import('../../inertia/pages/admin/profile_edit.tsx'))['default']>
     'admin/profile_phone': ExtractProps<(typeof import('../../inertia/pages/admin/profile_phone.tsx'))['default']>
     'admin/profile': ExtractProps<(typeof import('../../inertia/pages/admin/profile.tsx'))['default']>
+    'admin/reconciliation': ExtractProps<(typeof import('../../inertia/pages/admin/reconciliation.tsx'))['default']>
     'admin/services': ExtractProps<(typeof import('../../inertia/pages/admin/services.tsx'))['default']>
     'admin/settings/areas': ExtractProps<(typeof import('../../inertia/pages/admin/settings/areas.tsx'))['default']>
     'admin/settings/slots': ExtractProps<(typeof import('../../inertia/pages/admin/settings/slots.tsx'))['default']>

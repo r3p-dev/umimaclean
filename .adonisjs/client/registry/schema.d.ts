@@ -1178,6 +1178,110 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['cancel']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'admin.orders.payments.correct': {
+    methods: ["POST"]
+    pattern: '/admin/pesanan/:orderId/pembayaran/:id/koreksi'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').ownerPaymentCorrectionValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { orderId: ParamValue; id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').ownerPaymentCorrectionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['correctPayment']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['correctPayment']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/owner_orders_controller').default['correctPayment']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.reconciliation.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/rekonsiliasi'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['index']>>>
+    }
+  }
+  'admin.reconciliation.recheck': {
+    methods: ["POST"]
+    pattern: '/admin/rekonsiliasi/:id/cek-ulang'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['recheck']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['recheck']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['recheck']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.reconciliation.advance': {
+    methods: ["POST"]
+    pattern: '/admin/rekonsiliasi/:id/lanjutkan'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['advance']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['advance']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['advance']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.reconciliation.refund': {
+    methods: ["POST"]
+    pattern: '/admin/rekonsiliasi/:id/refund'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['markRefunded']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['markRefunded']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['markRefunded']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.reconciliation.mismatch': {
+    methods: ["POST"]
+    pattern: '/admin/rekonsiliasi/:id/selisih'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').reconciliationResolveMismatchValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').reconciliationResolveMismatchValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['resolveMismatch']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['resolveMismatch']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['resolveMismatch']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.reconciliation.retry_cancel': {
+    methods: ["POST"]
+    pattern: '/admin/rekonsiliasi/:id/coba-batal'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['retryCancel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['retryCancel']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['retryCancel']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.reconciliation.handled': {
+    methods: ["POST"]
+    pattern: '/admin/rekonsiliasi/:id/tandai-selesai'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/payment_validator').reconciliationNoteValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['markHandled']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['markHandled']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/payment_reconciliation_controller').default['markHandled']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.customers.reset_password': {
     methods: ["POST"]
     pattern: '/admin/pelanggan/reset-kata-sandi'

@@ -147,6 +147,18 @@ export interface ApiDefinition {
       bulkMove: typeof routes['admin.orders.bulk_move']
       show: typeof routes['admin.orders.show']
       cancel: typeof routes['admin.orders.cancel']
+      payments: {
+        correct: typeof routes['admin.orders.payments.correct']
+      }
+    }
+    reconciliation: {
+      index: typeof routes['admin.reconciliation.index']
+      recheck: typeof routes['admin.reconciliation.recheck']
+      advance: typeof routes['admin.reconciliation.advance']
+      refund: typeof routes['admin.reconciliation.refund']
+      mismatch: typeof routes['admin.reconciliation.mismatch']
+      retryCancel: typeof routes['admin.reconciliation.retry_cancel']
+      handled: typeof routes['admin.reconciliation.handled']
     }
     customers: {
       resetPassword: typeof routes['admin.customers.reset_password']

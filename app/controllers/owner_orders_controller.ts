@@ -3,11 +3,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { OrderSourceLabel } from '#enums/order_source_enum'
 import { OrderStage } from '#enums/order_status_enum'
 import OrderService from '#services/order_service'
+import PaymentService from '#services/payment_service'
 import {
   ownerBulkCancelOrdersValidator,
   ownerBulkMoveOrdersValidator,
   ownerCancelOrderValidator,
 } from '#validators/order_validator'
+import { ownerPaymentCorrectionValidator } from '#validators/payment_validator'
 
 const STAGE_OPTIONS = [
   { value: OrderStage.JEMPUT, label: 'Penjemputan' },
@@ -21,7 +23,10 @@ const STAGE_OPTIONS = [
 
 @inject()
 export default class OwnerOrdersController {
-  constructor(private orderService: OrderService) {}
+  constructor(
+    private orderService: OrderService,
+    private paymentService: PaymentService
+  ) {}
 
   /**
    * Lists all orders with stage, source, search, and pagination (OWN-3).
@@ -109,6 +114,21 @@ export default class OwnerOrdersController {
       targetStatus
     )
     session.flash('success', `${movedCount} pesanan berhasil dipindahkan.`)
+    return response.redirect().back()
+  }
+
+  /**
+   * Owner payment correction on `/admin/pesanan/:orderId/pembayaran/:id/koreksi` (OWN-4).
+   */
+  async correctPayment({ params, request, auth, session, response }: HttpContext) {
+    const payload = await request.validateUsing(ownerPaymentCorrectionValidator)
+    await this.paymentService.correctPayment(
+      Number(params.orderId),
+      Number(params.id),
+      payload,
+      auth.user!
+    )
+    session.flash('success', 'Pembayaran berhasil dikoreksi.')
     return response.redirect().back()
   }
 }

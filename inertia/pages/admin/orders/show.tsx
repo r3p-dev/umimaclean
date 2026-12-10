@@ -11,6 +11,7 @@ import OwnerLayout from '~/components/templates/owner_layout'
 import { Badge } from '~/components/ui/badge'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
+import { Checkbox } from '~/components/ui/checkbox'
 import {
   Dialog,
   DialogClose,
@@ -27,6 +28,10 @@ type Props = {
   order: OwnerOrderDetail
 }
 
+type EditablePayment = Props['order']['payments'][number]
+
+const CORRECTABLE_TO_PAID = new Set(['pending', 'expired', 'failed', 'cancelled', 'cancel_failed'])
+
 export default function AdminOrderShow({ order }: Props) {
   const { flash } = usePage()
   const cancelResults = flash?.ownerCancelResults ?? []
@@ -36,6 +41,57 @@ export default function AdminOrderShow({ order }: Props) {
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const [editingPayment, setEditingPayment] = useState<EditablePayment | null>(null)
+  const [payMethod, setPayMethod] = useState<'cash' | 'qris'>('cash')
+  const [payChannel, setPayChannel] = useState('')
+  const [payAmount, setPayAmount] = useState('')
+  const [markAsPaid, setMarkAsPaid] = useState(false)
+  const [payReason, setPayReason] = useState('')
+  const [payError, setPayError] = useState<string | null>(null)
+
+  function openCorrection(payment: EditablePayment) {
+    setEditingPayment(payment)
+    setPayMethod(payment.method === 'qris' ? 'qris' : 'cash')
+    setPayChannel(payment.channel ?? '')
+    setPayAmount(String(payment.amount))
+    setMarkAsPaid(false)
+    setPayReason('')
+    setPayError(null)
+  }
+
+  function handleCorrectionSubmit(event: SyntheticEvent) {
+    event.preventDefault()
+    if (!editingPayment) {
+      return
+    }
+    const trimmedReason = payReason.trim()
+    if (trimmedReason.length < 3) {
+      setPayError('Alasan koreksi minimal 3 karakter.')
+      return
+    }
+    const numericAmount = Number(payAmount)
+    if (!Number.isInteger(numericAmount) || numericAmount < 1) {
+      setPayError('Nominal pembayaran harus berupa angka bulat positif.')
+      return
+    }
+    setPayError(null)
+    setIsSubmitting(true)
+    router.post(
+      urlFor('admin.orders.payments.correct', { orderId: order.id, id: editingPayment.id }),
+      {
+        method: payMethod,
+        channel: payChannel.trim() || null,
+        amount: numericAmount,
+        markAsPaid,
+        reason: trimmedReason,
+      },
+      {
+        onSuccess: () => setEditingPayment(null),
+        onFinish: () => setIsSubmitting(false),
+      }
+    )
+  }
 
   function handleCancelSubmit(event: SyntheticEvent) {
     event.preventDefault()
@@ -253,7 +309,18 @@ export default function AdminOrderShow({ order }: Props) {
                           #{payment.id} · {payment.methodLabel}
                           {payment.channel ? ` (${payment.channel})` : ''}
                         </span>
-                        <Badge variant="outline">{payment.statusLabel}</Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">{payment.statusLabel}</Badge>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11"
+                            onPress={() => openCorrection(payment)}
+                          >
+                            Koreksi
+                          </Button>
+                        </div>
                       </div>
                       <div className="flex flex-wrap justify-between gap-2 text-muted-foreground">
                         <span className="tabular-nums font-medium text-foreground">
@@ -388,6 +455,103 @@ export default function AdminOrderShow({ order }: Props) {
             </DialogClose>
             <Button type="submit" variant="destructive" isDisabled={isSubmitting}>
               {isSubmitting ? 'Memproses…' : 'Konfirmasi Pembatalan'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </Dialog>
+
+      <Dialog
+        isOpen={editingPayment !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingPayment(null)
+          }
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Koreksi Pembayaran #{editingPayment?.id}</DialogTitle>
+          <DialogDescription>
+            Perubahan dicatat sebagai tindakan sensitif di log aktivitas.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleCorrectionSubmit} className="mt-4 flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Metode pembayaran</span>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={payMethod === 'cash' ? 'default' : 'outline'}
+                className="min-h-11"
+                onPress={() => setPayMethod('cash')}
+              >
+                Tunai
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={payMethod === 'qris' ? 'default' : 'outline'}
+                className="min-h-11"
+                onPress={() => setPayMethod('qris')}
+              >
+                QRIS
+              </Button>
+            </div>
+          </div>
+
+          <Field>
+            <FieldLabel htmlFor="correct-payment-channel">Kanal</FieldLabel>
+            <Input
+              id="correct-payment-channel"
+              value={payChannel}
+              onChange={(event) => setPayChannel(event.target.value)}
+              placeholder="Contoh: Tunai, QRIS, Transfer BCA"
+              maxLength={60}
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="correct-payment-amount">Nominal (Rp)</FieldLabel>
+            <Input
+              id="correct-payment-amount"
+              type="number"
+              min={1}
+              value={payAmount}
+              onChange={(event) => setPayAmount(event.target.value)}
+              required
+            />
+          </Field>
+
+          {editingPayment &&
+            CORRECTABLE_TO_PAID.has(editingPayment.status) &&
+            order.status === 'awaiting_payment' && (
+              <div className="flex min-h-11 items-center gap-2">
+                <Checkbox isSelected={markAsPaid} onChange={setMarkAsPaid}>
+                  Tandai sebagai Lunas (uang sudah diterima)
+                </Checkbox>
+              </div>
+            )}
+
+          <Field>
+            <FieldLabel htmlFor="correct-payment-reason">Alasan koreksi (wajib)</FieldLabel>
+            <Input
+              id="correct-payment-reason"
+              value={payReason}
+              onChange={(event) => setPayReason(event.target.value)}
+              placeholder="Contoh: Pelanggan bayar tunai di toko"
+              required
+              minLength={3}
+              maxLength={200}
+            />
+            {payError && <FieldError>{payError}</FieldError>}
+          </Field>
+
+          <DialogFooter>
+            <DialogClose slot="close" className={buttonVariants({ variant: 'outline' })}>
+              Batal
+            </DialogClose>
+            <Button type="submit" isDisabled={isSubmitting}>
+              {isSubmitting ? 'Menyimpan…' : 'Simpan Koreksi'}
             </Button>
           </DialogFooter>
         </form>

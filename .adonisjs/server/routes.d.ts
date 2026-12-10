@@ -94,6 +94,14 @@ export type ScannedRoutes = {
     'admin.orders.bulk_move': { paramsTuple?: []; params?: {} }
     'admin.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.orders.payments.correct': { paramsTuple: [ParamValue,ParamValue]; params: {'orderId': ParamValue,'id': ParamValue} }
+    'admin.reconciliation.index': { paramsTuple?: []; params?: {} }
+    'admin.reconciliation.recheck': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.advance': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.refund': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.mismatch': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.retry_cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.handled': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
@@ -165,6 +173,7 @@ export type ScannedRoutes = {
     'admin.activity.index': { paramsTuple?: []; params?: {} }
     'admin.orders.index': { paramsTuple?: []; params?: {} }
     'admin.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.index': { paramsTuple?: []; params?: {} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
@@ -223,6 +232,7 @@ export type ScannedRoutes = {
     'admin.activity.index': { paramsTuple?: []; params?: {} }
     'admin.orders.index': { paramsTuple?: []; params?: {} }
     'admin.orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.index': { paramsTuple?: []; params?: {} }
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
@@ -270,6 +280,13 @@ export type ScannedRoutes = {
     'admin.orders.bulk_cancel': { paramsTuple?: []; params?: {} }
     'admin.orders.bulk_move': { paramsTuple?: []; params?: {} }
     'admin.orders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.orders.payments.correct': { paramsTuple: [ParamValue,ParamValue]; params: {'orderId': ParamValue,'id': ParamValue} }
+    'admin.reconciliation.recheck': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.advance': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.refund': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.mismatch': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.retry_cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.reconciliation.handled': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.customers.reset_password': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }
     'admin.services.store': { paramsTuple?: []; params?: {} }

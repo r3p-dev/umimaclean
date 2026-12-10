@@ -239,6 +239,51 @@ router
       .where('id', router.matchers.number())
       .as('admin.orders.cancel')
     router
+      .post('/admin/pesanan/:orderId/pembayaran/:id/koreksi', [
+        controllers.OwnerOrders,
+        'correctPayment',
+      ])
+      .where('orderId', router.matchers.number())
+      .where('id', router.matchers.number())
+      .as('admin.orders.payments.correct')
+
+    router
+      .get('/admin/rekonsiliasi', [controllers.PaymentReconciliation, 'index'])
+      .as('admin.reconciliation.index')
+    router
+      .post('/admin/rekonsiliasi/:id/cek-ulang', [controllers.PaymentReconciliation, 'recheck'])
+      .where('id', router.matchers.number())
+      .as('admin.reconciliation.recheck')
+    router
+      .post('/admin/rekonsiliasi/:id/lanjutkan', [controllers.PaymentReconciliation, 'advance'])
+      .where('id', router.matchers.number())
+      .as('admin.reconciliation.advance')
+    router
+      .post('/admin/rekonsiliasi/:id/refund', [controllers.PaymentReconciliation, 'markRefunded'])
+      .where('id', router.matchers.number())
+      .as('admin.reconciliation.refund')
+    router
+      .post('/admin/rekonsiliasi/:id/selisih', [
+        controllers.PaymentReconciliation,
+        'resolveMismatch',
+      ])
+      .where('id', router.matchers.number())
+      .as('admin.reconciliation.mismatch')
+    router
+      .post('/admin/rekonsiliasi/:id/coba-batal', [
+        controllers.PaymentReconciliation,
+        'retryCancel',
+      ])
+      .where('id', router.matchers.number())
+      .as('admin.reconciliation.retry_cancel')
+    router
+      .post('/admin/rekonsiliasi/:id/tandai-selesai', [
+        controllers.PaymentReconciliation,
+        'markHandled',
+      ])
+      .where('id', router.matchers.number())
+      .as('admin.reconciliation.handled')
+    router
       .post('/admin/pelanggan/reset-kata-sandi', [controllers.AdminCustomerPassword, 'store'])
       .as('admin.customers.reset_password')
     router.get('/admin/profil', [controllers.Profile, 'show']).as('admin.profile')

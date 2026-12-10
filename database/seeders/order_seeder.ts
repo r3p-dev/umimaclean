@@ -7,6 +7,8 @@ import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PaymentMethod } from '#enums/payment_method_enum'
+import { PaymentStatus } from '#enums/payment_status_enum'
 import { ReturnMethod } from '#enums/return_method_enum'
 import { ServiceType } from '#enums/service_type_enum'
 import { ZONE } from '#helpers/opening_hours'
@@ -18,6 +20,7 @@ import Order from '#models/order'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
+import Payment from '#models/payment'
 import PickupSlot from '#models/pickup_slot'
 import Service from '#models/service'
 import User from '#models/user'
@@ -373,6 +376,117 @@ export default class OrderSeeder extends BaseSeeder {
             note: null,
           },
         ])
+      }
+
+      // M10a: seed QRIS orders covering every reconciliation flag on /admin/rekonsiliasi.
+      const reconFixtures: Array<{
+        requestKey: string
+        orderStatus: OrderStatus
+        paymentStatus: PaymentStatus
+        settledAmount?: number
+        expiresAt?: DateTime
+        paidAt?: DateTime
+        note: string
+      }> = [
+        {
+          requestKey: 'seed-recon-refund-due',
+          orderStatus: S.CANCELLED,
+          paymentStatus: PaymentStatus.REFUND_DUE,
+          settledAmount: 60_000,
+          paidAt: DateTime.now().minus({ days: 2 }),
+          note: 'Pesanan dibatalkan setelah pembayaran QRIS masuk.',
+        },
+        {
+          requestKey: 'seed-recon-mismatch',
+          orderStatus: S.AWAITING_PAYMENT,
+          paymentStatus: PaymentStatus.AMOUNT_MISMATCH,
+          settledAmount: 55_000,
+          paidAt: DateTime.now().minus({ days: 1 }),
+          note: 'Nominal Belibayar (55000) berbeda dengan tagihan (60000).',
+        },
+        {
+          requestKey: 'seed-recon-cancel-failed',
+          orderStatus: S.CANCELLED,
+          paymentStatus: PaymentStatus.CANCEL_FAILED,
+          note: 'Pembatalan QRIS gagal saat pesanan dibatalkan.',
+        },
+        {
+          requestKey: 'seed-recon-paid-waiting',
+          orderStatus: S.AWAITING_PAYMENT,
+          paymentStatus: PaymentStatus.PAID,
+          settledAmount: 60_000,
+          paidAt: DateTime.now().minus({ hours: 3 }),
+          note: 'Pembayaran lunas namun pesanan masih menunggu.',
+        },
+        {
+          requestKey: 'seed-recon-expired-pending',
+          orderStatus: S.AWAITING_PAYMENT,
+          paymentStatus: PaymentStatus.PENDING,
+          expiresAt: DateTime.now().minus({ hours: 2 }),
+          note: 'QRIS melewati batas kedaluwarsa.',
+        },
+      ]
+
+      const firstShoeService = mainServices.find((s) => s.itemKinds.includes(ItemKind.SHOE))
+      const reconCustomer = await User.query().where('role', 'customer').first()
+      if (firstShoeService && reconCustomer) {
+        for (const fixture of reconFixtures) {
+          const existing = await Order.findBy('requestKey', fixture.requestKey)
+          if (existing) {
+            continue
+          }
+          const reconOrder = await Order.create({
+            userId: reconCustomer.id,
+            source: OrderSource.ONLINE,
+            status: fixture.orderStatus,
+            returnMethod: ReturnMethod.DELIVERY,
+            note: 'Sampel rekonsiliasi QRIS.',
+            requestKey: fixture.requestKey,
+          })
+          const reconItem = await OrderItem.create({
+            orderId: reconOrder.id,
+            phase: OrderItemPhase.INSPECTED,
+            itemKind: ItemKind.SHOE,
+            brand: 'Adidas',
+            type: 'Samba',
+            name: 'Adidas Samba',
+            size: '42',
+          })
+          const reconBill = await Bill.create({
+            orderId: reconOrder.id,
+            total: 60_000,
+            createdById: staff.id,
+            replacedAt: null,
+          })
+          await BillLine.create({
+            billId: reconBill.id,
+            orderItemId: reconItem.id,
+            serviceId: firstShoeService.id,
+            serviceName: firstShoeService.name,
+            serviceType: firstShoeService.type,
+            listedPrice: firstShoeService.price,
+            chargedPrice: 60_000,
+          })
+          await OrderEvent.create({
+            orderId: reconOrder.id,
+            status: fixture.orderStatus,
+            actorId: staff.id,
+            note: fixture.note,
+          })
+          await Payment.create({
+            orderId: reconOrder.id,
+            billId: reconBill.id,
+            method: PaymentMethod.QRIS,
+            channel: 'QRIS',
+            status: fixture.paymentStatus,
+            amount: 60_000,
+            settledAmount: fixture.settledAmount ?? null,
+            reference: `BYR-${fixture.requestKey.toUpperCase()}`,
+            expiresAt: fixture.expiresAt ?? null,
+            paidAt: fixture.paidAt ?? null,
+            note: fixture.note,
+          })
+        }
       }
     }
   }
