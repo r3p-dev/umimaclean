@@ -595,27 +595,39 @@ export default class PaymentService {
     qrisResult: PaymentStatusResult
   ): Promise<{ payment: Payment | null; changed: boolean }> {
     const outcome = await db.transaction(async (trx) => {
-      const payment = await Payment.query({ client: trx })
-        .where('reference', reference)
-        .forUpdate()
-        .first()
-
-      if (!payment) {
+      const lookup = await Payment.query({ client: trx }).where('reference', reference).first()
+      if (!lookup) {
         return { payment: null, changed: false }
       }
 
+      // Lock Order before Payment to match cancelOrderByOwner and prevent deadlocks.
+      const order = await Order.query({ client: trx })
+        .where('id', lookup.orderId)
+        .forUpdate()
+        .firstOrFail()
+
+      const payment = await Payment.query({ client: trx })
+        .where('id', lookup.id)
+        .forUpdate()
+        .firstOrFail()
+
       const currentStatus = payment.status as PaymentStatus
+      if (
+        currentStatus === PaymentStatus.PAID &&
+        qrisResult.status === 'paid' &&
+        payment.method !== PaymentMethod.QRIS
+      ) {
+        logger.warn(
+          { paymentId: payment.id, reference },
+          'Belibayar reported paid for a payment corrected to another method'
+        )
+      }
       if (
         currentStatus !== PaymentStatus.PENDING &&
         currentStatus !== PaymentStatus.CANCEL_FAILED
       ) {
         return { payment, changed: false }
       }
-
-      const order = await Order.query({ client: trx })
-        .where('id', payment.orderId)
-        .forUpdate()
-        .firstOrFail()
 
       const activeBill = await Bill.query({ client: trx })
         .where('order_id', order.id)
@@ -1054,7 +1066,39 @@ export default class PaymentService {
       throw new Exception('Hanya pemilik yang dapat mengoreksi pembayaran.', { status: 403 })
     }
 
+    const existing = await Payment.query()
+      .where('id', paymentId)
+      .where('order_id', orderId)
+      .firstOrFail()
+
+    if (
+      input.markAsPaid &&
+      existing.status === PaymentStatus.PENDING &&
+      existing.method === PaymentMethod.QRIS &&
+      existing.reference
+    ) {
+      if (!this.isQrisConfigured()) {
+        throw new Exception(
+          'QRIS masih aktif di penyedia pembayaran. Coba lagi atau cek ulang di Rekonsiliasi.',
+          { status: 409 }
+        )
+      }
+      const cancelledAtProvider = await this.cancelCharge(existing.reference, input.reason)
+      if (!cancelledAtProvider) {
+        throw new Exception(
+          'QRIS masih aktif di penyedia pembayaran. Coba lagi atau cek ulang di Rekonsiliasi.',
+          { status: 409 }
+        )
+      }
+    }
+
     const { updatedPayment, becamePaid, amountPaid } = await db.transaction(async (trx) => {
+      // Lock Order before Payment to match cancelOrderByOwner and prevent deadlocks.
+      const order = await Order.query({ client: trx })
+        .where('id', orderId)
+        .forUpdate()
+        .firstOrFail()
+
       // Scope by both paymentId and orderId so a nested route cannot touch another order's payment.
       const locked = await Payment.query({ client: trx })
         .where('id', paymentId)
@@ -1062,10 +1106,11 @@ export default class PaymentService {
         .forUpdate()
         .firstOrFail()
 
-      const order = await Order.query({ client: trx })
-        .where('id', orderId)
-        .forUpdate()
-        .firstOrFail()
+      if (locked.status !== existing.status) {
+        throw new Exception('Status pembayaran baru saja berubah. Muat ulang dan coba lagi.', {
+          status: 409,
+        })
+      }
 
       const changes: string[] = []
       if (input.method !== undefined && input.method !== locked.method) {
@@ -1315,7 +1360,15 @@ export default class PaymentService {
     owner: User,
     options: { logPrefix?: string } = {}
   ): Promise<void> {
+    const lookup = await Payment.findOrFail(paymentId)
+
     const { orderId, amountPaid, movedOrder } = await db.transaction(async (trx) => {
+      // Lock Order before Payment to match cancelOrderByOwner and prevent deadlocks.
+      const order = await Order.query({ client: trx })
+        .where('id', lookup.orderId)
+        .forUpdate()
+        .firstOrFail()
+
       const locked = await Payment.query({ client: trx })
         .where('id', paymentId)
         .forUpdate()
@@ -1324,11 +1377,6 @@ export default class PaymentService {
       if (locked.status !== PaymentStatus.PAID) {
         throw new Exception('Pembayaran ini belum berstatus lunas.', { status: 409 })
       }
-
-      const order = await Order.query({ client: trx })
-        .where('id', locked.orderId)
-        .forUpdate()
-        .firstOrFail()
 
       const wasWaiting = order.status === OrderStatus.AWAITING_PAYMENT
       await this.#advanceOrderOnPaid(order, owner, note, trx)
@@ -1406,7 +1454,15 @@ export default class PaymentService {
     note: string,
     owner: User
   ): Promise<Payment> {
+    const lookup = await Payment.findOrFail(paymentId)
+
     const { updatedPayment, acceptedPaid, amountPaid } = await db.transaction(async (trx) => {
+      // Lock Order before Payment to match cancelOrderByOwner and prevent deadlocks.
+      const order = await Order.query({ client: trx })
+        .where('id', lookup.orderId)
+        .forUpdate()
+        .firstOrFail()
+
       const locked = await Payment.query({ client: trx })
         .where('id', paymentId)
         .forUpdate()
@@ -1417,11 +1473,6 @@ export default class PaymentService {
           status: 409,
         })
       }
-
-      const order = await Order.query({ client: trx })
-        .where('id', locked.orderId)
-        .forUpdate()
-        .firstOrFail()
 
       if (resolution === 'accept') {
         if (order.status === OrderStatus.CANCELLED) {
