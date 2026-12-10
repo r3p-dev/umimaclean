@@ -44,6 +44,7 @@ Rules (`docs/CONVENTIONS.md` §14):
 | `@internationalized/date` | Date and time values (`Time`, `CalendarDateTime`) for the React Aria time and date-time fields of the opening hours (D103). Already installed by `react-aria-components` at the same version; listed directly because the app imports it, since M4a-fix2 |
 | `pmtiles`, `@protomaps/basemaps` | Read the self-hosted PMTiles file in MapLibre (`pmtiles` protocol) and give its base map layers (`layers()`, flavor `light`; Styles 5 go with the Tiles 4 file, D96), since M4a |
 | `qrcode` | Render Belibayar's `qr_content` EMV string as a QR image in `/pesanan/:id/bayar` (`CUST-10`); neither the browser platform nor AdonisJS includes an ISO 18004 QR encoder, since M8 |
+| `write-excel-file` | Generate `.xlsx` workbooks on the server for owner table exports (`OWN-12`); MIT-licensed, zero advisories, neither Node.js nor AdonisJS includes an Excel writer, since M10b |
 
 ### Development
 
@@ -71,8 +72,6 @@ Add each in the milestone shown, after checking its current version and docs.
 | Package | Purpose | Milestone |
 | --- | --- | --- |
 | `playwright` (dev; `@japa/browser-client` already brings it, so it is added directly only if a script needs a pinned version) | Browser engine for `@japa/browser-client` and screenshots | M1b |
-
-**To propose when needed** (with a comparison, before adding): a maintained library for the Excel export (OWN-12, M10).
 
 Removed in M1b: `lucide-react` (icons are Tabler only). `next-themes`, which the shadcn CLI adds with the toast component, is not kept: the app has one light theme (`docs/ARCHITECTURE.md` D27).
 

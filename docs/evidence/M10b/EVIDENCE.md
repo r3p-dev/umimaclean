@@ -245,3 +245,89 @@ exit 0
 - `app/models/user.ts`, `app/services/{account_service,otp_service,owner_report_service}.ts`: `isRegistered()`, `isPhoneTaken()`, `getOrCreateWalkInCustomer`, `createCustomer`, `changePhone`, `RESET_PASSWORD` query, and `listCustomers` `isRegistered` projection.
 - `inertia/pages/admin/settings/staff.tsx`: removed `bg-muted/40` on inactive rows for WCAG AA contrast.
 - `tests/{unit,functional,browser}/*`: updated walk-in fixtures and inactive-customer sign-in assertion (`477` tests pass).
+
+---
+
+## Stop 3 — Reports, operating costs, Excel exports, and `0.10.0` release (`OWN-11`, `OWN-12`, `D133`)
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| `OWN-11`: `/admin/laporan` with period picker (`Asia/Jakarta`), daily revenue bars, top services, payment mix (`QRIS` vs `Tunai`), money received, `operating_costs` CRUD (`ActivityCategory.COST`, delete sensitive), profit = `D126` revenue − operating costs, matching `/admin` today revenue | PASS | `EVIDENCE_MILESTONE=M10b node scripts/evidence_run.ts M10b stop3-tests-2 -- sh -c 'node ace test --files="owner_reports_and_exports,m10b_stop3_flow"'` | see below |
+| `OWN-12`: Excel export (`.xlsx` via `write-excel-file` `4.1.10`) for orders, customers, reports, and activity logs with phones masked via `maskPhone` | PASS | same | see below |
+| Seed data (`OperatingCostSeeder`, reminded customer, deactivated staff) & full `lint`, `typecheck`, `test`, `knip` | PASS | `node scripts/evidence_run.ts M10b stop3-check-2 -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt for Stop 3 tests (`tmp/evidence/M10b/logs/stop3-tests-2.log`):
+
+```text
+functional / Owner Reports & Excel Exports Functional (OWN-11, OWN-12) (tests/functional/owner_reports_and_exports.spec.ts)
+❯ Executed 1 seeders
+  ✔ OWN-11 / OWN-12: guest redirected and customer/staff refused on /admin/laporan and /admin/ekspor/* (468.57ms)
+❯ Executed 1 seeders
+  ✔ OWN-11: owner views /admin/laporan and creates, updates, and deletes operating costs (314.08ms)
+❯ Executed 1 seeders
+  ✔ OWN-12: owner downloads valid xlsx files for all four owner tables (309.91ms)
+
+browser / M10b Stop 3 Browser Flow (OWN-11, OWN-12) (tests/browser/m10b_stop3_flow.spec.ts)
+❯ Executed 1 seeders
+1:18:12 PM [vite] (ssr) connected.
+  ✔ owner views /admin/laporan, adds an operating cost, and sees Ekspor Excel link (6s)
+❯ Reverted 20 migrations (96 ms)
+
+ PASSED 
+
+Tests  7 passed (7)
+ Time  9s
+
+exit 0
+```
+
+Excerpt for full check & knip (`tmp/evidence/M10b/logs/stop3-check-2.log`):
+
+```text
+> umimaclean@0.10.0 check
+> node scripts/check.ts
+
+ok   lint (44s)
+ok   typecheck (15s)
+ok   test (547s)
+
+> umimaclean@0.10.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+### Run & view
+
+- Clean start: `node ace migration:fresh --seed` then `npm run dev`.
+- Owner `/admin/laporan`: adjust period dates or quick presets (`Hari ini`, `7 hari terakhir`, `30 hari terakhir`), inspect daily revenue bars, payment mix, top services, add/edit/delete operating costs, or click **Ekspor Excel**.
+- Owner `/admin/pesanan`, `/admin/pelanggan`, `/admin/aktivitas`: click **Ekspor Excel** in the header to download `.xlsx` respecting the active filters (phones masked).
+
+### Screens
+
+- `/admin/laporan` at 360 px: Period picker, 4 `StatCard`s (`Pendapatan`, `Uang diterima`, `Biaya operasional`, `Laba bersih`), daily revenue bars, payment mix (`QRIS` vs `Tunai`), top services, and operating costs list with `Tambah biaya` and `Ekspor Excel` (`tmp/evidence/M10b/screenshots/m10b-stop3-reports-360.png`).
+- `/admin/laporan` at 1440 px: `OwnerSidebar` (`Laporan` active), period picker, 4-column summary cards, 2-column daily revenue & payment mix, top services, and operating costs CRUD (`tmp/evidence/M10b/screenshots/m10b-stop3-reports-1440.png`).
+
+### How it works
+
+1. **OWN-11 (`/admin/laporan*`)**: `ReportsController` → `OwnerReportService.getReport` (queries `paid` payments in `Asia/Jakarta` range matching `getSummary`, `bill_lines` on active bills, `operating_costs`) and `createOperatingCost` / `updateOperatingCost` / `deleteOperatingCost` (`ActivityCategory.COST`, delete marked `isSensitive: true`) → `admin/reports.tsx`.
+2. **OWN-12 (`/admin/ekspor/*`)**: `ExportsController` → `ExportService` (`writeXlsxFile` from `write-excel-file/node` `4.1.10`) → streams `.xlsx` `Buffer` with `maskPhone` applied to all phone columns.
+
+### Code tour
+
+- `app/enums/cost_category_enum.ts`, `database/migrations/1795600000008_create_operating_costs_table.ts`, `database/schema_rules.ts`, `database/schema.ts`, `app/models/operating_cost.ts`: `operating_costs` table & `CostCategory` enum.
+- `app/validators/operating_cost_validator.ts`, `app/services/owner_report_service.ts`, `app/controllers/reports_controller.ts`, `inertia/pages/admin/reports.tsx`, `inertia/lib/navigation/owner_links.ts`: `/admin/laporan` and operating costs CRUD.
+- `app/services/export_service.ts`, `app/controllers/exports_controller.ts`, `inertia/pages/admin/{orders/index,customers,activity}.tsx`: `write-excel-file` `.xlsx` exports with masked phones.
+- `database/seeders/operating_cost_seeder.ts`, `database/seeders/main/index_seeder.ts`: seeded operating costs and reminded customer.
+- `start/routes.ts` (+ `.adonisjs/`), `tests/{unit,functional}/owner_reports_and_exports.spec.ts`, `tests/browser/m10b_stop3_flow.spec.ts`: Stop 3 routes and tests.
+- `docs/DEPENDENCIES.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md`, `package.json`, `package-lock.json`, `CHANGELOG.md`: `D133` and `0.10.0` release.
+
+### Decisions & deviations
+
+- **D133** (`docs/ARCHITECTURE.md` §7): Financial reports & `operating_costs` (`OWN-11`) matching `D126` revenue, Tailwind bars (no chart library), and `write-excel-file` (`4.1.10`) `.xlsx` exports with masked phones (`OWN-12`).
