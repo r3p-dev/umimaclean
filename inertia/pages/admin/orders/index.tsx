@@ -12,6 +12,7 @@ import type { OwnerOrderListPage } from '#services/order_service'
 import { urlFor } from '~/client'
 import Note from '~/components/atoms/note'
 import OrderStatusBadge from '~/components/atoms/order_status_badge'
+import LiveConnectionNotice from '~/components/molecules/live_connection_notice'
 import OwnerPageHeader from '~/components/organisms/owner_page_header'
 import OwnerLayout from '~/components/templates/owner_layout'
 import { Badge } from '~/components/ui/badge'
@@ -29,6 +30,7 @@ import {
 import { Field, FieldError, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { formatRupiah } from '~/lib/format'
+import { useLiveReload } from '~/lib/use_live_reload'
 
 type Props = {
   orders: OwnerOrderListPage
@@ -52,6 +54,9 @@ export default function AdminOrdersIndex({ orders, stages, sources, filters }: P
   const [bulkReason, setBulkReason] = useState('')
   const [bulkReasonError, setBulkReasonError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const live = useLiveReload(['admin/orders'], ['orders'], {
+    isDirty: bulkCancelOpen || selectedIds.length > 0,
+  })
 
   function navigateWithFilters(next: { stage?: string; source?: string; search?: string }) {
     const stage = next.stage !== undefined ? next.stage : filters.stage
@@ -170,6 +175,12 @@ export default function AdminOrdersIndex({ orders, stages, sources, filters }: P
             status massal.
           </p>
         </div>
+
+        <LiveConnectionNotice
+          isDisconnected={live.isDisconnected}
+          hasPendingUpdate={live.hasPendingUpdate}
+          onApplyUpdate={live.applyPendingUpdate}
+        />
 
         {cancelResults.length > 0 && (
           <Note tone="attention">

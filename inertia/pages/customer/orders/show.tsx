@@ -15,6 +15,7 @@ import type { Data } from '@generated/data'
 import { urlFor } from '~/client'
 import Note from '~/components/atoms/note'
 import OrderStatusBadge from '~/components/atoms/order_status_badge'
+import LiveConnectionNotice from '~/components/molecules/live_connection_notice'
 import OrderStageProgress from '~/components/molecules/order_stage_progress'
 import OrderCancelDialog from '~/components/organisms/order_cancel_dialog'
 import OrderTimeline from '~/components/organisms/order_timeline'
@@ -24,6 +25,7 @@ import { Button, buttonVariants } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { bagSizeLabel, formatPickupDate, formatSlotTime } from '~/lib/order_format'
 import { formatCreatedDateId, whatsappOrderLink } from '~/lib/order_status'
+import { useLiveReload } from '~/lib/use_live_reload'
 
 export default function CustomerOrderShow({
   order,
@@ -34,6 +36,9 @@ export default function CustomerOrderShow({
 }) {
   const { store, user } = usePage().props
   const [isCancelOpen, setCancelOpen] = useState(false)
+  const live = useLiveReload([`orders/${order.id}`], ['order', 'isOwner'], {
+    isDirty: isCancelOpen,
+  })
 
   const pickup = order.addresses.find((address) => address.kind === 'pickup')
   const delivery = order.addresses.find((address) => address.kind === 'delivery')
@@ -66,6 +71,13 @@ export default function CustomerOrderShow({
       <div className="mt-4">
         <OrderStageProgress status={order.status} />
       </div>
+
+      <LiveConnectionNotice
+        className="mt-4"
+        isDisconnected={live.isDisconnected}
+        hasPendingUpdate={live.hasPendingUpdate}
+        onApplyUpdate={live.applyPendingUpdate}
+      />
 
       <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
         <div className="flex flex-col gap-4 max-lg:order-2">

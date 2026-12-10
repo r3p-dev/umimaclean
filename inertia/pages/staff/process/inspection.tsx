@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react'
 import { urlFor } from '~/client'
 import OrderStatusBadge from '~/components/atoms/order_status_badge'
+import LiveConnectionNotice from '~/components/molecules/live_connection_notice'
 import StaffTopBar from '~/components/organisms/staff_top_bar'
 import StaffLayout from '~/components/templates/staff_layout'
 import { Badge } from '~/components/ui/badge'
@@ -20,6 +21,7 @@ import { Label } from '~/components/ui/label'
 import { formatRupiah } from '~/lib/format'
 import type { OrderStatus } from '~/lib/order_status'
 import { ItemKind, ItemKindLabel, ServiceType } from '~/lib/service_enums'
+import { useLiveReload } from '~/lib/use_live_reload'
 
 type DeclaredItem = {
   id: number
@@ -154,11 +156,18 @@ export default function WorkshopInspection({
   const [items, setItems] = useState<DraftItem[]>(() =>
     buildInitialDrafts(declaredItems, inspectedItems, services)
   )
+  const [isDirty, setIsDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const live = useLiveReload(
+    [`orders/${order.id}`],
+    ['order', 'declaredItems', 'inspectedItems', 'activeBill', 'whatsappUrl', 'services'],
+    { isDirty }
+  )
 
   const serviceById = new Map(services.map((s) => [s.id, s]))
 
   function updateItem(index: number, patch: Partial<DraftItem>) {
+    setIsDirty(true)
     setItems((prev) => prev.map((item, idx) => (idx === index ? { ...item, ...patch } : item)))
   }
 
@@ -174,6 +183,7 @@ export default function WorkshopInspection({
   }
 
   function toggleAddon(index: number, service: ServiceOption) {
+    setIsDirty(true)
     setItems((prev) =>
       prev.map((item, idx) => {
         if (idx !== index) {
@@ -198,6 +208,7 @@ export default function WorkshopInspection({
     if (items.length >= 60) {
       return
     }
+    setIsDirty(true)
     const mainId = defaultMainServiceId(services, ItemKind.SHOE)
     const mainService = mainId ? serviceById.get(mainId) : undefined
     setItems((prev) => [
@@ -218,6 +229,7 @@ export default function WorkshopInspection({
     if (items.length <= 1) {
       return
     }
+    setIsDirty(true)
     setItems((prev) => prev.filter((_, idx) => idx !== index))
   }
 
@@ -285,6 +297,14 @@ export default function WorkshopInspection({
       <StaffTopBar title={`Periksa ${order.number}`} meta={order.customerName} />
 
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-4 pb-10">
+        <LiveConnectionNotice
+          isDisconnected={live.isDisconnected}
+          hasPendingUpdate={live.hasPendingUpdate}
+          onApplyUpdate={() => {
+            setIsDirty(false)
+            live.applyPendingUpdate()
+          }}
+        />
         <div>
           <Link
             href={urlFor('staff.process.index')}

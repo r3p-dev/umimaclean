@@ -9,12 +9,14 @@ import {
   IconWashMachine,
 } from '@tabler/icons-react'
 import { urlFor } from '~/client'
+import LiveConnectionNotice from '~/components/molecules/live_connection_notice'
 import StatCard from '~/components/molecules/stat_card'
 import StaffTopBar from '~/components/organisms/staff_top_bar'
 import StaffLayout from '~/components/templates/staff_layout'
 import { Badge } from '~/components/ui/badge'
 import { buttonVariants } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
+import { useLiveReload } from '~/lib/use_live_reload'
 
 type ActiveSummary = {
   orderId: number
@@ -130,12 +132,17 @@ export default function StaffDashboard({
 }: Props) {
   const user = usePage().props.user
   const firstName = user?.fullName.split(' ')[0] ?? 'Staf'
+  const live = useLiveReload(
+    ['staff/queues'],
+    ['counts', 'activePickup', 'activeDelivery', 'nextAction']
+  )
 
   return (
     <>
       <Head title="Beranda Staf" />
       <StaffTopBar title="Beranda" meta="Operasional" />
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-5 py-6">
+        <LiveConnectionNotice isDisconnected={live.isDisconnected} />
         <div>
           <p className="text-2xl font-bold tracking-tight">Selamat bertugas, {firstName}</p>
           <p className="mt-1 text-sm text-muted-foreground">

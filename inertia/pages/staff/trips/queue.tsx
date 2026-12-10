@@ -13,11 +13,13 @@ import {
 } from '@tabler/icons-react'
 import { urlFor } from '~/client'
 import Note from '~/components/atoms/note'
+import LiveConnectionNotice from '~/components/molecules/live_connection_notice'
 import StaffTopBar from '~/components/organisms/staff_top_bar'
 import StaffLayout from '~/components/templates/staff_layout'
 import { Badge } from '~/components/ui/badge'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
+import { useLiveReload } from '~/lib/use_live_reload'
 
 type QueueStop = {
   orderId: number
@@ -72,6 +74,10 @@ export default function StaffTripQueue({
 
   const [isLocating, setIsLocating] = useState(false)
   const [startingOrderId, setStartingOrderId] = useState<number | null>(null)
+  const live = useLiveReload(
+    ['staff/queues'],
+    ['activeTrip', 'blocks', 'isOptimized', 'origin', 'originSource']
+  )
 
   function fetchWithPosition(refresh: boolean) {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -149,6 +155,7 @@ export default function StaffTripQueue({
       <Head title={title} />
       <StaffTopBar title={isPickup ? 'Jemput' : 'Antar'} meta={`${totalStops} menunggu`} />
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-5 py-5 pb-24 sm:pb-8">
+        <LiveConnectionNotice isDisconnected={live.isDisconnected} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <IconCurrentLocation className="size-4 shrink-0" />

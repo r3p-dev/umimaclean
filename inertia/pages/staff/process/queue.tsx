@@ -14,6 +14,7 @@ import {
 } from '@tabler/icons-react'
 import { urlFor } from '~/client'
 import OrderStatusBadge from '~/components/atoms/order_status_badge'
+import LiveConnectionNotice from '~/components/molecules/live_connection_notice'
 import StaffTopBar from '~/components/organisms/staff_top_bar'
 import StaffLayout from '~/components/templates/staff_layout'
 import { Badge } from '~/components/ui/badge'
@@ -33,6 +34,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { formatRupiah } from '~/lib/format'
 import { formatJakartaDateTime } from '~/lib/order_format'
 import type { OrderStatus } from '~/lib/order_status'
+import { useLiveReload } from '~/lib/use_live_reload'
 
 type QueueRow = {
   id: number
@@ -119,6 +121,9 @@ export default function WorkshopQueue({ periksa, bayar, cuci, ambil, total }: Pr
   const [cashOrder, setCashOrder] = useState<QueueRow | null>(null)
   const [cashInput, setCashInput] = useState('')
   const [cashSubmitting, setCashSubmitting] = useState(false)
+  const live = useLiveReload(['staff/queues'], ['periksa', 'bayar', 'cuci', 'ambil', 'total'], {
+    isDirty: cashOrder !== null,
+  })
 
   function openCashDialog(row: QueueRow) {
     setCashOrder(row)
@@ -150,6 +155,11 @@ export default function WorkshopQueue({ periksa, bayar, cuci, ambil, total }: Pr
       <StaffTopBar title="Proses" meta={`${total} pesanan di workshop`} />
 
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-4 pb-8">
+        <LiveConnectionNotice
+          isDisconnected={live.isDisconnected}
+          hasPendingUpdate={live.hasPendingUpdate}
+          onApplyUpdate={live.applyPendingUpdate}
+        />
         <Tabs selectedKey={tab} onSelectionChange={(key) => setTab(String(key) as TabKey)}>
           <TabsList className="w-full overflow-x-auto">
             <TabsTrigger id="periksa" className="text-foreground/85">

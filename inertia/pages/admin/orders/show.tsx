@@ -6,6 +6,7 @@ import type { OwnerOrderDetail } from '#services/order_service'
 import { urlFor } from '~/client'
 import Note from '~/components/atoms/note'
 import OrderStatusBadge from '~/components/atoms/order_status_badge'
+import LiveConnectionNotice from '~/components/molecules/live_connection_notice'
 import OwnerPageHeader from '~/components/organisms/owner_page_header'
 import OwnerLayout from '~/components/templates/owner_layout'
 import { Badge } from '~/components/ui/badge'
@@ -23,6 +24,7 @@ import {
 import { Field, FieldError, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { formatRupiah } from '~/lib/format'
+import { useLiveReload } from '~/lib/use_live_reload'
 
 type Props = {
   order: OwnerOrderDetail
@@ -49,6 +51,9 @@ export default function AdminOrderShow({ order }: Props) {
   const [markAsPaid, setMarkAsPaid] = useState(false)
   const [payReason, setPayReason] = useState('')
   const [payError, setPayError] = useState<string | null>(null)
+  const live = useLiveReload([`orders/${order.id}`], ['order'], {
+    isDirty: cancelOpen || editingPayment !== null,
+  })
 
   function openCorrection(payment: EditablePayment) {
     setEditingPayment(payment)
@@ -151,6 +156,12 @@ export default function AdminOrderShow({ order }: Props) {
             </Button>
           )}
         </div>
+
+        <LiveConnectionNotice
+          isDisconnected={live.isDisconnected}
+          hasPendingUpdate={live.hasPendingUpdate}
+          onApplyUpdate={live.applyPendingUpdate}
+        />
 
         {cancelResult?.whatsappUrl && (
           <Note tone="attention">

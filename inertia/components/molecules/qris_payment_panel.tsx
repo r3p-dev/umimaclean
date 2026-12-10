@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { router } from '@inertiajs/react'
-import { Transmit } from '@adonisjs/transmit-client'
 import { IconClock, IconQrcode } from '@tabler/icons-react'
 import QRCode from 'qrcode'
 import Note from '~/components/atoms/note'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
+import { getTransmitClient } from '~/lib/transmit_client'
 
 export type QrisPanelPayment = {
   id: number
@@ -79,7 +79,7 @@ export default function QrisPaymentPanel({
     if (orderStatus !== 'awaiting_payment') {
       return
     }
-    const transmit = new Transmit({ baseUrl: window.location.origin })
+    const transmit = getTransmitClient()
     const subscription = transmit.subscription(`orders/${orderId}/payment`)
     let active = true
 
@@ -95,13 +95,16 @@ export default function QrisPaymentPanel({
       }
     })
 
-    subscription.create().catch(() => {})
+    subscription.create().catch((error: unknown) => {
+      console.error(`Transmit subscribe error on orders/${orderId}/payment`, error)
+    })
 
     return () => {
       active = false
       stop()
-      subscription.delete().catch(() => {})
-      transmit.close()
+      subscription.delete().catch((error: unknown) => {
+        console.error(`Transmit unsubscribe error on orders/${orderId}/payment`, error)
+      })
     }
   }, [orderId, orderStatus])
 
