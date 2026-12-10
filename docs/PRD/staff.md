@@ -1,6 +1,6 @@
 # Staff
 
-3–4 people, all equal: every staff member does courier trips and shop work, sees the same queues, and has their own account. Staff screens are designed for a phone. Bottom navigation: **Beranda, Jemput, Proses, Antar, Lainnya**. The owner can use every staff screen too.
+3–4 people, all equal: every staff member does courier trips and shop work, sees the same queues, and has their own account. Staff screens are designed for a phone. On a phone, navigation is a **menu sheet** docked at the bottom of every staff screen: tapping it opens the full menu (**Beranda, Jemput, Proses, Antar, Walk-in, Riwayat, Profil**, the map-app preference and **Keluar**), and choosing an item closes it. On a wide screen the same items sit in a sidebar. The owner can use every staff screen too.
 
 ---
 
@@ -35,9 +35,9 @@
 - **STAFF-14** **Counter payment** (`/staf/transaksi/:id/bayar`): walk-ins pay right away, by **cash** (cash received and change shown) or by **QRIS shown on the counter screen** (PAY-1, PAY-2), whichever methods are switched on (PAY-5). When the payment is complete the "order received" message is sent (MSG-1). No payment link, no reminders.
 - **STAFF-15** An unsent walk-in form survives a page reload on that device.
 
-## 5. More
+## 5. History and profile
 
-- **STAFF-16** **History** (`/staf/riwayat`): the staff member's own work of the last 7 days. **Profile** (`/staf/profil`, `/staf/profil/ubah`, `/staf/profil/nomor`): name, phone and password on the same pages as customers (ACC-6). **More** (`/staf/lainnya`): links to history, profile, the map-app preference and sign-out.
+- **STAFF-16** **History** (`/staf/riwayat`): the staff member's own work of the last 7 days. **Profile** (`/staf/profil`, `/staf/profil/ubah`, `/staf/profil/nomor`): name, phone and password on the same pages as customers (ACC-6). History, profile, the map-app preference and sign-out are reached from the menu sheet (there is no separate More page).
 
 ## 6. Pages
 
@@ -50,4 +50,4 @@
 | Workshop queue, inspection, washing | `/staf/proses`, `/staf/proses/:id/periksa`, `/staf/proses/:id/cuci` |
 | Walk-in, counter payment | `/staf/transaksi`, `/staf/transaksi/:id/bayar` |
 | Print label, receipt | `/staf/cetak/:id/label`, `/staf/cetak/:id/struk` |
-| More, history, profile | `/staf/lainnya`, `/staf/riwayat`, `/staf/profil` |
+| History, profile | `/staf/riwayat`, `/staf/profil` |

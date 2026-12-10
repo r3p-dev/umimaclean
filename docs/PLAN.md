@@ -55,10 +55,11 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 **M10b: Owner area: customers, reports, staff accounts** (section M10b below). M10a is done (checkpoint `a` of `0.10.0`, 2026-12-10; no version bump yet).
 
-**Handoff** (M10a done, 2026-12-10):
+**Handoff** (M10b stop 1 done, 2026-12-10):
 
 - Done, M10a (`OWN-1`…`OWN-5`, `MSG-1.5`, `MSG-2`): standardized `ActivityCategory` enum & `/admin/aktivitas` (`OWN-1`, `D126`), real `/admin` summary metrics (`OWN-2`, `D126`), `MSG-2` test across all message kinds, `/admin/pesanan` + `/admin/pesanan/:id` with single/bulk cancel, bulk move, and `MSG-1.5` (`OWN-3`, `D127`), payment correction (`OWN-4`, `D128`), `/admin/rekonsiliasi` (`OWN-5`, `D128`) + seeded reconciliation flags, `docs/evidence/M10a/EVIDENCE.md`, `CHANGELOG.md` `Unreleased`.
-- Next: **M10b** (`OWN-6`, `OWN-8` payment methods & inactivity threshold, `OWN-10`…`OWN-12`, `OWN-14`, `STAFF-16`, `MSG-1.6` come-back reminder; ends with `0.10.0` bump). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
+- Done, M10b stop 1 (`OWN-8` payment methods & inactivity threshold, `OWN-10`, `STAFF-16`, `D130`): `/admin/pengaturan/toko` payment methods & 30/60/90/180 inactivity threshold (`SettingService`, `ActivityCategory.SETTING`), `/admin/pengaturan` staff accounts (`StaffAccountsController`, `AccountService`: create/edit/reset password/change phone without OTP/deactivate with active-trip guard & all-user phone uniqueness, `ACC-5` session clearing, `ActivityCategory.ACCOUNT`), `/staf/riwayat` (last 7 Asia/Jakarta days from `order_events`), and `StaffMenuSheet` bottom menu sheet on phones (`D130`) with shared `STAFF_NAVIGATION` & `inertia/lib/staff/map_app.ts`.
+- Next: **M10b stop 2** (`OWN-6` `/admin/pelanggan`, move customer password reset card from `/admin`, `OWN-14` / `MSG-1.6` come-back reminder) and **stop 3** (`OWN-11` `/admin/laporan` & `operating_costs`, `OWN-12` Excel export, `0.10.0` bump). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
 
 ## M0: Spikes and plan
 
