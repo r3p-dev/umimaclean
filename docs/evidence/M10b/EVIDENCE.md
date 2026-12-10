@@ -200,3 +200,48 @@ exit 0
 ### Decisions & deviations
 
 - **D131** (`docs/ARCHITECTURE.md` §7): Customer list segments (`Baru` / `Aktif` / `Tidak aktif` / no segment), `users.last_reminded_at`, serialized 5–15 s in-process background sender (with process-restart trade-off), and `wa.me` + `keepalive` POST when `WHATSAPP_ENABLED=false`.
+
+---
+
+## Stop 2b — Walk-in accounts: `password NOT NULL`, activation via `is_active` (`GUEST-7`, `GUEST-10`, `GUEST-12`, `GUEST-13`, `CUST-13`, `STAFF-12`, `ACC-3`, `D132`)
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| `D132`: `users.password` `NOT NULL`, walk-in created with `is_active = false` + random unshared password, `User.isRegistered()` & `User.isPhoneTaken()` updated, `SIGN_IN_FAILED_MESSAGE` on inactive customer sign-in, no customer query drops `is_active = false`, full `lint`, `typecheck`, `test`, `knip` | PASS | `node scripts/evidence_run.ts M10b stop2b-check-5 -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt for Stop 2b (`tmp/evidence/M10b/logs/stop2b-check-5.log`):
+
+```text
+> umimaclean@0.9.0 check
+> node scripts/check.ts
+
+ok   lint (44s)
+ok   typecheck (15s)
+ok   test (540s)
+
+> umimaclean@0.9.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+### How it works
+
+1. `create_users_table` keeps `password` `NOT NULL`. `AccountService.getOrCreateWalkInCustomer` creates walk-in accounts with `role = 'customer'`, `is_active = false`, and `randomBytes(32).toString('base64url')` (scrypt-hashed, never logged or shown).
+2. `User.isRegistered()` returns `this.role === Role.CUSTOMER ? this.isActive : true`. `User.isPhoneTaken()` treats `role = 'customer' AND is_active = false` as unregistered so registration (`GUEST-13`) activates and completes the account (`is_active = true`, same `id`) and phone change (`CUST-13`) merges its orders/addresses.
+3. `#checkSignInPassword` refuses `!existing.isRegistered()` with `SIGN_IN_FAILED_MESSAGE` and counts toward the throttle, keeping `INACTIVE_ACCOUNT_MESSAGE` strictly for deactivated staff (`role !== 'customer'`).
+4. `user_seeder.ts` seeds `Eko Wahyudi` as a deactivated staff member (`Role.STAFF`, `isActive: false`) and `Tamu Walk-in` as an inactive walk-in customer (`Role.CUSTOMER`, `isActive: false`). Also fixed `bg-muted/40` contrast on deactivated staff rows in `inertia/pages/admin/settings/staff.tsx`.
+
+### Code tour
+
+- `docs/PRD/{guest,customer,staff,shared}.md`: owner-authorized PRD edits for walk-in activation (`D132`).
+- `database/migrations/1761885935168_create_users_table.ts`, `database/schema.ts`, `database/seeders/user_seeder.ts`: `password` `NOT NULL`, deactivated staff + inactive walk-in seed accounts.
+- `app/models/user.ts`, `app/services/{account_service,otp_service,owner_report_service}.ts`: `isRegistered()`, `isPhoneTaken()`, `getOrCreateWalkInCustomer`, `createCustomer`, `changePhone`, `RESET_PASSWORD` query, and `listCustomers` `isRegistered` projection.
+- `inertia/pages/admin/settings/staff.tsx`: removed `bg-muted/40` on inactive rows for WCAG AA contrast.
+- `tests/{unit,functional,browser}/*`: updated walk-in fixtures and inactive-customer sign-in assertion (`477` tests pass).
