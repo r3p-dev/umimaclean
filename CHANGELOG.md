@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Owner activity log (`/admin/aktivitas`, `OWN-1`, `D126`): standardized `ActivityCategory` enum (`auth`, `order`, `payment`, `service`, `setting`, `area`, `account`, `cost`) with Indonesian labels, fixed missing `orderId` on `OrderService.transitionOrder` and `TripService.markArrived`, category filter, sensitive flags, server-side pagination, and customer-action exclusion.
+- Owner dashboard summary (`/admin`, `OWN-2`, `D126`): real-time Asia/Jakarta today metrics (revenue, paid transactions, orders created, average per transaction), 30-day active-bill services report, inactive customer count (configurable `inactive_customer_days` setting, default 60, including passwordless walk-in accounts), and latest 10 staff activity entries.
+- `MSG-2` test coverage proving all WhatsApp `MessageKind` triggers send only to customer phones, never to staff or owner phones.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

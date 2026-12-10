@@ -19,11 +19,11 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M4b | 0.4.0 | Place search and addresses | done (patches 0.4.1, 0.4.2) | v0.4.2 | 10 |
 | M5a | – | Online ordering: slots, new order, confirm | done | v0.5.0 | 14 |
 | M5b | 0.5.0 | Order pages and tracking | done | v0.5.0 | 12 |
-| M6 | 0.6.0 | Courier trips | done (patch 0.6.1) | – | 24 |
-| M7 | 0.7.0 | Workshop | done | – | 16 |
-| M8 | 0.8.0 | Payments | done | – | 24 |
-| M9 | 0.9.0 | Walk-in orders | done | – | 16 |
-| M10a | 0.10.0 | Owner area: orders, money, activity | not started | – | 18 |
+| M6 | 0.6.0 | Courier trips | done (patch 0.6.1) | v0.6.1 | 24 |
+| M7 | 0.7.0 | Workshop | done | v0.7.0 | 16 |
+| M8 | 0.8.0 | Payments | done | v0.8.0 | 24 |
+| M9 | 0.9.0 | Walk-in orders | done | v0.9.0 | 16 |
+| M10a | 0.10.0 | Owner area: orders, money, activity | in progress | – | 18 |
 | M10b | 0.10.0 | Owner area: customers, reports, staff accounts | not started | – | 18 |
 | M11 | 0.11.0 | Live updates and jobs | not started | – | 10 |
 | M12 | 1.0.0 | Hardening and release | not started | – | 20 |
@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M10a: Owner area: orders, money, activity** (section M10a below). M9 is done (release `0.9.0`, 2026-12-10).
+**M10a: Owner area: orders, money, activity** (section M10a below). M9 is done (`v0.9.0`, confirmed).
 
-**Handoff** (M9 stop 3b, 2026-12-10):
+**Handoff** (M10a start, 2026-12-10):
 
-- Done, M9 (`0.9.0`): walk-in intake (`/staf/transaksi`, `localStorage` draft `STAFF-15`, 1–3 intake photos), passwordless walk-in customer accounts (`D124`, superseding `D123` (1)–(2)), counter payment (`/staf/transaksi/:id/bayar` cash + live Transmit QRIS via `QrisPaymentPanel`, `PAY-5`, `D125`), `MSG-1.1` walk-in (`walkInReceivedText`, `D123` `WHATSAPP_ENABLED=false` exception), `/staf/proses` Bayar tab link for walk-in rows, full unit/functional/browser tests + axe + screenshots, `docs/evidence/M9/EVIDENCE.md`, `CHANGELOG.md` `0.9.0`.
-- Next: **M10a** (`OWN-1`…`OWN-5`, `MSG-1.5`, `MSG-2`: owner summary, orders list/detail/cancel/bulk move, payment correction, reconciliation, activity log). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
+- Done: M9 (`v0.9.0`) confirmed; M10a starting.
+- Next: **Stop 1** — `OWN-1` (`/admin/aktivitas`, `ActivityLog` cleanup & `activity_category_enum`), `OWN-2` (`/admin` real metrics + `inactive_customer_days` setting), `MSG-2` (test over every message kind proving nothing is sent to staff/owner phones); then **Stop 2** (`OWN-3`, `MSG-1.5`) and **Stop 3** (`OWN-4`, `OWN-5`).
 
 ## M0: Spikes and plan
 
