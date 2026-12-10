@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import ActivityLog from '#models/activity_log'
 import Service from '#models/service'
 import type User from '#models/user'
@@ -80,7 +81,7 @@ export default class PriceListService {
 
     await ActivityLog.create({
       userId: actor.id,
-      category: 'service',
+      category: ActivityCategory.SERVICE,
       action: 'service.create',
       description: `Menambahkan layanan "${service.name}" (${formatRupiah(service.price)})`,
       isSensitive: false,
@@ -132,7 +133,7 @@ export default class PriceListService {
 
     await ActivityLog.create({
       userId: actor.id,
-      category: 'service',
+      category: ActivityCategory.SERVICE,
       action: 'service.update',
       description: `Mengubah layanan "${service.name}": ${diffs.join(', ') || 'tidak ada perubahan'}`,
       isSensitive: false,
@@ -148,7 +149,7 @@ export default class PriceListService {
 
     await ActivityLog.create({
       userId: actor.id,
-      category: 'service',
+      category: ActivityCategory.SERVICE,
       action: 'service.toggle',
       description: `${isActive ? 'Mengaktifkan' : 'Menonaktifkan'} layanan "${service.name}"`,
       isSensitive: false,
@@ -170,7 +171,7 @@ export default class PriceListService {
 
       await ActivityLog.create({
         userId: actor.id,
-        category: 'service',
+        category: ActivityCategory.SERVICE,
         action: 'service.bulk_toggle',
         description: `${isActive ? 'Mengaktifkan' : 'Menonaktifkan'} ${services.length} layanan`,
         isSensitive: false,
@@ -188,7 +189,7 @@ export default class PriceListService {
 
     await ActivityLog.create({
       userId: actor.id,
-      category: 'service',
+      category: ActivityCategory.SERVICE,
       action: 'service.delete',
       description: `Menghapus layanan "${service.name}"`,
       isSensitive: true,

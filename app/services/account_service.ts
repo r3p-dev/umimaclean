@@ -12,6 +12,7 @@ import User from '#models/user'
 import Order from '#models/order'
 import CustomerAddress from '#models/customer_address'
 import ActivityLog from '#models/activity_log'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import { Role } from '#enums/role_enum'
 import { maskPhone } from '#helpers/phone'
 import type { CreateSessionInput } from '#validators/auth'
@@ -191,7 +192,7 @@ export default class AccountService {
 
     await ActivityLog.create({
       userId: user.id,
-      category: 'auth',
+      category: ActivityCategory.AUTH,
       action: 'sign_in',
       description: 'Masuk ke sistem',
       isSensitive: false,
@@ -353,7 +354,7 @@ export default class AccountService {
       await ActivityLog.create(
         {
           userId: actor.id,
-          category: 'accounts',
+          category: ActivityCategory.ACCOUNT,
           action: 'customer.password_reset',
           description: `Reset kata sandi pelanggan ${user.fullName} (${maskPhone(user.phone)})`,
           isSensitive: true,

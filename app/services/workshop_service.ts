@@ -4,6 +4,7 @@ import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
@@ -312,7 +313,7 @@ export default class WorkshopService {
         {
           userId: actor.id,
           orderId: locked.id,
-          category: 'orders',
+          category: ActivityCategory.ORDER,
           action: isReinspect ? 'workshop.reinspect' : 'workshop.inspect',
           description: `${locked.number()}: ${isReinspect ? 'pemeriksaan ulang' : 'pemeriksaan selesai'}, ${createdItems.length} barang, total ${formatRupiah(total)}.${raisedSummary}`,
           isSensitive: raisedDescriptions.length > 0,

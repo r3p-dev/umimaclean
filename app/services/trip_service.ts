@@ -1,4 +1,5 @@
 import { inject } from '@adonisjs/core'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import { Exception } from '@adonisjs/core/exceptions'
 import logger from '@adonisjs/core/services/logger'
@@ -419,7 +420,8 @@ export default class TripService {
       await ActivityLog.create(
         {
           userId: staff.id,
-          category: 'orders',
+          orderId: locked.id,
+          category: ActivityCategory.ORDER,
           action: 'trips.arrived',
           description: `${locked.number()}: Kurir tiba di lokasi`,
           isSensitive: false,

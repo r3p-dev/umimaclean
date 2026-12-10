@@ -6,6 +6,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
@@ -118,7 +119,8 @@ export default class OrderService {
       await ActivityLog.create(
         {
           userId: actor.id,
-          category: 'orders',
+          orderId: locked.id,
+          category: ActivityCategory.ORDER,
           action: 'orders.status',
           description: `${locked.number()}: ${OrderStatusLabel[status]}`,
           isSensitive: false,
@@ -576,7 +578,7 @@ export default class OrderService {
           {
             userId: actor.id,
             orderId: order.id,
-            category: 'orders',
+            category: ActivityCategory.ORDER,
             action: 'orders.walk_in',
             description: `${order.number()}: pesanan walk-in diterima`,
             isSensitive: false,

@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import ActivityLog from '#models/activity_log'
 import ServiceArea from '#models/service_area'
 import type User from '#models/user'
@@ -76,7 +77,7 @@ export default class AreaService {
 
     await ActivityLog.create({
       userId: actor.id,
-      category: 'area',
+      category: ActivityCategory.AREA,
       action: 'area.toggle',
       description: `Mengubah status area "${area.name}" (${area.city}): ${previous ? 'Aktif' : 'Nonaktif'} → ${area.isActive ? 'Aktif' : 'Nonaktif'}`,
       isSensitive: false,

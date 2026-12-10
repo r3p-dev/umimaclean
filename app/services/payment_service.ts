@@ -6,6 +6,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import transmit from '@adonisjs/transmit/services/main'
 import { DateTime } from 'luxon'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
 import { PaymentMethod } from '#enums/payment_method_enum'
@@ -406,7 +407,7 @@ export default class PaymentService {
         {
           userId: options.actor.id,
           orderId: locked.orderId,
-          category: 'payments',
+          category: ActivityCategory.PAYMENT,
           action: 'payments.status',
           description: `Pembayaran #${locked.id}: ${PaymentStatusLabel[nextStatus]}`,
           isSensitive: false,
@@ -815,7 +816,7 @@ export default class PaymentService {
         {
           userId: actor.id,
           orderId: order.id,
-          category: 'payments',
+          category: ActivityCategory.PAYMENT,
           action: 'payments.cash',
           description: `${order.number()}: pembayaran tunai Rp${activeBill.total.toLocaleString('id-ID')} diterima`,
           isSensitive: false,

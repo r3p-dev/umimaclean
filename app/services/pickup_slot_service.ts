@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import ActivityLog from '#models/activity_log'
 import Order from '#models/order'
 import PickupSlot from '#models/pickup_slot'
@@ -151,7 +152,7 @@ export default class PickupSlotService {
       await ActivityLog.create(
         {
           userId: actor.id,
-          category: 'settings',
+          category: ActivityCategory.SETTING,
           action: 'settings.slots.update',
           description: `Memperbarui slot penjemputan ${DAY_NAMES[weekday - 1]} (${slots.length} slot)`,
           isSensitive: false,
@@ -186,7 +187,7 @@ export default class PickupSlotService {
       await ActivityLog.create(
         {
           userId: actor.id,
-          category: 'settings',
+          category: ActivityCategory.SETTING,
           action: 'settings.slots.copy',
           description: `Menyalin slot penjemputan ${DAY_NAMES[weekday - 1]} ke ${targets.map((day) => DAY_NAMES[day - 1]).join(', ')}`,
           isSensitive: false,

@@ -2,7 +2,7 @@
  * activity_logs: audit trail of staff and owner actions (ORD-4, OWN-1, STAFF-1).
  * - user_id references users.id on delete set null (nullable).
  * - order_id references the relevant order when applicable (nullable).
- * - category groups activities (auth, order, payment, service, setting, staff, cost).
+ * - category groups activities (auth, order, payment, service, setting, area, account, cost).
  * - action identifies the specific operation.
  * - description provides human-readable context in Indonesian.
  * - is_sensitive flags corrections and deletions for owner attention.

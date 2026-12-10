@@ -1,4 +1,5 @@
 import { inject } from '@adonisjs/core'
+import { ActivityCategory } from '#enums/activity_category_enum'
 import ActivityLog from '#models/activity_log'
 import Setting from '#models/setting'
 import type User from '#models/user'
@@ -62,6 +63,8 @@ export const DEFAULT_PAYMENT_METHODS: PaymentMethodsSetting = {
   cash: true,
 }
 
+export const DEFAULT_INACTIVE_CUSTOMER_DAYS = 60
+
 export const DEFAULT_SETTINGS: SettingValues = {
   store: DEFAULT_STORE_SETTING,
   opening_hours: DEFAULT_OPENING_HOURS,
@@ -90,6 +93,14 @@ export default class SettingService {
       ...DEFAULT_PAYMENT_METHODS,
       ...((row?.value as Record<string, boolean> | undefined) ?? {}),
     }
+  }
+
+  async getInactiveCustomerDays(): Promise<number> {
+    const row = await Setting.findBy('key', 'inactive_customer_days')
+    const raw = (row?.value as { days?: unknown } | undefined)?.days
+    return typeof raw === 'number' && Number.isInteger(raw) && raw > 0
+      ? raw
+      : DEFAULT_INACTIVE_CUSTOMER_DAYS
   }
 
   async updateStoreSettings(actor: User, payload: unknown): Promise<StoreInfoSetting> {
@@ -126,7 +137,7 @@ export default class SettingService {
 
     await ActivityLog.create({
       userId: actor.id,
-      category: 'settings',
+      category: ActivityCategory.SETTING,
       action: 'settings.store.update',
       description,
       isSensitive: false,
@@ -152,7 +163,7 @@ export default class SettingService {
       : 'buka seperti jadwal'
     await ActivityLog.create({
       userId: actor.id,
-      category: 'settings',
+      category: ActivityCategory.SETTING,
       action: 'settings.hours.update',
       description: `Memperbarui jam buka (${closure})`,
       isSensitive: false,
