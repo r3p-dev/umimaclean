@@ -143,7 +143,7 @@ function Carousel({
         onKeyDownCapture={handleKeyDown}
         className={cn('relative', className)}
         role="region"
-        aria-roledescription="carousel"
+        aria-roledescription="korsel"
         data-slot="carousel"
         {...props}
       >
@@ -209,7 +209,7 @@ function CarouselPrevious({
       {...props}
     >
       <IconChevronLeft />
-      <span className="sr-only">Previous slide</span>
+      <span className="sr-only">Sebelumnya</span>
     </Button>
   )
 }
@@ -239,7 +239,7 @@ function CarouselNext({
       {...props}
     >
       <IconChevronRight />
-      <span className="sr-only">Next slide</span>
+      <span className="sr-only">Berikutnya</span>
     </Button>
   )
 }
