@@ -1,0 +1,24 @@
+[Unit]
+Description=Umima.Clean web app
+Requires=umimaclean-postgres.service
+After=umimaclean-postgres.service umimaclean-osrm.service
+
+[Container]
+ContainerName=umimaclean-app
+Image=localhost/umimaclean:1.0.0
+Pod=umimaclean.pod
+# Every setting and secret, outside the repository (chmod 600, docs/SETUP.md §5).
+EnvironmentFile=%h/.config/umimaclean/app.env
+# Proof photos (PHOTO-2, PHOTO-3): a named volume, kept across image updates.
+Volume=umimaclean-uploads:/app/storage/uploads
+# The base map (PMTiles, fonts, sprites) is not in the image; read-only.
+Volume=%h/umimaclean/tiles:/app/public/tiles:ro,Z
+# The image's HEALTHCHECK is liveness only (D143); a failed probe stops the container and
+# systemd starts it again.
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

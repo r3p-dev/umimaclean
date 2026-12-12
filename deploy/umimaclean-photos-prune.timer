@@ -1,0 +1,9 @@
+[Unit]
+Description=Umima.Clean proof photo pruning, daily
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

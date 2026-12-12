@@ -1,0 +1,19 @@
+[Unit]
+Description=Umima.Clean database (PostgreSQL 18 + PostGIS 3.7)
+
+[Container]
+ContainerName=umimaclean-postgres
+Image=docker.io/postgis/postgis:18-3.7@sha256:d15ce49573815bae77db4299ef43571efe5cb334eb9002a761492b6ce3f21269
+Pod=umimaclean.pod
+Environment=TZ=Asia/Jakarta PGTZ=Asia/Jakarta POSTGRES_USER=postgres
+Secret=umimaclean-postgres-password,type=env,target=POSTGRES_PASSWORD
+Volume=umimaclean-postgres-data:/var/lib/postgresql
+HealthCmd=pg_isready -U postgres -d postgres
+HealthInterval=10s
+Notify=healthy
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

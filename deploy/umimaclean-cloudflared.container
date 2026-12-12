@@ -1,0 +1,17 @@
+[Unit]
+Description=Umima.Clean Cloudflare tunnel
+After=umimaclean-app.service
+
+[Container]
+ContainerName=umimaclean-cloudflared
+Image=docker.io/cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+Pod=umimaclean.pod
+Exec=tunnel --no-autoupdate run
+# The tunnel's public hostname points at http://localhost:3333 (Cloudflare dashboard).
+Secret=umimaclean-tunnel-token,type=env,target=TUNNEL_TOKEN
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Umima.Clean payment reminders (PAY-6)
+After=umimaclean-app.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman exec umimaclean-app node ace payments:remind

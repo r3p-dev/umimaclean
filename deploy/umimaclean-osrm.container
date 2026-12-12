@@ -1,0 +1,16 @@
+[Unit]
+Description=Umima.Clean motorbike routing (OSRM)
+
+[Container]
+ContainerName=umimaclean-osrm
+Image=ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+Pod=umimaclean.pod
+Exec=osrm-routed --algorithm ch /data/bandung-raya.osrm
+# Built on the development machine (docs/SETUP.md Step 5) and copied here; read-only.
+Volume=%h/umimaclean/osrm:/data:ro,Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

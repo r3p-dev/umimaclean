@@ -1,0 +1,7 @@
+[Unit]
+Description=Umima.Clean proof photo pruning (PHOTO-3)
+After=umimaclean-app.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman exec umimaclean-app node ace photos:prune

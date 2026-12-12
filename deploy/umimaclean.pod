@@ -1,0 +1,5 @@
+# One pod for the app, its database, routing and the Cloudflare tunnel (docs/SETUP.md §5, D144).
+# The containers share one network namespace: they reach each other on 127.0.0.1, cloudflared
+# reaches the app from loopback (so TRUSTED_PROXIES keeps its default), and no port is published.
+[Pod]
+PodName=umimaclean

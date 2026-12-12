@@ -1,0 +1,10 @@
+# Keep secrets, local data and build output out of the image build (docs/SETUP.md §5).
+.git
+.env
+.env.*
+node_modules
+build
+tmp
+storage
+public/tiles
+public/assets
