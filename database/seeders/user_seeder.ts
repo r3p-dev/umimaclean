@@ -83,10 +83,26 @@ export function demoAccountsBanner() {
   ].join('\n')
 }
 
+// Production: only the owner, with a random password shown once to whoever runs the seed; the
+// owner changes it after the first sign-in and adds the staff in the settings (D145).
+async function createOwnerAccount() {
+  const adminPhone = env.get('ADMIN_PHONE')
+  if (!adminPhone) {
+    throw new Error('Variabel lingkungan ADMIN_PHONE wajib disetel di lingkungan produksi.')
+  }
+  const phone = normalizePhone(adminPhone)
+  const password = randomBytes(12).toString('base64url')
+  await User.create({ fullName: 'Pemilik', phone, password, role: Role.ADMIN, isActive: true })
+  console.log(
+    `Akun pemilik: ${formatPhone(phone)} / ${password} -> /staf/masuk (ganti kata sandi setelah masuk)`
+  )
+}
+
 export default class extends BaseSeeder {
   override async run() {
-    if (!env.get('ADMIN_PHONE') && env.get('NODE_ENV') === 'production') {
-      throw new Error('Variabel lingkungan ADMIN_PHONE wajib disetel di lingkungan produksi.')
+    if (env.get('NODE_ENV') === 'production') {
+      await createOwnerAccount()
+      return
     }
 
     for (const account of demoAccounts()) {
