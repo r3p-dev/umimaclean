@@ -28,7 +28,10 @@ test.group('Proof photos route (PHOTO-2)', (group) => {
     await rm(new ProofPhotoService().storageRoot(), { recursive: true, force: true })
   })
 
-  test('serves proof photo only to owning customer, staff, and owner', async ({ client }) => {
+  test('serves proof photo only to owning customer, staff, and owner', async ({
+    client,
+    assert,
+  }) => {
     const owner = await User.create({
       fullName: 'Owner Foto',
       phone: '6281100000301',
@@ -83,6 +86,8 @@ test.group('Proof photos route (PHOTO-2)', (group) => {
     // Another customer is refused (403).
     const otherRes = await client.get(`/foto-bukti/${photo.id}`).loginAs(otherCustomer)
     otherRes.assertStatus(403)
+    // Bouncer's English "Access denied" never reaches the user (NFR-6, D138).
+    assert.notInclude(otherRes.text(), 'Access denied')
 
     // Owning customer, staff, and owner can view it.
     for (const viewer of [customer, staff, owner]) {

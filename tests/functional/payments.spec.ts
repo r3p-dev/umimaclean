@@ -325,4 +325,67 @@ test.group('Payments functional routes (PAY-1..PAY-7, CUST-10, CUST-11)', (group
     const completedRes = await client.get(`/pesanan/${order.id}/struk`).loginAs(customer)
     completedRes.assertStatus(200)
   })
+
+  test('NFR-4: Belibayar unreachable gives an Indonesian message on the button page; other pages work', async ({
+    client,
+    assert,
+  }) => {
+    env.set('BELIBAYAR_API_KEY', TEST_API_KEY)
+    env.set('BELIBAYAR_SECRET', TEST_SECRET)
+    env.set('BELIBAYAR_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
+    const { customer, order, bill } = await seedPaymentOrder()
+    const owner = await User.create({
+      fullName: 'Pemilik Uji',
+      phone: `628140002${String(seq).padStart(4, '0')}`,
+      password: 'password123',
+      role: Role.ADMIN,
+      isActive: true,
+    })
+    globalThis.fetch = async () => {
+      throw new TypeError('fetch failed')
+    }
+
+    const pay = await client
+      .post(`/pesanan/${order.id}/bayar`)
+      .withInertia()
+      .header('Referer', `/pesanan/${order.id}/bayar`)
+      .withCsrfToken()
+      .loginAs(customer)
+      .redirects(0)
+    pay.assertStatus(302)
+    pay.assertHeader('location', `/pesanan/${order.id}/bayar`)
+    pay.assertFlashMessage(
+      'error',
+      'Gagal membuat kode QRIS. Silakan coba lagi atau bayar di toko.'
+    )
+    assert.lengthOf(await Payment.query().where('order_id', order.id), 0)
+
+    const pending = await Payment.create({
+      orderId: order.id,
+      billId: bill.id,
+      method: PaymentMethod.QRIS,
+      status: PaymentStatus.PENDING,
+      amount: 65_000,
+      reference: `BYR-DOWN-${seq}`,
+    })
+    const recheck = await client
+      .post(`/admin/rekonsiliasi/${pending.id}/cek-ulang`)
+      .withInertia()
+      .header('Referer', '/admin/rekonsiliasi')
+      .form({ note: 'Cek saat Belibayar mati' })
+      .withCsrfToken()
+      .loginAs(owner)
+      .redirects(0)
+    recheck.assertStatus(302)
+    recheck.assertHeader('location', '/admin/rekonsiliasi')
+    recheck.assertFlashMessage(
+      'error',
+      'Gagal memeriksa status pembayaran. Coba beberapa saat lagi.'
+    )
+
+    const landing = await client.get('/')
+    landing.assertStatus(200)
+    const orderPage = await client.get(`/pesanan/${order.id}`).loginAs(customer)
+    orderPage.assertStatus(200)
+  })
 })

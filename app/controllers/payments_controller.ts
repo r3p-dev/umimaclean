@@ -93,14 +93,8 @@ export default class PaymentsController {
       return
     }
 
-    try {
-      await this.paymentService.startQrisPayment(order.id)
-      ctx.session.flash('success', 'Kode QRIS siap dipindai.')
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Gagal membuat kode QRIS. Silakan coba lagi.'
-      ctx.session.flash('error', message)
-    }
+    await this.paymentService.startQrisPayment(order.id)
+    ctx.session.flash('success', 'Kode QRIS siap dipindai.')
 
     return ctx.response.redirect().toRoute('customer.orders.pay', { id: order.id })
   }

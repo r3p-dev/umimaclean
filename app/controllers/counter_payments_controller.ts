@@ -70,23 +70,14 @@ export default class CounterPaymentsController {
     const order = await Order.findOrFail(Number(params.id))
     const { cashReceived } = await request.validateUsing(cashPaymentValidator)
 
-    try {
-      const payment = await this.paymentService.recordCashPayment(
-        order.id,
-        cashReceived,
-        auth.user!
-      )
-      const change = payment.changeAmount ?? 0
-      session.flash(
-        'success',
-        change > 0
-          ? `Pembayaran tunai ${order.number()} diterima. Kembalian ${formatRupiah(change)}.`
-          : `Pembayaran tunai ${order.number()} diterima.`
-      )
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal mencatat pembayaran tunai.'
-      session.flash('error', message)
-    }
+    const payment = await this.paymentService.recordCashPayment(order.id, cashReceived, auth.user!)
+    const change = payment.changeAmount ?? 0
+    session.flash(
+      'success',
+      change > 0
+        ? `Pembayaran tunai ${order.number()} diterima. Kembalian ${formatRupiah(change)}.`
+        : `Pembayaran tunai ${order.number()} diterima.`
+    )
 
     return response.redirect().toRoute('staff.process.index')
   }
@@ -100,23 +91,14 @@ export default class CounterPaymentsController {
 
     const { cashReceived } = await request.validateUsing(cashPaymentValidator)
 
-    try {
-      const payment = await this.paymentService.recordCashPayment(
-        order.id,
-        cashReceived,
-        auth.user!
-      )
-      const change = payment.changeAmount ?? 0
-      session.flash(
-        'success',
-        change > 0
-          ? `Pembayaran tunai ${order.number()} diterima. Kembalian ${formatRupiah(change)}.`
-          : `Pembayaran tunai ${order.number()} diterima.`
-      )
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal mencatat pembayaran tunai.'
-      session.flash('error', message)
-    }
+    const payment = await this.paymentService.recordCashPayment(order.id, cashReceived, auth.user!)
+    const change = payment.changeAmount ?? 0
+    session.flash(
+      'success',
+      change > 0
+        ? `Pembayaran tunai ${order.number()} diterima. Kembalian ${formatRupiah(change)}.`
+        : `Pembayaran tunai ${order.number()} diterima.`
+    )
 
     return response.redirect().toRoute('staff.walkin.pay', { id: order.id })
   }
@@ -128,14 +110,8 @@ export default class CounterPaymentsController {
       return response.redirect().toRoute('staff.process.index')
     }
 
-    try {
-      await this.paymentService.startQrisPayment(order.id)
-      session.flash('success', 'Kode QRIS siap dipindai.')
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Gagal membuat kode QRIS. Silakan coba lagi.'
-      session.flash('error', message)
-    }
+    await this.paymentService.startQrisPayment(order.id)
+    session.flash('success', 'Kode QRIS siap dipindai.')
 
     return response.redirect().toRoute('staff.walkin.pay', { id: order.id })
   }

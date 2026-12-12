@@ -209,14 +209,18 @@ test.group(
         throw new Error(`Unexpected fetch URL: ${url}`)
       }) as typeof fetch
 
+      // Sent by the page (Inertia), a refusal goes back to it with the reason as a toast (D138).
       const shortRes = await client
         .post(`/staf/transaksi/${order.id}/bayar/tunai`)
+        .withInertia()
+        .header('Referer', `/staf/transaksi/${order.id}/bayar`)
         .loginAs(staff)
         .withCsrfToken()
         .redirects(0)
         .form({ cashReceived: 20_000 })
       shortRes.assertStatus(302)
       shortRes.assertHeader('location', `/staf/transaksi/${order.id}/bayar`)
+      shortRes.assertFlashMessage('error', 'Uang tunai yang diterima kurang dari total tagihan.')
       await order.refresh()
       assert.equal(order.status, OrderStatus.AWAITING_PAYMENT)
       assert.lengthOf(fakeWhatsApp.getDispatchedMessages(), 0)
