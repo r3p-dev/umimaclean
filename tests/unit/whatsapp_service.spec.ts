@@ -83,4 +83,39 @@ test.group('WhatsAppService', () => {
       env.set('WHATSAPP_ENABLED', true)
     }
   })
+
+  test('Fonnte gets only the number and the text; Fonnte unreachable never throws (shared.md §11, NFR-4)', async ({
+    assert,
+    cleanup,
+  }) => {
+    const service = new WhatsAppService()
+    const realFetch = globalThis.fetch
+    const realToken = env.get('FONNTE_TOKEN')
+    cleanup(() => {
+      globalThis.fetch = realFetch
+      env.set('FONNTE_TOKEN', realToken ?? '')
+    })
+    env.set('WHATSAPP_ALLOWED_PHONES', '081298765432')
+    env.set('FONNTE_TOKEN', 'test-fonnte-token')
+
+    const sentBodies: URLSearchParams[] = []
+    globalThis.fetch = async (_url, init) => {
+      sentBodies.push(init?.body as URLSearchParams)
+      return Response.json({ status: true })
+    }
+    const delivered = await service.sendMessage(
+      '081298765432',
+      'Pesanan diterima.',
+      'order_received'
+    )
+    assert.isTrue(delivered.sent)
+    assert.deepEqual([...sentBodies[0].keys()].sort(), ['countryCode', 'message', 'target'])
+
+    globalThis.fetch = async () => {
+      throw new TypeError('fetch failed')
+    }
+    const down = await service.sendMessage('081298765432', 'Pesanan diterima.', 'order_received')
+    assert.isFalse(down.sent)
+    assert.equal(down.reason, 'network_error')
+  })
 })

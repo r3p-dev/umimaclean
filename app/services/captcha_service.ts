@@ -18,10 +18,6 @@ export default class CaptchaService {
       return false
     }
 
-    if (token === 'invalid_token' || token === 'invalid') {
-      return false
-    }
-
     const secretKey = env.get('TURNSTILE_SECRET_KEY')
     if (!secretKey) {
       logger.warn('TURNSTILE_SECRET_KEY is not set')

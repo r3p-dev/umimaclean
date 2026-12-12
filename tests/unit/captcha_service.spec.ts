@@ -22,20 +22,43 @@ test.group('CaptchaService', () => {
     assert.isFalse(await service.verifyToken('   '))
   })
 
-  test('verifyToken returns false for invalid_token string', async ({ assert }) => {
+  test('sends only the token and the client IP, and refuses what Turnstile refuses (shared.md §11)', async ({
+    assert,
+    cleanup,
+  }) => {
     env.set('TURNSTILE_ENABLED', true)
-    const service = new CaptchaService()
+    const realFetch = globalThis.fetch
+    cleanup(() => {
+      globalThis.fetch = realFetch
+    })
+    const sentBodies: URLSearchParams[] = []
+    globalThis.fetch = async (_url, init) => {
+      sentBodies.push(init?.body as URLSearchParams)
+      return Response.json({ success: false })
+    }
 
-    assert.isFalse(await service.verifyToken('invalid_token'))
-    assert.isFalse(await service.verifyToken('invalid'))
+    const service = new CaptchaService()
+    assert.isFalse(await service.verifyToken('refused-token', '198.51.100.7'))
+    assert.deepEqual([...sentBodies[0].keys()].sort(), ['remoteip', 'response', 'secret'])
+    assert.equal(sentBodies[0].get('remoteip'), '198.51.100.7')
   })
 
-  test('assertToken throws validation error when token is invalid', async ({ assert }) => {
+  test('Turnstile unreachable refuses the form with an Indonesian message (NFR-4)', async ({
+    assert,
+    cleanup,
+  }) => {
     env.set('TURNSTILE_ENABLED', true)
-    const service = new CaptchaService()
+    const realFetch = globalThis.fetch
+    cleanup(() => {
+      globalThis.fetch = realFetch
+    })
+    globalThis.fetch = async () => {
+      throw new TypeError('fetch failed')
+    }
 
+    const service = new CaptchaService()
     try {
-      await service.assertToken('invalid_token')
+      await service.assertToken('any-token')
       assert.fail('Should have thrown')
     } catch (error: any) {
       assert.equal(error.messages?.[0]?.field, 'captcha')
