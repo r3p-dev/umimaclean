@@ -107,6 +107,26 @@ Tools run from the images above, so nothing is installed on the host except Podm
 
 The two photos are placeholders until the shop provides its own (GUEST-1). They show different shoes: no free-license photo pair of the same shoes before and after cleaning was found (Wikimedia Commons, Unsplash and Pexels searched on 2026-11-13). The credit line in the landing footer (`inertia/components/molecules/photo_credit.tsx`): "Foto: Pavel Ševela (CC BY-SA 3.0), JustinLiang522 (CC BY-SA 4.0), via Wikimedia Commons", each name linked to its photo's page.
 
+## 4a. Audit and version check (M12, 2026-12-12)
+
+`npm audit` (4 moderate, one advisory chain), and what was done:
+
+| Finding | Path | Verdict |
+| --- | --- | --- |
+| `minimatch` 10.2.6: ReDoS via glob parts (GHSA-g3hv-75wg-m249) and `minimatch.escape()` mismatch (GHSA-c859-jr93-m5j4) | `write-excel-file` 4.1.10 → `archiver-node` 8.0.9 → `minimatch`, and → `readdir-glob` 3.0.0 → `minimatch` | **Not reachable.** Both advisories need an attacker-chosen glob pattern; `minimatch` is used only by `archiver-node`'s `glob()` / `directory()` and `readdir-glob`, which `write-excel-file` never calls (it zips in-memory parts). **No fix yet** within `write-excel-file` 4.x (4.1.13 still depends on `archiver-node ^8.0.9`); `npm audit fix --force` would install `write-excel-file` 4.1.1, an older release. Re-check when `write-excel-file` moves to `archiver-node` 9 |
+
+`npm outdated`: only patch and minor updates inside the `package.json` ranges (`@tabler/icons-react`, `maplibre-gl`, `react-aria-components`, `vite`, `knip`, `eslint`, …) with no security advisory; not taken in M12, so 1.0.0 ships on the lockfile the whole suite was run on. `typescript` 7 is a major release: not taken.
+
+Container images, re-checked with `skopeo inspect` on 2026-12-12:
+
+| Image | Pinned | Current | Verdict |
+| --- | --- | --- | --- |
+| `docker.io/postgis/postgis` | `18-3.6` @ `sha256:4a43e3c3…89c4` (built 2026-10-26, PostgreSQL 18.6, PostGIS 3.6.4) | same digest for `18-3.6`; `18-3.7` @ `sha256:d15ce495…1269` (built 2026-12-07, PostgreSQL 18.7, PostGIS 3.7.0) | The `18-3.6` tag has not been rebuilt for PostgreSQL 18.7. Bump to `18-3.7` proposed to the owner (it needs the development database container recreated and `ALTER EXTENSION postgis UPDATE`); decided in M12 stop 3 |
+| `ghcr.io/project-osrm/osrm-backend` | `v26.11.0-debian` @ `sha256:e1929ae2…278b` | latest release, same digest | kept |
+| `docker.io/protomaps/go-pmtiles` | `v1.31.2` @ `sha256:06574f01…59d3` | latest release, same digest | kept |
+| `mcr.microsoft.com/playwright` | `v1.65.0-noble` | `v1.65.1-noble` matches the installed `playwright-core` 1.65.1 | align before the next WebKit screenshots (M12 stop 2) |
+| Node.js base for the app image | – | `node:24.24.0-trixie-slim` (Node 24, maintenance LTS, the version development runs); Node 26 is the active LTS | chosen in M12 stop 3 with the production `Containerfile` |
+
 ## 5. Runtime requirements
 
 | Requirement | Source |

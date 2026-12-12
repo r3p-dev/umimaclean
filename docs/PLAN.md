@@ -25,8 +25,8 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M9 | 0.9.0 | Walk-in orders | done | v0.9.0 | 16 |
 | M10a | 0.10.0 | Owner area: orders, money, activity | done | v0.10.0 | 18 |
 | M10b | 0.10.0 | Owner area: customers, reports, staff accounts | done | v0.10.0 | 18 |
-| M11 | 0.11.0 | Live updates and jobs | done | – | 10 |
-| M12 | 1.0.0 | Hardening and release | not started | – | 20 |
+| M11 | 0.11.0 | Live updates and jobs | done | v0.11.0 | 10 |
+| M12 | 1.0.0 | Hardening and release | active (stop 1 of 3) | – | 20 |
 
 Hours are the implementer's estimate for building, testing and writing the evidence of each milestone; review time is not included. Total M1a–M12: 260 hours.
 
@@ -50,15 +50,25 @@ Hours are the implementer's estimate for building, testing and writing the evide
 - M4a: `docs/evidence/M4a/`; fix stops: `docs/evidence/M4a-fix1/` to `docs/evidence/M4a-fix8/`
 - M4b: `docs/evidence/M4b/`; patch 0.4.1 (M4b-fix1): `docs/evidence/M4-0.4.1/`; patch 0.4.2: `docs/evidence/M4-0.4.2/`
 - M5a: `docs/evidence/M5a/` (stop 1 and stop 2)
+- M5b: `docs/evidence/M5b/`
+- M6: `docs/evidence/M6/`; patch 0.6.1: `docs/evidence/M6-0.6.1/`
+- M7: `docs/evidence/M7/`
+- M8: `docs/evidence/M8/`
+- M9: `docs/evidence/M9/`
+- M10a: `docs/evidence/M10a/`; fix stop: `docs/evidence/M10a-fix1/`
+- M10b: `docs/evidence/M10b/`
+- M11: `docs/evidence/M11/`
 
 ## Active milestone
 
-**M12: Hardening and release** (section M12 below). M11 is done (`0.11.0`, 2026-12-12; awaiting owner tag `v0.11.0`).
+**M12: Hardening and release** (section M12 below). M11 is done and confirmed (`v0.11.0`).
 
-**Handoff** (M11 done, 2026-12-12):
+**Handoff** (M12 started, 2026-12-12):
 
-- Done, M11 (`ORD-4`, `PHOTO-3`, `D134`, `D135`): `transmit.registerRoutes()` in `start/routes.ts` (fixing missing `/__transmit/*` routes from M8/M9, covered by QRIS live browser test in `payments_flow.spec.ts`), `pingInterval: '30s'`, `unlocked_orders` helper, `signalOrderChanged` (`trx.after('commit', ...)`), shared per-tab `Transmit` client + `useLiveReload` + `LiveConnectionNotice` across customer/guest/staff/owner pages, `ProofPhotoService.pruneOldPhotos` (chunked 100 rows, file-first, idempotent), `node ace photos:prune`, 90-day placeholder in `admin/orders/show.tsx`, seeded >90d photo in `OrderSeeder`, `docs/evidence/M11/EVIDENCE.md`, `0.11.0` bump.
-- Next: **M12** (security/NFR self-review, end-to-end browser journeys, accessibility pass, production `Containerfile` + health check + systemd timer units, `npm audit`, `CHANGELOG.md`, `1.0.0`). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
+- Plan: three stops. Stop 1: self-review of `docs/ARCHITECTURE.md` §1.2 rules 1–8 and NFR-1…NFR-7 with fixes, deterministic clock in tests, `npm audit`/`npm outdated`, image re-check. Stop 2: end-to-end browser journeys per role, axe on every page, keyboard pass. Stop 3: `/health`, production `Containerfile`, Quadlet units and timers (§6.5), live Belibayar sandbox check if keys exist, CHANGELOG, `1.0.0`.
+- Done, stop 1 (2026-12-12): self-review of §1.2 and NFR-1…NFR-7 in `docs/evidence/M12/EVIDENCE.md`; D136 test clock, D137 hashed Belibayar email, D138 refusals as Indonesian toasts, D139 production env check; NFR-4/NFR-6 tests; `npm audit` and image re-check in `docs/DEPENDENCIES.md` §4a. Awaiting owner review.
+- Open: CSP on or deferred; PostGIS `18-3.7` bump (stop 3). Next: stop 2 (journeys, accessibility).
+- Next decision number: D140. Schema fixes found in M12 go into the original `create_*` migrations before the `1.0.0` bump.
 
 ## M0: Spikes and plan
 
