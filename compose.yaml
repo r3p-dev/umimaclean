@@ -4,7 +4,7 @@
 #   podman compose run --rm <tool> <command>      one-off tools (profile "tools", never started by `up`)
 name: umimaclean
 
-x-postgis-image: &postgis-image docker.io/postgis/postgis:18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4
+x-postgis-image: &postgis-image docker.io/postgis/postgis:18-3.7@sha256:d15ce49573815bae77db4299ef43571efe5cb334eb9002a761492b6ce3f21269
 x-osrm-image: &osrm-image ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
 
 services:
