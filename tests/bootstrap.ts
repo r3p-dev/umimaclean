@@ -17,11 +17,17 @@ import { fakeWhatsApp } from './helpers/fake_whatsapp_service.js'
 import CaptchaService from '#services/captcha_service'
 import env from '#start/env'
 import { fakeCaptcha, TEST_CAPTCHA_TOKEN } from './helpers/fake_captcha_service.js'
+import { startTestClock, stopTestClock } from './helpers/clock.js'
+import { DateTime } from 'luxon'
 
 // Browser decorator: serves a local fake script for Cloudflare Turnstile
 // and aborts any other request to a non-localhost host so browser tests run fully isolated.
 decoratorsCollection.register({
   context(context) {
+    // The page's own clock starts at the server's test clock, so countdowns and greetings
+    // agree with the server (D136). It keeps running from there.
+    void context.clock.install({ time: DateTime.now().toMillis() })
+
     context.route('**/*', async (route) => {
       const url = new URL(route.request().url())
       if (url.hostname === 'challenges.cloudflare.com' && url.pathname.includes('/turnstile/')) {
@@ -91,13 +97,14 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   // Migrates the test database before the first test and rolls it back after the last one,
   // so a freshly created test database needs nothing else (docs/ARCHITECTURE.md §6.6).
   setup: [
+    () => startTestClock(),
     () => testUtils.db().migrate(),
     () => {
       app.container.swap(WhatsAppService, () => fakeWhatsApp)
       app.container.swap(CaptchaService, () => fakeCaptcha)
     },
   ],
-  teardown: [],
+  teardown: [() => stopTestClock()],
 }
 
 export function configureSuite(suite: Parameters<NonNullable<Config['configureSuite']>>[0]) {

@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
+import { TEST_START } from '#tests/helpers/clock'
 import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { DateTime } from 'luxon'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderSource } from '#enums/order_source_enum'
@@ -9,7 +9,6 @@ import { OrderStatus } from '#enums/order_status_enum'
 import { ReturnMethod } from '#enums/return_method_enum'
 import { Role } from '#enums/role_enum'
 import { ServiceType } from '#enums/service_type_enum'
-import { ZONE } from '#helpers/opening_hours'
 import CustomerAddress from '#models/customer_address'
 import Order from '#models/order'
 import OrderAddress from '#models/order_address'
@@ -82,9 +81,8 @@ test.group('MSG-2: no WhatsApp messages ever go to staff or owner', (group) => {
     } as unknown as Parameters<OtpService['startPasswordReset']>[0]
     await otpService.startPasswordReset(fakeSession, customerPhone, '127.0.0.1')
 
-    // 2. order_received (online) — skip Sunday if tomorrow falls on a closed day
-    const nextDay = DateTime.now().setZone(ZONE).plus({ days: 1 })
-    const tomorrow = nextDay.weekday === 7 ? nextDay.plus({ days: 1 }) : nextDay
+    // 2. order_received (online): the test clock starts on a Wednesday, so tomorrow is open (D136)
+    const tomorrow = TEST_START.plus({ days: 1 })
     const slot = await PickupSlot.create({
       weekday: tomorrow.weekday,
       startsAt: '09:00',
@@ -115,7 +113,8 @@ test.group('MSG-2: no WhatsApp messages ever go to staff or owner', (group) => {
         pickupDate: tomorrow,
         pickupSlotId: slot.id,
       },
-      'msg2-online-order'
+      'msg2-online-order',
+      TEST_START
     )
 
     // 3. courier_en_route
@@ -150,7 +149,7 @@ test.group('MSG-2: no WhatsApp messages ever go to staff or owner', (group) => {
 
     // 5. payment_reminder
     const paymentService = await app.container.make(PaymentService)
-    const dueAt = DateTime.now().setZone(ZONE).set({ hour: 12, minute: 0 })
+    const dueAt = TEST_START.set({ hour: 12, minute: 0 })
     await Order.query()
       .where('id', onlineOrder.id)
       .update({ createdAt: dueAt.minus({ hours: 25 }).toJSDate() })

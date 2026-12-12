@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { TEST_START } from '#tests/helpers/clock'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 import { BagSize } from '#enums/bag_size_enum'
@@ -46,7 +47,7 @@ function createAddress(user: User, label: string, inArea = true, isPrimary = tru
 
 async function firstOpenDateAndSlot() {
   const slotService = new PickupSlotService(new SettingService())
-  const dates = await slotService.listPickupDates()
+  const dates = await slotService.listPickupDates(TEST_START)
   const date = dates[0]
   const slots = await slotService.listSlotsForDate(date)
   const open = slots.find((entry) => entry.isAvailable)!
