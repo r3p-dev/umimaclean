@@ -9,6 +9,7 @@ import { OrderSource } from '#enums/order_source_enum'
 import { OrderStatus } from '#enums/order_status_enum'
 import { PaymentMethod } from '#enums/payment_method_enum'
 import { PaymentStatus } from '#enums/payment_status_enum'
+import { PhotoKind } from '#enums/photo_kind_enum'
 import { ReturnMethod } from '#enums/return_method_enum'
 import { ServiceType } from '#enums/service_type_enum'
 import { ZONE } from '#helpers/opening_hours'
@@ -20,6 +21,7 @@ import Order from '#models/order'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
+import OrderPhoto from '#models/order_photo'
 import Payment from '#models/payment'
 import PickupSlot from '#models/pickup_slot'
 import Service from '#models/service'
@@ -485,6 +487,26 @@ export default class OrderSeeder extends BaseSeeder {
             expiresAt: fixture.expiresAt ?? null,
             paidAt: fixture.paidAt ?? null,
             note: fixture.note,
+          })
+        }
+      }
+
+      // PHOTO-3: one seeded photo older than 90 days so `node ace photos:prune` and its placeholder can be seen.
+      const completedOrder = await Order.query()
+        .where('status', S.COMPLETED)
+        .orderBy('id', 'asc')
+        .first()
+      if (completedOrder) {
+        const existingPhoto = await OrderPhoto.query().where('order_id', completedOrder.id).first()
+        if (!existingPhoto) {
+          await OrderPhoto.create({
+            orderId: completedOrder.id,
+            uploadedById: staff.id,
+            kind: PhotoKind.PICKUP,
+            diskPath: `orders/${completedOrder.id}/seed-old-pickup.jpg`,
+            mimeType: 'image/jpeg',
+            sizeBytes: 1024,
+            createdAt: DateTime.now().minus({ days: 95 }),
           })
         }
       }

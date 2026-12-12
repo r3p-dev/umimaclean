@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url'
 import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import { Exception } from '@adonisjs/core/exceptions'
 import app from '@adonisjs/core/services/app'
+import logger from '@adonisjs/core/services/logger'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import { DateTime } from 'luxon'
 import type { PhotoKind } from '#enums/photo_kind_enum'
 import { fieldError } from '#helpers/validation'
 import type Order from '#models/order'
@@ -141,5 +143,61 @@ export default class ProofPhotoService {
   async removeStoredFile(diskPath: string) {
     const fullPath = this.resolvePath(diskPath)
     await unlink(fullPath).catch(() => {})
+  }
+
+  // PHOTO-3: deletes proof photo files older than 90 days in chunks while keeping DB records.
+  async pruneOldPhotos(
+    now: DateTime = DateTime.now()
+  ): Promise<{ pruned: number; missing: number }> {
+    const cutoffSql = now.minus({ days: 90 }).toSQL()
+    if (!cutoffSql) {
+      throw new Error('Failed to compute proof photo prune cutoff timestamp')
+    }
+
+    let pruned = 0
+    let missing = 0
+    let lastId = 0
+    const chunkSize = 100
+
+    while (true) {
+      const rows = await OrderPhoto.query()
+        .whereNull('pruned_at')
+        .where('created_at', '<', cutoffSql)
+        .where('id', '>', lastId)
+        .orderBy('id', 'asc')
+        .limit(chunkSize)
+
+      if (rows.length === 0) {
+        break
+      }
+
+      for (const photo of rows) {
+        lastId = photo.id
+        const fullPath = this.resolvePath(photo.diskPath)
+        try {
+          await unlink(fullPath)
+          pruned += 1
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException)?.code
+          if (code === 'ENOENT') {
+            logger.warn(
+              { photoId: photo.id, diskPath: photo.diskPath },
+              'Proof photo file already missing during prune'
+            )
+            missing += 1
+          } else {
+            throw error
+          }
+        }
+        photo.prunedAt = now
+        await photo.save()
+      }
+
+      if (rows.length < chunkSize) {
+        break
+      }
+    }
+
+    return { pruned, missing }
   }
 }

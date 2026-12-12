@@ -385,18 +385,28 @@ export default function AdminOrderShow({ order }: Props) {
                 <div>
                   <p className="mb-2 font-semibold">Foto Bukti</p>
                   <div className="flex flex-wrap gap-2">
-                    {order.photos.map((photo) => (
-                      <a
-                        key={photo.id}
-                        href={urlFor('proof_photos.show', { id: photo.id })}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                      >
-                        <IconPhoto className="size-4" />
-                        {photo.kindLabel}
-                      </a>
-                    ))}
+                    {order.photos.map((photo) =>
+                      photo.hasFile ? (
+                        <a
+                          key={photo.id}
+                          href={urlFor('proof_photos.show', { id: photo.id })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                        >
+                          <IconPhoto className="size-4" />
+                          {photo.kindLabel}
+                        </a>
+                      ) : (
+                        <div
+                          key={photo.id}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border bg-muted/50 px-3 py-1.5 text-xs text-muted-foreground"
+                        >
+                          <IconPhoto aria-hidden="true" className="size-4 shrink-0" />
+                          <span>{photo.kindLabel}: Foto dihapus otomatis setelah 90 hari</span>
+                        </div>
+                      )
+                    )}
                   </div>
                 </div>
               )}
