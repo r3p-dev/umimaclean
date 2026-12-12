@@ -29,6 +29,18 @@ const DRAFT_SESSION_KEY = 'order_draft'
 const LIST_FILTERS = ['semua', 'aktif', 'selesai', 'dibatalkan'] as const
 type ListFilter = (typeof LIST_FILTERS)[number]
 
+function slotOptions(slots: Awaited<ReturnType<PickupSlotService['listSlotsForDate']>>) {
+  return slots.map(({ slot, taken, isAvailable }) => ({
+    id: slot.id,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    capacity: slot.capacity,
+    isActive: slot.isActive,
+    taken,
+    isAvailable,
+  }))
+}
+
 function parseFilter(raw: unknown): ListFilter {
   return typeof raw === 'string' && (LIST_FILTERS as readonly string[]).includes(raw)
     ? (raw as ListFilter)
@@ -100,25 +112,10 @@ export default class OrdersController {
     const user = auth.getUserOrFail()
     const addresses = await this.addressService.listAddresses(user)
     const dates = await this.pickupSlotService.listPickupDates()
-    const slotsByDate = Object.fromEntries(
-      await Promise.all(
-        dates.map(async (date) => {
-          const slots = await this.pickupSlotService.listSlotsForDate(date)
-          return [
-            date,
-            slots.map(({ slot, taken, isAvailable }) => ({
-              id: slot.id,
-              startsAt: slot.startsAt,
-              endsAt: slot.endsAt,
-              capacity: slot.capacity,
-              isActive: slot.isActive,
-              taken,
-              isAvailable,
-            })),
-          ]
-        })
-      )
-    )
+    const slotsByDate: Record<string, ReturnType<typeof slotOptions>> = {}
+    for (const date of dates) {
+      slotsByDate[date] = slotOptions(await this.pickupSlotService.listSlotsForDate(date))
+    }
 
     const ulangRaw = request.qs().ulang
     const ulangId = ulangRaw !== undefined ? Number(ulangRaw) : Number.NaN
@@ -166,11 +163,13 @@ export default class OrdersController {
       return response.redirect().toRoute('customer.orders.create')
     }
 
-    const [pickupAddress, deliveryAddress, slot] = await Promise.all([
-      this.addressService.findAddressOf(user, draft.pickupAddressId).catch(() => null),
-      this.addressService.findAddressOf(user, draft.deliveryAddressId).catch(() => null),
-      PickupSlot.find(draft.pickupSlotId),
-    ])
+    const pickupAddress = await this.addressService
+      .findAddressOf(user, draft.pickupAddressId)
+      .catch(() => null)
+    const deliveryAddress = await this.addressService
+      .findAddressOf(user, draft.deliveryAddressId)
+      .catch(() => null)
+    const slot = await PickupSlot.find(draft.pickupSlotId)
     if (!pickupAddress || !deliveryAddress || !slot) {
       session.forget(DRAFT_SESSION_KEY)
       return response.redirect().toRoute('customer.orders.create')

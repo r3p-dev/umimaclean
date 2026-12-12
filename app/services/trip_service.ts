@@ -143,23 +143,27 @@ export default class TripService {
   ) {}
 
   async getStaffHomeSummary(staff: User): Promise<StaffHomeSummary> {
-    const [pickupCountRow, workshopCountRow, deliveryCountRow, activePickup, activeDelivery] =
-      await Promise.all([
-        Order.query()
-          .whereIn('status', [OrderStatus.AWAITING_PICKUP, OrderStatus.COURIER_EN_ROUTE])
-          .count('* as total')
-          .first(),
-        Order.query()
-          .whereIn('status', [...WORKSHOP_STATUSES])
-          .count('* as total')
-          .first(),
-        Order.query()
-          .whereIn('status', [OrderStatus.READY_FOR_DELIVERY, OrderStatus.IN_DELIVERY])
-          .count('* as total')
-          .first(),
-        Order.query().where('status', OrderStatus.COURIER_EN_ROUTE).preload('tripStaff').first(),
-        Order.query().where('status', OrderStatus.IN_DELIVERY).preload('tripStaff').first(),
-      ])
+    // One query after another: queries inside a transaction share one connection (D141).
+    const pickupCountRow = await Order.query()
+      .whereIn('status', [OrderStatus.AWAITING_PICKUP, OrderStatus.COURIER_EN_ROUTE])
+      .count('* as total')
+      .first()
+    const workshopCountRow = await Order.query()
+      .whereIn('status', [...WORKSHOP_STATUSES])
+      .count('* as total')
+      .first()
+    const deliveryCountRow = await Order.query()
+      .whereIn('status', [OrderStatus.READY_FOR_DELIVERY, OrderStatus.IN_DELIVERY])
+      .count('* as total')
+      .first()
+    const activePickup = await Order.query()
+      .where('status', OrderStatus.COURIER_EN_ROUTE)
+      .preload('tripStaff')
+      .first()
+    const activeDelivery = await Order.query()
+      .where('status', OrderStatus.IN_DELIVERY)
+      .preload('tripStaff')
+      .first()
 
     const counts = {
       pickup: Number(pickupCountRow?.$extras.total ?? 0),
@@ -209,21 +213,19 @@ export default class TripService {
     const origin = await this.#resolveOrigin(options.staffPosition)
     const originSource: 'gps' | 'shop' = options.staffPosition ? 'gps' : 'shop'
 
-    const [activeTrip, waitingOrders] = await Promise.all([
-      Order.query()
-        .where('status', config.activeStatus)
-        .preload('tripStaff')
-        .preload('addresses')
-        .first(),
-      Order.query()
-        .where('status', config.waitingStatus)
-        .preload('addresses')
-        .preload('items')
-        .preload('events', (events) => events.orderBy('created_at', 'asc').orderBy('id', 'asc'))
-        .orderBy('pickup_date', 'asc')
-        .orderBy('pickup_starts_at', 'asc')
-        .orderBy('id', 'asc'),
-    ])
+    const activeTrip = await Order.query()
+      .where('status', config.activeStatus)
+      .preload('tripStaff')
+      .preload('addresses')
+      .first()
+    const waitingOrders = await Order.query()
+      .where('status', config.waitingStatus)
+      .preload('addresses')
+      .preload('items')
+      .preload('events', (events) => events.orderBy('created_at', 'asc').orderBy('id', 'asc'))
+      .orderBy('pickup_date', 'asc')
+      .orderBy('pickup_starts_at', 'asc')
+      .orderBy('id', 'asc')
 
     const signature = [
       queue,

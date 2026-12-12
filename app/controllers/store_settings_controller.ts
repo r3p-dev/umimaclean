@@ -14,11 +14,9 @@ export default class StoreSettingsController {
   constructor(protected settingService: SettingService) {}
 
   async index({ inertia }: HttpContext) {
-    const [hours, paymentMethods, inactiveCustomerDays] = await Promise.all([
-      this.settingService.getOpeningHours(),
-      this.settingService.getPaymentMethodSettings(),
-      this.settingService.getInactiveCustomerDays(),
-    ])
+    const hours = await this.settingService.getOpeningHours()
+    const paymentMethods = await this.settingService.getPaymentMethodSettings()
+    const inactiveCustomerDays = await this.settingService.getInactiveCustomerDays()
 
     return inertia.render('admin/settings/store', {
       hours: OpeningHoursTransformer.transform(hours),

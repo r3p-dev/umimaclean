@@ -19,10 +19,8 @@ export default class WalkInOrdersController {
   ) {}
 
   async create({ inertia }: HttpContext) {
-    const [shapes, store] = await Promise.all([
-      this.areaService.getAreaShapes(),
-      this.settings.getStoreSettings(),
-    ])
+    const shapes = await this.areaService.getAreaShapes()
+    const store = await this.settings.getStoreSettings()
     const { tilesUrl, devWarning } = mapTiles()
 
     return inertia.render('staff/walk_in', {

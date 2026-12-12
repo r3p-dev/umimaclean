@@ -39,10 +39,11 @@ export default class ReminderService {
       return []
     }
 
-    const [store, customers] = await Promise.all([
-      this.settingService.getStoreSettings(),
-      User.query().where('role', Role.CUSTOMER).whereIn('id', uniqueIds).orderBy('id', 'asc'),
-    ])
+    const store = await this.settingService.getStoreSettings()
+    const customers = await User.query()
+      .where('role', Role.CUSTOMER)
+      .whereIn('id', uniqueIds)
+      .orderBy('id', 'asc')
 
     return customers.map((customer) => {
       const text = comeBackReminderText(customer.fullName, store.name)
