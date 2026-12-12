@@ -1,6 +1,6 @@
 import { Env } from '@adonisjs/core/env'
 
-export default await Env.create(new URL('../', import.meta.url), {
+const env = await Env.create(new URL('../', import.meta.url), {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   PORT: Env.schema.number(),
   HOST: Env.schema.string({ format: 'host' }),
@@ -40,3 +40,44 @@ export default await Env.create(new URL('../', import.meta.url), {
   BELIBAYAR_WEBHOOK_SECRET: Env.schema.string.optional(),
   BELIBAYAR_SANDBOX: Env.schema.boolean.optional(),
 })
+
+type EnvValues = Pick<typeof env, 'get'>
+
+// Production refuses to start half-configured: a feature that is switched on must have its keys,
+// so a missing secret fails at deploy time instead of in front of a customer (rule 7, D139).
+export function productionEnvProblems(values: EnvValues): string[] {
+  if (values.get('NODE_ENV') !== 'production') return []
+
+  const problems: string[] = []
+  if (values.get('SESSION_DRIVER') !== 'database') {
+    problems.push('SESSION_DRIVER must be database')
+  }
+  if (values.get('LIMITER_STORE', 'database') !== 'database') {
+    problems.push('LIMITER_STORE must be database')
+  }
+  if (
+    values.get('TURNSTILE_ENABLED', true) !== false &&
+    (!values.get('TURNSTILE_SITE_KEY') || !values.get('TURNSTILE_SECRET_KEY'))
+  ) {
+    problems.push('TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are required while Turnstile is on')
+  }
+  if (values.get('WHATSAPP_ENABLED', true) !== false && !values.get('FONNTE_TOKEN')) {
+    problems.push('FONNTE_TOKEN is required while WHATSAPP_ENABLED is not false')
+  }
+  const belibayar = [
+    values.get('BELIBAYAR_API_KEY'),
+    values.get('BELIBAYAR_SECRET'),
+    values.get('BELIBAYAR_WEBHOOK_SECRET'),
+  ]
+  if (belibayar.some(Boolean) && !belibayar.every(Boolean)) {
+    problems.push('BELIBAYAR_API_KEY, BELIBAYAR_SECRET and BELIBAYAR_WEBHOOK_SECRET go together')
+  }
+  return problems
+}
+
+const problems = productionEnvProblems(env)
+if (problems.length > 0) {
+  throw new Error(`Invalid production environment: ${problems.join('; ')}`)
+}
+
+export default env
