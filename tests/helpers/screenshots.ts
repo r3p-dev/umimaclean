@@ -5,11 +5,11 @@ import path from 'node:path'
 const OUTPUT_DIR = path.resolve('tmp/screenshots')
 
 type ScreenshotPage = {
-  screenshot(options: { path: string; fullPage: boolean }): Promise<unknown>
+  screenshot(options: { path: string; fullPage: boolean; caret: 'initial' }): Promise<unknown>
 }
 
 type ScreenshotElement = {
-  screenshot(options: { path: string }): Promise<unknown>
+  screenshot(options: { path: string; caret: 'initial' }): Promise<unknown>
 }
 
 // A normal test run writes only to the git-ignored OUTPUT_DIR. Evidence for a milestone is copied
@@ -37,19 +37,23 @@ async function copyToEvidence(fileName: string) {
   )
 }
 
+// Playwright hides the caret by writing `style="caret-color: transparent"` on every input; on a page
+// that is not hydrated yet React then reports a hydration mismatch, which fails the test (D140).
+const CARET = 'initial' as const
+
 export async function saveScreenshot(page: ScreenshotPage, fileName: string) {
-  await page.screenshot({ path: path.join(OUTPUT_DIR, fileName), fullPage: true })
+  await page.screenshot({ path: path.join(OUTPUT_DIR, fileName), fullPage: true, caret: CARET })
   await copyToEvidence(fileName)
 }
 
 // What the screen shows, for a dialog over the page (a full-page capture adds the page below it).
 export async function saveViewportScreenshot(page: ScreenshotPage, fileName: string) {
-  await page.screenshot({ path: path.join(OUTPUT_DIR, fileName), fullPage: false })
+  await page.screenshot({ path: path.join(OUTPUT_DIR, fileName), fullPage: false, caret: CARET })
   await copyToEvidence(fileName)
 }
 
 export async function saveElementScreenshot(element: ScreenshotElement, fileName: string) {
-  await element.screenshot({ path: path.join(OUTPUT_DIR, fileName) })
+  await element.screenshot({ path: path.join(OUTPUT_DIR, fileName), caret: CARET })
   await copyToEvidence(fileName)
 }
 

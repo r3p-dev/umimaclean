@@ -110,7 +110,8 @@ test.group(
         await page.goto('/profil/alamat/baru')
         await page.locator('.maplibregl-canvas').waitFor()
         if (hasTiles) {
-          await tilesLoaded
+          const tiles = await tilesLoaded
+          console.log(`PMTiles ${TILES_FILE}: HTTP ${tiles.status()} (${tiles.request().method()})`)
         } else {
           void tilesLoaded.catch(() => {})
         }
@@ -120,7 +121,9 @@ test.group(
         await page.getByRole('button', { name: 'Gunakan lokasi saya' }).click()
         await page.getByRole('status').getByText('Masuk area layanan.').waitFor()
         await page.getByRole('button', { name: 'Simpan alamat' }).click()
-        await page.getByText('Alamat disimpan.').waitFor()
+        // A Sonner toast under the enforced CSP: a Sonner update that changes its <style> breaks
+        // the D140 hashes and fails here (the page-problems guard) instead of in production.
+        await page.locator('[data-sonner-toast]').getByText('Alamat disimpan.').waitFor()
 
         // 3. A new order (CUST-5, CUST-6, SLOT-1).
         await page.goto('/beranda')

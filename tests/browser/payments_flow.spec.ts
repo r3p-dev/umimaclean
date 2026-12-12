@@ -200,6 +200,45 @@ test.group('Payments browser flows (CUST-10, CUST-11, STAFF-14)', (group) => {
     }
   })
 
+  test('QRIS answer without qr_content shows qr_url as a link, not an image (D140)', async ({
+    visit,
+    browserContext,
+    assert,
+  }) => {
+    env.set('BELIBAYAR_API_KEY', 'byr_test_browser')
+    env.set('BELIBAYAR_SECRET', 'browser_secret')
+    const { customer, staff, order } = await seedBrowserOrder(OrderStatus.AWAITING_PAYMENT)
+    createdOrderIds.push(order.id)
+    createdUserIds.push(customer.id, staff.id)
+    const qrUrl = 'https://link.belibayar.id/v1/qris/QR-BRW-2.png'
+
+    globalThis.fetch = (async (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      const parsed = JSON.parse(String(init?.body ?? '{}'))
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            reference: parsed.reference,
+            transaction_id: 'QR-BRW-2',
+            qr_url: qrUrl,
+            status: 'pending',
+            expired_at: Math.floor(DateTime.now().plus({ minutes: 15 }).toSeconds()),
+          },
+        }),
+        { status: 200 }
+      )
+    }) as typeof fetch
+
+    await browserContext.loginAs(customer)
+    const page = await visit(`/pesanan/${order.id}/bayar`)
+    await page.getByRole('button', { name: 'Bayar' }).click()
+    const link = page.getByRole('link', { name: 'Buka gambar kode QRIS' })
+    await link.waitFor()
+    assert.equal(await link.getAttribute('href'), qrUrl)
+    // The image host stays out of img-src: no request may load it into the page.
+    assert.equal(await page.locator(`img[src="${qrUrl}"]`).count(), 0)
+  })
+
   test('staff records cash payment on /staf/proses Bayar tab', async ({
     visit,
     browserContext,
