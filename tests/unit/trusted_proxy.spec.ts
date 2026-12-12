@@ -21,4 +21,9 @@ test.group('Trusted proxies (ARCHITECTURE §1.2 rule 1)', () => {
   test('X-Forwarded-For is ignored from any other address', ({ assert }) => {
     assert.equal(requestFrom('203.0.113.9', '198.51.100.7').ip(), '203.0.113.9')
   })
+
+  test('a client cannot spoof its IP by sending its own X-Forwarded-For', ({ assert }) => {
+    // cloudflared appends the real client address to whatever the client sent.
+    assert.equal(requestFrom('127.0.0.1', '6.6.6.6, 198.51.100.7').ip(), '198.51.100.7')
+  })
 })

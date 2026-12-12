@@ -5,6 +5,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import testUtils from '@adonisjs/core/services/test_utils'
+import limiter from '@adonisjs/limiter/services/main'
 import { DateTime } from 'luxon'
 import { BagSize } from '#enums/bag_size_enum'
 import { ItemKind } from '#enums/item_kind_enum'
@@ -538,6 +539,35 @@ test.group('OrderService.verifyUnlockDigits (GUEST-4, GUEST-5)', (group) => {
       service.verifyUnlockDigits(order.id, '9876', '10.21.0.99')
     )
     assert.match(orderBlocked[0].message, /Terlalu banyak percobaan/)
+  })
+
+  test('one order is blocked after 20 wrong tries in 24 hours, even across 15-minute windows (GUEST-5)', async ({
+    assert,
+  }) => {
+    const customer = await createCustomer('6281200009877')
+    const slot = await slotOn(2)
+    const order = await Order.create({
+      userId: customer.id,
+      status: OrderStatus.AWAITING_PICKUP,
+      pickupDate: DateTime.fromISO(TUESDAY, { zone: ZONE }),
+      pickupSlotId: slot.id,
+      pickupStartsAt: slot.startsAt,
+      pickupEndsAt: slot.endsAt,
+      requestKey: 'unlock-unit-24h',
+    })
+    const service = await app.container.make(OrderService)
+    const window15m = limiter.use({ requests: 5, duration: '15 mins' })
+
+    for (let attempt = 1; attempt <= 20; attempt += 1) {
+      await assert.rejects(() => service.verifyUnlockDigits(order.id, '0000', `10.30.0.${attempt}`))
+      // Stand in for the 15-minute window passing; only the 24-hour count remains.
+      await window15m.delete(`unlock_order_15m_${order.id}`)
+    }
+
+    const blocked = await validationMessagesOf(() =>
+      service.verifyUnlockDigits(order.id, '9877', '10.30.0.99')
+    )
+    assert.match(blocked[0].message, /Terlalu banyak percobaan/)
   })
 })
 

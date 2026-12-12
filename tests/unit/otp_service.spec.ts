@@ -166,6 +166,34 @@ test.group('OTP rules (ACC-2)', (group) => {
     assert.isNull(user)
   })
 
+  test('send limits: max 20 sends per IP per hour (ACC-2)', async ({ assert }) => {
+    const service = await app.container.make(OtpService)
+    const ip = '192.168.77.1'
+
+    for (let send = 1; send <= 20; send++) {
+      await service.startRegistration(
+        makeMockSession(),
+        {
+          name: 'IP Limit',
+          phone: `62812077000${String(send).padStart(2, '0')}`,
+          password: 'password123',
+        },
+        ip
+      )
+    }
+
+    try {
+      await service.startRegistration(
+        makeMockSession(),
+        { name: 'IP Limit', phone: '6281207700099', password: 'password123' },
+        ip
+      )
+      assert.fail('Should have failed due to the IP hourly limit')
+    } catch (error: any) {
+      assert.include(error.messages?.[0]?.message, 'Terlalu banyak permintaan kode.')
+    }
+  })
+
   test('send limits: max 5 sends per number per hour', async ({ assert }) => {
     const service = await app.container.make(OtpService)
     const session = makeMockSession()

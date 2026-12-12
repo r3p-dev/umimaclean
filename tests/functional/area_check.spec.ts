@@ -9,6 +9,14 @@ async function check(client: ApiClient, q: string) {
   return client.get('/area/cek').qs({ q }).accept('json')
 }
 
+async function checkFrom(client: ApiClient, clientIp: string) {
+  return client
+    .get('/area/cek')
+    .qs({ q: 'Coblong' })
+    .header('X-Forwarded-For', clientIp)
+    .accept('json')
+}
+
 test.group('Coverage check by kecamatan name GET /area/cek (GUEST-1, D80, D100)', (group) => {
   group.each.setup(async () => {
     await testUtils.db().seed()
@@ -76,6 +84,21 @@ test.group('Coverage check by kecamatan name GET /area/cek (GUEST-1, D80, D100)'
       refused.body().errors[0].message,
       /^Terlalu banyak pengecekan\. Coba lagi dalam \d+ detik\.$/
     )
+  })
+
+  test('behind a trusted proxy the limit counts the forwarded client IP (rule 1, D80)', async ({
+    client,
+  }) => {
+    // The test client connects from loopback, a trusted proxy by default, like cloudflared does.
+    for (let request = 1; request <= 60; request++) {
+      const response = await checkFrom(client, '198.51.100.7')
+      response.assertStatus(200)
+    }
+    const blocked = await checkFrom(client, '198.51.100.7')
+    blocked.assertStatus(429)
+
+    const otherClient = await checkFrom(client, '198.51.100.8')
+    otherClient.assertStatus(200)
   })
 
   test('every role may check a name: the check is public (GUEST-1)', async ({ client }) => {
