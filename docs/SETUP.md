@@ -174,6 +174,15 @@ The application is now available at `http://localhost:3333`.
 
 > **Reverse proxy / Cloudflare Tunnel note (SSE):** Live updates (`/__transmit/events`) use `text/event-stream` with a 30-second heartbeat (`config/transmit.ts`). Any reverse proxy (Nginx, Caddy, Cloudflare Tunnel) in front of the app **must not compress or buffer `text/event-stream`** responses, or live updates will stall.
 
+### Scheduled jobs (manual in development)
+
+Run scheduled jobs manually when testing `PAY-6` or `PHOTO-3` locally (systemd timers are added in M12):
+
+```sh
+node ace payments:remind   # PAY-6: send due payment reminders (10:00–15:00 Asia/Jakarta)
+node ace photos:prune      # PHOTO-3: delete proof photo files older than 90 days
+```
+
 ---
 
 ## 3. Verification Commands

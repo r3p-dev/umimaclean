@@ -25,7 +25,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M9 | 0.9.0 | Walk-in orders | done | v0.9.0 | 16 |
 | M10a | 0.10.0 | Owner area: orders, money, activity | done | v0.10.0 | 18 |
 | M10b | 0.10.0 | Owner area: customers, reports, staff accounts | done | v0.10.0 | 18 |
-| M11 | 0.11.0 | Live updates and jobs | in progress | – | 10 |
+| M11 | 0.11.0 | Live updates and jobs | done | – | 10 |
 | M12 | 1.0.0 | Hardening and release | not started | – | 20 |
 
 Hours are the implementer's estimate for building, testing and writing the evidence of each milestone; review time is not included. Total M1a–M12: 260 hours.
@@ -53,12 +53,12 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M11: Live updates and jobs** (section M11 below). M10b is confirmed (`v0.10.0`).
+**M12: Hardening and release** (section M12 below). M11 is done (`0.11.0`, 2026-12-12; awaiting owner tag `v0.11.0`).
 
-**Handoff** (M11 started, 2026-12-10):
+**Handoff** (M11 done, 2026-12-12):
 
-- Done: M10b confirmed by `v0.10.0`.
-- Next: **M11 Stop 1** (`ORD-4` Transmit live updates on `orders/:id`, `staff/queues`, `admin/orders`, `useLiveReload`, `pingInterval`), then **M11 Stop 2** (`PHOTO-3` `node ace photos:prune`, pruned photo placeholder, `0.11.0` bump). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
+- Done, M11 (`ORD-4`, `PHOTO-3`, `D134`, `D135`): `transmit.registerRoutes()` in `start/routes.ts` (fixing missing `/__transmit/*` routes from M8/M9, covered by QRIS live browser test in `payments_flow.spec.ts`), `pingInterval: '30s'`, `unlocked_orders` helper, `signalOrderChanged` (`trx.after('commit', ...)`), shared per-tab `Transmit` client + `useLiveReload` + `LiveConnectionNotice` across customer/guest/staff/owner pages, `ProofPhotoService.pruneOldPhotos` (chunked 100 rows, file-first, idempotent), `node ace photos:prune`, 90-day placeholder in `admin/orders/show.tsx`, seeded >90d photo in `OrderSeeder`, `docs/evidence/M11/EVIDENCE.md`, `0.11.0` bump.
+- Next: **M12** (security/NFR self-review, end-to-end browser journeys, accessibility pass, production `Containerfile` + health check + systemd timer units, `npm audit`, `CHANGELOG.md`, `1.0.0`). Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` & `BELIBAYAR_SECRET` in `.env`.
 
 ## M0: Spikes and plan
 

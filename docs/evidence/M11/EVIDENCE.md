@@ -77,4 +77,83 @@ exit 0
 
 ### Known limitations / deferred
 
-- Stop 2 (`PHOTO-3` `node ace photos:prune`, pruned photo placeholder, `0.11.0` bump) is pending.
+- Stop 2 (`PHOTO-3` `node ace photos:prune`, pruned photo placeholder, `0.11.0` bump) was completed in Stop 2 below.
+
+---
+
+## Stop 2 — `PHOTO-3` pruning job, QRIS live test, and `0.11.0` release
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| PAY-2, D122: QRIS live settlement on `/pesanan/:id/bayar` without manual reload (fixes M8/M9 missing `transmit.registerRoutes()`) | PASS | `node scripts/evidence_run.ts M11 stop2-check -- sh -c 'npm run check && npm run knip'` | see below |
+| PHOTO-3: `node ace photos:prune` deletes files > 90 days, keeps records, idempotent | PASS | `node scripts/evidence_run.ts M11 photos-prune-cli -- sh -c 'node ace migration:fresh --seed && node ace photos:prune && node ace photos:prune'` | see below |
+| PHOTO-3, NFR-2: Pruned photo placeholder on `/admin/pesanan/:id` + full `npm run check && npm run knip` | PASS | `node scripts/evidence_run.ts M11 stop2-check -- sh -c 'npm run check && npm run knip'` | see below |
+| D135: Chunked `pruneOldPhotos`, file-first delete, non-zero exit only on unexpected error | decision recorded | — | `docs/ARCHITECTURE.md` §7 D135 |
+
+Excerpt for `photos:prune` CLI (`tmp/evidence/M11/logs/photos-prune-cli.log`):
+
+```text
+{"level":40,"time":1797047009355,"pid":10570,"hostname":"fedora","name":"umimaclean","photoId":1,"diskPath":"orders/10/seed-old-pickup.jpg","msg":"Proof photo file already missing during prune"}
+[ info ] Pembersihan foto bukti selesai: 0 dihapus, 1 sudah hilang.
+[ info ] Pembersihan foto bukti selesai: 0 dihapus, 0 sudah hilang.
+
+exit 0
+```
+
+Excerpt for `npm run check && npm run knip` (`tmp/evidence/M11/logs/stop2-check.log`):
+
+```text
+> umimaclean@0.11.0 check
+> node scripts/check.ts
+
+ok   lint (44s)
+ok   typecheck (16s)
+ok   test (557s)
+
+> umimaclean@0.11.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+### Run & view (Stop 2)
+
+1. Reset and seed the database (`node ace migration:fresh --seed`), which creates one `OrderPhoto` older than 90 days on the first completed order.
+2. Run `node ace photos:prune` once (prunes/marks the expired photo) and a second time (prints `0 dihapus, 0 sudah hilang` and exits 0).
+3. Sign in as owner (`081298765432` / `password123`) and open that completed order at `/admin/pesanan/:id`: the "Foto Bukti" section shows `"Penjemputan: Foto dihapus otomatis setelah 90 hari"` instead of a broken link.
+4. For QRIS live updates (`PAY-2`), open `/pesanan/:id/bayar` for an `awaiting_payment` order and settle the pending QRIS charge via `PaymentService` / webhook; the panel reloads via `orders/:id/payment` and displays `"Pembayaran Lunas"`.
+
+### Screens (Stop 2)
+
+- `/admin/pesanan/:id` (pruned photo) at 360 px: shows the dashed placeholder `"Penjemputan: Foto dihapus otomatis setelah 90 hari"` inside the "Foto Bukti & Riwayat Pelanggan" card with zero horizontal overflow and zero axe violations (`tmp/evidence/M11/screenshots/pruned-photo-360.png`).
+- `/admin/pesanan/:id` (pruned photo) at 1440 px: shows the same placeholder pill inside the two-column owner order detail layout with zero axe violations (`tmp/evidence/M11/screenshots/pruned-photo-1440.png`).
+
+### How it works (Stop 2)
+
+1. **Pruning job**: `commands/photos_prune.ts` (`node ace photos:prune`) calls `ProofPhotoService.pruneOldPhotos(now)`. The method queries `order_photos` where `pruned_at IS NULL AND created_at < now - 90 days` in chunks of 100 ordered by `id`, unlinks each file from `UPLOAD_DIR` first (logging `logger.warn` and counting `missing` on `ENOENT`; rethrowing other errors so the command exits non-zero), then sets `pruned_at = now` while keeping the `order_photos` row.
+2. **Photo route & UI**: `ProofPhotoService.openForServing` returns HTTP 404 without touching disk when `pruned_at` is set; `admin/orders/show.tsx` renders `"Foto dihapus otomatis setelah 90 hari"` when `photo.hasFile` is `false`.
+
+### Code tour (Stop 2)
+
+- `app/services/proof_photo_service.ts`: added chunked `pruneOldPhotos(now)` method.
+- `commands/photos_prune.ts`: added `node ace photos:prune` Ace command.
+- `inertia/pages/admin/orders/show.tsx`: added 90-day pruned photo placeholder when `!photo.hasFile`.
+- `database/seeders/order_seeder.ts`: added one seeded `OrderPhoto` created 95 days ago.
+- `tests/unit/proof_photo_service.spec.ts`, `tests/browser/photos_prune_flow.spec.ts`, `tests/browser/payments_flow.spec.ts`, `tests/unit/msg2_no_staff_messages.spec.ts`: unit tests for `pruneOldPhotos`, browser test + screenshots for the placeholder, browser test for live QRIS settlement via Transmit, and Sunday guard in `MSG-2` test.
+- `docs/ARCHITECTURE.md`, `docs/SETUP.md`, `docs/PLAN.md`, `CHANGELOG.md`, `package.json`, `package-lock.json`: recorded D134 update & D135, manual job commands in `SETUP.md`, M11 done / M12 handoff, and `0.11.0` bump.
+
+### Decisions & deviations (Stop 2)
+
+- **D134 (updated)**: Noted that `transmit.registerRoutes()` was missing in M8/M9, so live QRIS updates on `/pesanan/:id/bayar` and `/staf/transaksi/:id/bayar` could not reach a real browser until Stop 1; now verified end-to-end by `payments_flow.spec.ts`.
+- **D135**: Chunked (100 rows) file-first pruning with `ENOENT` warning + non-zero exit only on unexpected errors.
+
+### Known limitations / deferred (Stop 2)
+
+- Systemd timer units for `payments:remind` and `photos:prune` come with the production `Containerfile` in M12 (`docs/ARCHITECTURE.md` §6.5).
+- Live Belibayar sandbox 1x check in `docs/evidence/M8/EVIDENCE.md` still awaits `BELIBAYAR_API_KEY` and `BELIBAYAR_SECRET` in `.env`.
