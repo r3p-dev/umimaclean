@@ -19,8 +19,10 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    @viteReactRefresh()
-    @vite(['inertia/app.tsx'])
+    {{-- Vite reads this nonce for the styles and module preloads it adds at runtime (D140). --}}
+    <meta property="csp-nonce" nonce="{{ cspNonce }}" />
+    @viteReactRefresh({ nonce: cspNonce })
+    @vite(['inertia/app.tsx'], { nonce: cspNonce })
     @inertiaHead()
     @stack('dumper')
   </head>

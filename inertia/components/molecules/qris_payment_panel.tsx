@@ -138,18 +138,25 @@ export default function QrisPaymentPanel({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
+          {/* The QR is drawn here from qr_content; Belibayar's image host is not allowed by the
+              Content Security Policy (D140), so its PNG is only a link when the content is missing. */}
           {qrDataUrl ? (
             <img
               src={qrDataUrl}
               alt={`Kode QRIS untuk pesanan ${orderNumber}`}
               className="size-64 rounded-lg border border-border bg-white p-2"
             />
+          ) : payment?.qrContent ? (
+            <div aria-hidden="true" className="size-64 rounded-lg border border-border bg-white" />
           ) : payment?.qrUrl ? (
-            <img
-              src={payment.qrUrl}
-              alt={`Kode QRIS untuk pesanan ${orderNumber}`}
-              className="size-64 rounded-lg border border-border bg-white p-2"
-            />
+            <a
+              href={payment.qrUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-sm font-semibold text-primary underline"
+            >
+              Buka gambar kode QRIS
+            </a>
           ) : null}
 
           <div className="flex items-center gap-2 text-sm font-medium">

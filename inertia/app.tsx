@@ -7,6 +7,9 @@ import { resolvePageComponent } from '@adonisjs/inertia/helpers'
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
 
 createInertiaApp({
+  // The page's CSP nonce (resources/views/inertia_layout.edge), for the <style> Inertia adds for
+  // its progress bar (D140).
+  nonce: document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')?.nonce,
   title: pageTitle,
   resolve: async (name) => {
     const page = await resolvePageComponent(
