@@ -61,7 +61,7 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**M12: Hardening and release** (section M12 below). M11 is done and confirmed (`v0.11.0`).
+**No active milestone.** v1.0.0 is released (M12 done and confirmed, 2026-12-12).
 
 **Handoff** (2026-12-12): v1.0.0 released; open owner items: Belibayar IP whitelist + sandbox check, PostGIS 3.7 upgrade of the dev server, first go-live run (systemd pod, real Cloudflare tunnel, live QRIS).
 
