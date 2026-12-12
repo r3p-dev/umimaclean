@@ -361,7 +361,7 @@ podman exec umimaclean-app node ace migration:run --force
 podman exec umimaclean-app node ace db:seed
 ```
 
-The seed (D145) creates the owner account from `ADMIN_PHONE` and prints its one-time password once (`Akun pemilik: … / <password>`); sign in at `/staf/masuk`, change it, and add the staff in the settings. It also loads the store settings, pickup slots, price list and service areas, and never demo data. Running it again does nothing.
+The seed (D145) creates the owner account from `ADMIN_PHONE` and prints its one-time password once (`Akun pemilik: … / <password>`). Run it **interactively in a terminal**, as above, never from a systemd unit or a script whose output goes to journald (the password would stay in the log). Copy the password, sign in at `/staf/masuk`, change it right away via **Profil**, and add the staff in the settings. It also loads the store settings, pickup slots, price list and service areas, and never demo data. Running it again does nothing.
 
 Load the place-search data (ARCHITECTURE D89) as the app's role, from `~/umimaclean/osm/`:
 
