@@ -254,3 +254,17 @@ git clean -fdx
 ```
 
 > **Warning**: `git clean -fdx` permanently deletes all untracked and git-ignored files, including `.env`, `node_modules`, and local test logs.
+
+## 5. Production
+
+The production steps (container image, systemd units, environment, tunnel) follow in this section.
+
+### Cloudflare zone settings
+
+The app sends an enforced Content Security Policy (ARCHITECTURE D140): scripts run only from the app's own origin with the per-request nonce, plus Cloudflare Turnstile from `https://challenges.cloudflare.com`. Cloudflare features that rewrite pages or inject scripts would be blocked by it, so keep these **off** for the zone:
+
+- **Speed → Optimization → Rocket Loader**: off.
+- **Scrape Shield → Email Address Obfuscation**: off.
+- **Web Analytics → automatic setup / JS snippet injection**: off.
+
+No other script host is allowed. Adding one (analytics, chat widget, CDN) needs a decision in ARCHITECTURE §7 and a change to `config/shield.ts` first.

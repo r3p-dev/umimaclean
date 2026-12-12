@@ -26,7 +26,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M10a | 0.10.0 | Owner area: orders, money, activity | done | v0.10.0 | 18 |
 | M10b | 0.10.0 | Owner area: customers, reports, staff accounts | done | v0.10.0 | 18 |
 | M11 | 0.11.0 | Live updates and jobs | done | v0.11.0 | 10 |
-| M12 | 1.0.0 | Hardening and release | active (stop 1 of 3) | – | 20 |
+| M12 | 1.0.0 | Hardening and release | active (stop 2 of 3) | – | 20 |
 
 Hours are the implementer's estimate for building, testing and writing the evidence of each milestone; review time is not included. Total M1a–M12: 260 hours.
 
@@ -66,9 +66,10 @@ Hours are the implementer's estimate for building, testing and writing the evide
 **Handoff** (M12 started, 2026-12-12):
 
 - Plan: three stops. Stop 1: self-review of `docs/ARCHITECTURE.md` §1.2 rules 1–8 and NFR-1…NFR-7 with fixes, deterministic clock in tests, `npm audit`/`npm outdated`, image re-check. Stop 2: end-to-end browser journeys per role, axe on every page, keyboard pass. Stop 3: `/health`, production `Containerfile`, Quadlet units and timers (§6.5), live Belibayar sandbox check if keys exist, CHANGELOG, `1.0.0`.
-- Done, stop 1 (2026-12-12): self-review of §1.2 and NFR-1…NFR-7 in `docs/evidence/M12/EVIDENCE.md`; D136 test clock, D137 hashed Belibayar email, D138 refusals as Indonesian toasts, D139 production env check; NFR-4/NFR-6 tests; `npm audit` and image re-check in `docs/DEPENDENCIES.md` §4a. Awaiting owner review.
-- Open: CSP on or deferred; PostGIS `18-3.7` bump (stop 3). Next: stop 2 (journeys, accessibility).
-- Next decision number: D140. Schema fixes found in M12 go into the original `create_*` migrations before the `1.0.0` bump.
+- Done, stop 1 (2026-12-12): self-review of §1.2 and NFR-1…NFR-7 in `docs/evidence/M12/EVIDENCE.md`; D136 test clock, D137 hashed Belibayar email, D138 refusals as Indonesian toasts, D139 production env check; NFR-4/NFR-6 tests; `npm audit` and image re-check in `docs/DEPENDENCIES.md` §4a. Reviewed and committed by the owner.
+- Done, stop 2 (2026-12-12): enforced CSP with nonce (D140, Cloudflare zone settings in `docs/SETUP.md` §5); one browser journey per role in `tests/browser/journeys/`; axe on every page at 360/1440 px; keyboard pass; browser tests fail on CSP violations and React hydration errors; OSRM faked in tests; suite no longer hangs (Transmit streams closed, 60 s per browser test); queries in turn (D141); `Note` as `<div>`. Awaiting owner review.
+- Open: PostGIS `18-3.7` bump in compose and production docs, upgrade steps for the owner (stop 3); Node 24 LTS image with the why-not-26 entry (stop 3). Next: stop 3 (`/health`, `Containerfile`, Quadlet units, SETUP production, CHANGELOG, `1.0.0`).
+- Next decision number: D142. Schema fixes found in M12 go into the original `create_*` migrations before the `1.0.0` bump.
 
 ## M0: Spikes and plan
 

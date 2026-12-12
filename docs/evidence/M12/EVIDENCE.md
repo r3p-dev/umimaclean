@@ -192,3 +192,165 @@ Belibayar unreachable: `fetch(...)` rejects → `.catch(#belibayarUnreachable)` 
 - The `staff`/`admin` middleware answer a wrong role with a plain-text 403 "Akses ditolak." (Indonesian, but without the layout).
 - `npm audit`: `minimatch` advisory chain not reachable, no fix in `write-excel-file` 4.x yet.
 - No schema change was needed in stop 1.
+
+## Stop 2 — Journeys, accessibility, Content Security Policy
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| §1.2 rule 1: enforced CSP with a per-request nonce; a violation anywhere fails the browser test | PASS | `stop2-journeys-a11y-csp` (below); whole suite in `stop2-check-run3` | see below; D140 |
+| CSP covers a map with MapLibre's worker and PMTiles, Turnstile (test keys, its iframe), the QRIS page with Transmit, an Excel download, wa.me links | PASS | same run: `customer_journey` (map + PMTiles when `public/tiles/bandung-raya-20261112.pmtiles` exists, Turnstile, QRIS live), `staff_journey` (trip map, wa.me), `owner_journey` (download), `guest_journey` (wa.me in a new tab) | see below |
+| One journey per role (GUEST-1, GUEST-4, GUEST-6, GUEST-10, CUST-1, CUST-5…CUST-7, CUST-10, CUST-11, CUST-14, PAY-1, PAY-2, STAFF-1, STAFF-3, STAFF-4, STAFF-7…STAFF-10, STAFF-12…STAFF-14, OWN-3, OWN-5, OWN-11, OWN-12) | PASS | same run | see below |
+| NFR-2: axe (WCAG 2.1 A/AA, incl. contrast) on every page of `start/routes.ts` at 360 and 1440 px | PASS | same run, `every_page_axe.spec.ts` | coverage table below |
+| NFR-2: keyboard pass (tab order, visible focus, dialogs and sheets trap and return focus, Escape closes) | PASS | same run, `keyboard_pass.spec.ts` | see below |
+| React hydration and nesting errors fail the browser suite; `Note` no longer nests blocks in `<p>` | PASS | same run, `content_security_policy.spec.ts` | see below |
+| No OSRM, no deprecation warning, the run ends by itself | PASS | `stop2-check-run3` | see below |
+| `npm run check && npm run knip` | PASS | `node scripts/evidence_run.ts M12 stop2-check-run3 -- sh -c 'npm run check && npm run knip'` (`stop2-check`: FAIL, see Hang below) | see below |
+| D140, D141 | decision recorded | — | `docs/ARCHITECTURE.md` §7 |
+
+Command of `stop2-journeys-a11y-csp` (screenshots with `EVIDENCE_MILESTONE=M12`):
+
+```sh
+EVIDENCE_MILESTONE=M12 node scripts/evidence_run.ts M12 stop2-journeys-a11y-csp -- node ace test browser \
+  --files tests/browser/journeys/guest_journey.spec.ts --files tests/browser/journeys/customer_journey.spec.ts \
+  --files tests/browser/journeys/staff_journey.spec.ts --files tests/browser/journeys/owner_journey.spec.ts \
+  --files tests/browser/journeys/every_page_axe.spec.ts --files tests/browser/journeys/keyboard_pass.spec.ts \
+  --files tests/browser/content_security_policy.spec.ts
+```
+
+```text
+ PASSED 
+
+Tests  15 passed (15)
+ Time  4m
+
+exit 0
+```
+
+The React-error self-check logs its own message on purpose (then clears it):
+
+```text
+✔3:16:46 PM [vite] (client) [console.error] In HTML, <div> cannot be a descendant of <p>. This will cause a hydration error.
+```
+
+`stop2-check-run3` (`npm run check && npm run knip`):
+
+```text
+ok   lint (46s)
+ok   typecheck (16s)
+ok   test (793s)
+
+> umimaclean@0.11.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+In that run's full test log (`tmp/check/test.log`, 521 passed): no `DeprecationWarning`; `ECONNREFUSED` only for `127.0.0.1:59999` (the deliberate NFR-4 routing test, 2 calls); "Transmit SSE reconnect attempt" only as `[console.warn]` when a test's browser context closes; the one "cannot be a descendant" line is the self-check above.
+
+### axe on every page
+
+`every_page_axe.spec.ts` reads every GET route from the router, leaves out those that answer JSON, a file or a redirect (`/__transmit/events`, `/area/cek`, `/area/cek-titik`, `/robots.txt`, `/sitemap.xml`, `/tempat`, `/foto-bukti/:id`, `/staf/transaksi/cari-pelanggan`, `/admin/ekspor/*`), visits each remaining page as the right role (without redirect), runs axe at 360 and 1440 px, and fails if any page route was not visited. The 404 and 500 pages are checked through `/_preview/404` and `/_preview/500` (outside production a real error shows the debug page). Excerpts of its table (all 58 rows say `pass`):
+
+```text
+axe coverage (route → result):
+/                                pass
+/syarat                          pass
+/privasi                         pass
+/pesanan/:id                     pass
+/pesanan/:id/bayar               pass
+/pesanan/:id/struk               pass
+/masuk                           pass
+/staf/masuk                      pass
+/daftar                          pass
+/lupa-kata-sandi                 pass
+/kata-sandi-baru                 pass
+/verifikasi                      pass
+/beranda                         pass
+/pesan                           pass
+/pesan/konfirmasi                pass
+/pesanan                         pass
+/profil                          pass
+/profil/ubah                     pass
+/profil/nomor                    pass
+```
+
+```text
+/staf/jemput/tugas               pass
+/staf/antar/tugas                pass
+/staf/transaksi/:id/bayar        pass
+/admin/pesanan/:id               pass
+/admin/rekonsiliasi              pass
+/admin/pelanggan                 pass
+/admin/pengaturan/area           pass
+/_preview/404                    pass
+/_preview/500                    pass
+```
+
+### Keyboard pass
+
+Automated (`keyboard_pass.spec.ts`): Tab through `/` (30 stops), `/masuk`, `/beranda`, `/staf` at 360 px and `/admin`; every stop must show a focus indicator (outline or the ring's box-shadow) and come after the previous one in document order (no positive `tabindex`). The staff menu sheet (360 px), the owner navigation sheet (360 px) and the owner's cancel dialog are opened with Enter; focus must stay inside for 12 Tabs, Escape must close, and focus must return to the button that opened it.
+
+Finding fixed: the price list's tab panel on `/` is a tab stop (React Aria's tabs pattern, when the panel has no focusable content) but had no focus style; `TabsContent` now shows the ring (`inertia/components/ui/tabs.tsx`; the same component on `/staf/proses`).
+
+By hand, for the owner (any browser): on `/`, press Tab from the address bar; the stops follow the page from top to bottom and each shows a ring. On `/staf` at phone width, Tab to "Menu", press Enter: the sheet opens with focus inside; Tab cycles inside it; Escape closes it and the ring is back on "Menu". On an owner order, "Batalkan Pesanan" → the same with the dialog.
+
+### Content Security Policy
+
+The policy (D140) is sent on every page; the browser tests record each `securitypolicyviolation` event and CSP console message and fail the test (`tests/helpers/page_problems.ts`). Findings while turning it on:
+
+- Japa's `suite.onTest` does not reach tests inside `test.group`, so the first guard silently checked only top-level tests; it now also hooks `suite.onGroup`, and a self-test proves a violation is recorded.
+- Server-rendered `style` attributes were blocked (`style-src-attr`): loosened to `'unsafe-inline'` for attributes only.
+- Sonner's `<style>` has no nonce: allowed by two hashes. Inertia's progress-bar `<style>` now gets the nonce (`nonce` option in `inertia/app.tsx`).
+- The QRIS panel showed Belibayar's `qr_url` PNG for a moment before drawing the QR itself: now it draws only from `qr_content` (a link to the PNG remains when the content is missing), so Belibayar's image host is not allowed.
+- Vite's hot-reload socket: allowed only outside production.
+
+### Fixes from the owner's review of the first full browser run
+
+- **Hang**: the suite's HTTP server waited for open Transmit streams when closing; `tests/bootstrap.ts` now closes the server's open connections as it closes. (A first attempt with Transmit's `closeAllStreams()` broke live updates for the next suite, since Transmit cannot reopen: `stop2-check` failed the five live-update tests, kept below.) Browser tests have a 60 s limit (`adonisrc.ts`, was 300 s). The come-back reminder sender (D131) uses no timer in tests (`app.inTest` resolves its delay at once) and has nothing left running after its batch.
+- **OSRM**: `.env.test` sets `OSRM_URL=` and `tests/helpers/fake_routing_service.ts` (straight-line routes) is swapped in for every test; `tests/unit/routing_service.spec.ts` still tests the unreachable case on purpose (port 59999). `staff_trips_flow` uses the real service with no URL for its "Urutan belum dioptimasi" check.
+- **`Note`**: renders `<div role="note">` (it held `<p>`/`<div>` on `/admin/pelanggan`); React hydration and nesting errors now fail the browser suite.
+- **pg deprecation**: `--trace-deprecation` pointed to `TripService.getStaffHomeSummary`'s `Promise.all` under the tests' global transaction; all seven `Promise.all` over queries now run in turn (D141).
+- **Contrast at 360 px on `/admin/pengaturan`** (`m10b_stop1_flow`, failed in `stop2-check-run2`, and at times before): axe ran while the new-staff dialog was still fading out (`data-exiting="true"`) and measured white text over the overlay (1.01:1). The test now waits until the dialog is gone; three runs in a row pass. The page itself passes (`every_page_axe`).
+- **"Transmit SSE reconnect attempt 1"**: appears only when a test ends and its browser context closes (a probe left a page idle 8 s and navigated: no message); logged with `console.warn` now, "reconnect failed" stays an error.
+
+### Screens
+
+- `tmp/evidence/M12/screenshots/landing-pricing-focus-360.png`: landing price list at 360 px, keyboard focus on the Sepatu panel shows the blue ring around the list.
+- `tmp/evidence/M12/screenshots/landing-pricing-focus-1440.png`: same at 1440 px, two columns inside the ring.
+- `tmp/evidence/M12/screenshots/walk-in-short-cash-360.png`: walk-in cashier at 360 px, 1000 entered for a Rp95.000 bill, "Uang tunai yang diterima kurang dari total tagihan." under the field.
+- `tmp/evidence/M12/screenshots/walk-in-short-cash-1440.png`: same at 1440 px with the staff sidebar.
+
+### Run & view
+
+```sh
+node ace test browser --files tests/browser/journeys/customer_journey.spec.ts
+node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts
+node ace test functional --files tests/functional/content_security_policy.spec.ts
+```
+
+To see the policy: `npm run dev`, open any page, DevTools → Network → the document → Response headers → `content-security-policy`; the Console stays free of CSP messages.
+
+### Code tour
+
+- `config/shield.ts`: the policy (D140).
+- `resources/views/inertia_layout.edge`: nonce to Vite and the `csp-nonce` meta; `inertia/app.tsx`: Inertia's `nonce`.
+- `inertia/components/molecules/qris_payment_panel.tsx`: QR only from `qr_content`.
+- `inertia/components/atoms/note.tsx`, `inertia/components/ui/tabs.tsx`, `inertia/lib/transmit_client.ts`.
+- `app/services/trip_service.ts`, `app/services/reminder_service.ts`, `app/controllers/{orders,walk_in_orders,store_settings}_controller.ts`: queries in turn (D141).
+- `tests/helpers/page_problems.ts`, `tests/helpers/fake_routing_service.ts`, `tests/bootstrap.ts`, `adonisrc.ts`, `.env.test`.
+- `tests/browser/journeys/`: `journey_helpers.ts`, one journey per role, `every_page_axe.spec.ts`, `keyboard_pass.spec.ts`; `tests/browser/content_security_policy.spec.ts`, `tests/functional/content_security_policy.spec.ts`.
+- Adjusted: `tests/browser/{auth_flow,settings_flow,addresses_flow}.spec.ts` (no string `waitForFunction`, which the policy's missing `unsafe-eval` blocks), `tests/browser/staff_trips_flow.spec.ts`, `tests/unit/trip_service.spec.ts`.
+- Docs: `docs/ARCHITECTURE.md` §6.6, D140, D141; `docs/SETUP.md` §5 (Cloudflare zone settings).
+
+### Known limitations / deferred
+
+- PMTiles under the CSP is covered only where the base-map file exists locally (it is not committed); without it the map journey still checks MapLibre's worker.
+- Sonner's two hashes must be updated when a Sonner update changes its CSS (the browser suite fails until then).
+- `owner_stop3_flow` failed once (a `waitForLoadState` timeout) in an early CSP run and passed on every rerun since.
+- No schema change in stop 2.
