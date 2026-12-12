@@ -79,7 +79,12 @@ test.group('PaymentService & Belibayar HTTP integration (PAY-1..PAY-7, D120)', (
     env.set('BELIBAYAR_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
     assert.isTrue(service.isQrisConfigured())
 
-    assert.equal(placeholderEmailForPhone('08123456789'), '628123456789@pelanggan.umimaclean.id')
+    // Same customer, same email; the number itself never reaches Belibayar (shared.md §11, D137).
+    const email = placeholderEmailForPhone('08123456789')
+    assert.match(email, /^pelanggan-[0-9a-f]{16}@pelanggan\.umimaclean\.id$/)
+    assert.equal(placeholderEmailForPhone('628123456789'), email)
+    assert.notInclude(email, '8123456789')
+    assert.notEqual(placeholderEmailForPhone('08123456780'), email)
 
     // Known payload shape from https://docs.belibayar.id/docs/webhooks
     const docsPayload = JSON.stringify({

@@ -157,9 +157,15 @@ interface TransitionOptions {
   paidAt?: DateTime | null
 }
 
+// Belibayar requires an email, but shared.md §11 sends it no phone number: a keyed hash of the
+// number gives each customer the same placeholder without revealing the number (D137).
 export function placeholderEmailForPhone(phone: string): string {
-  const normalized = normalizePhone(phone) || 'pelanggan'
-  return `${normalized}@pelanggan.umimaclean.id`
+  const appKey = env.get('APP_KEY').release()
+  const digest = crypto
+    .createHmac('sha256', appKey)
+    .update(normalizePhone(phone) || 'pelanggan')
+    .digest('hex')
+  return `pelanggan-${digest.slice(0, 16)}@pelanggan.umimaclean.id`
 }
 
 function mapQrisStatus(raw: string | undefined): QrisPaymentStatus {
@@ -259,6 +265,13 @@ export default class PaymentService {
     }
   }
 
+  // NFR-4: Belibayar down, slow or answering garbage becomes the feature's own Indonesian
+  // message instead of a raw network error on screen.
+  #belibayarUnreachable(error: unknown, reference: string, message: string): never {
+    logger.warn({ err: error, reference }, 'Belibayar request error')
+    throw new Exception(message, { status: 502 })
+  }
+
   async chargeQris(input: {
     reference: string
     amount: number
@@ -299,9 +312,17 @@ export default class PaymentService {
       },
       body: rawBody,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    })
+    }).catch((error) =>
+      this.#belibayarUnreachable(
+        error,
+        input.reference,
+        'Gagal membuat kode QRIS. Silakan coba lagi atau bayar di toko.'
+      )
+    )
 
-    const json = (await response.json()) as PaymentApiResponse<QrisChargeData>
+    const json = (await response
+      .json()
+      .catch(() => ({ success: false }))) as PaymentApiResponse<QrisChargeData>
     if (!response.ok || !json.success || !json.data) {
       logger.warn(
         { status: response.status, reference: input.reference, messages: json.messages },
@@ -350,9 +371,17 @@ export default class PaymentService {
         'X-Signature': signature,
       },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    })
+    }).catch((error) =>
+      this.#belibayarUnreachable(
+        error,
+        reference,
+        'Gagal memeriksa status pembayaran. Coba beberapa saat lagi.'
+      )
+    )
 
-    const json = (await response.json()) as PaymentApiResponse<PaymentStatusData>
+    const json = (await response
+      .json()
+      .catch(() => ({ success: false }))) as PaymentApiResponse<PaymentStatusData>
     if (!response.ok || !json.success || !json.data) {
       logger.warn(
         { status: response.status, reference, messages: json.messages },
