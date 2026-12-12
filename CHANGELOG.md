@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-12
+
+The version the business can use: every requirement in the approved plan plus the hardening milestone (M12). From here on, every schema change is a new migration.
+
+### Added
+
+- Production image: `Containerfile` (two stages, Node 24 LTS pinned by digest, runs as the non-root `node` user, `HEALTHCHECK` on liveness) and `.containerignore` (`D142`).
+- Health probes: `GET /health/live` (liveness, used by the container health check) and `GET /health/ready` (disk, heap and database checks from `start/health.ts`, answering check names and statuses only), served before the session middleware so a probe leaves no session (`D143`).
+- Production units in `deploy/`: one Quadlet pod with the app, PostgreSQL + PostGIS, OSRM and `cloudflared` on loopback, so per-IP limits see the real client IP; systemd timers for `payments:remind` (every 15 minutes) and `photos:prune` (daily); `deploy/create_database.sql` (`D144`).
+- `docs/SETUP.md` §5 Production: zero to running, secrets and environment, Belibayar whitelist and webhook, checks (including the client IP through the tunnel), daily backup and restore, updates, the PostGIS 3.7 upgrade, teardown, Cloudflare zone settings.
+- `scripts/belibayar_sandbox_check.ts`: one live sandbox charge, simulated payment and inquiry, printing field names and statuses only.
+- Enforced Content Security Policy with a per-request nonce (`D140`); browser tests fail on any violation and on React hydration or nesting errors.
+- Browser journeys for every role (guest, customer with WhatsApp off and on, staff, owner), axe at 360 and 1440 px on every page route, and a keyboard pass (`NFR-2`).
+- Self-review of ARCHITECTURE §1.2 and NFR-1…NFR-7 with tests for every rate limit, NFR-4 outages and NFR-6 Indonesian text; tests run on a fixed clock that keeps moving (`D136`).
+- Production refuses to start half-configured (`D139`).
+
+### Changed
+
+- PostgreSQL 18.7 with PostGIS 3.7 (`postgis/postgis:18-3.7`) in `compose.yaml` and production (`D3`).
+- The production seed creates only the owner (with a one-time random password) and the reference data, once; never demo accounts or orders (`D145`).
+- Refused actions reach the user as Indonesian toasts on the same page (`D138`); the Belibayar customer email is a keyed hash (`D137`).
+- The QRIS code is drawn only from `qr_content`; `qr_url` is offered as a link when the content is missing.
+- Queries of one request run one after another (`D141`).
+
+### Fixed
+
+- `Note` rendered block content inside a `<p>` (hydration error on the customers page); tab panels without focusable content had no focus ring.
+- The browser suite could hang after its last test on open SSE connections; it now closes them and gives each browser test 60 seconds.
+
 ## [0.11.0] - 2026-12-12
 
 ### Added
