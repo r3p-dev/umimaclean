@@ -4,6 +4,9 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
+    'event_stream': { paramsTuple?: []; params?: {} }
+    'subscribe': { paramsTuple?: []; params?: {} }
+    'unsubscribe': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'area.check': { paramsTuple?: []; params?: {} }
     'legal.terms': { paramsTuple?: []; params?: {} }
@@ -145,6 +148,7 @@ export type ScannedRoutes = {
     'admin.areas.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
+    'event_stream': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'area.check': { paramsTuple?: []; params?: {} }
     'legal.terms': { paramsTuple?: []; params?: {} }
@@ -211,6 +215,7 @@ export type ScannedRoutes = {
     'admin.areas.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
+    'event_stream': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'area.check': { paramsTuple?: []; params?: {} }
     'legal.terms': { paramsTuple?: []; params?: {} }
@@ -277,6 +282,8 @@ export type ScannedRoutes = {
     'admin.areas.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
+    'subscribe': { paramsTuple?: []; params?: {} }
+    'unsubscribe': { paramsTuple?: []; params?: {} }
     'webhooks.payment': { paramsTuple?: []; params?: {} }
     'customer.orders.unlock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer.orders.pay.qris': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
