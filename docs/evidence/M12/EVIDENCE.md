@@ -350,7 +350,181 @@ To see the policy: `npm run dev`, open any page, DevTools → Network → the do
 
 ### Known limitations / deferred
 
-- PMTiles under the CSP is covered only where the base-map file exists locally (it is not committed); without it the map journey still checks MapLibre's worker.
+- PMTiles under the CSP is covered only where the base-map file exists locally (it is not committed); without it the map journey still checks MapLibre's worker. Run with the file present in stop 3 (`stop3-pmtiles-csp`).
 - Sonner's two hashes must be updated when a Sonner update changes its CSS (the browser suite fails until then).
 - `owner_stop3_flow` failed once (a `waitForLoadState` timeout) in an early CSP run and passed on every rerun since.
 - No schema change in stop 2.
+
+## Stop 3 — Release
+
+### Follow-ups from the owner's review of stop 2
+
+| Criterion | Status | Command | Notes |
+|---|---|---|---|
+| PMTiles base map under the enforced CSP (map file present locally, `public/tiles/bandung-raya-20261112.pmtiles`, 64.9 MB, not committed) | PASS | `node scripts/evidence_run.ts M12 stop3-pmtiles-csp -- node ace test browser --files tests/browser/journeys/customer_journey.spec.ts` | both customer journeys load the file through MapLibre's worker (range request, HTTP 206); no CSP or React problem was recorded |
+| A Sonner toast shows under the enforced CSP, so a Sonner update that changes its `<style>` fails a test | PASS | same run | the journey now waits for `[data-sonner-toast]` "Alamat disimpan."; D140 says to recompute the hashes on every Sonner bump |
+| `qr_url` without `qr_content` is offered as a link, never loaded as an image | PASS | `node ace test browser --files tests/browser/payments_flow.spec.ts` (iteration run, not through the runner; 4 passed) | it runs again in the final `npm run check`; Belibayar's "Generate QR" page cited in D140 |
+
+Excerpt from `tmp/evidence/M12/logs/stop3-pmtiles-csp.log`:
+
+```
+# command: node ace test browser --files tests/browser/journeys/customer_journey.spec.ts
+# commit: 2f40138
+PMTiles bandung-raya-20261112.pmtiles: HTTP 206 (GET)
+4:46:32 PM [vite] (client) [console.warn] Transmit SSE reconnect attempt 1
+{"level":30,"time":1797068793849,"pid":78547,"hostname":"fedora","name":"umimaclean","ignored":false,"changed":true,"msg":"Payment webhook processed"}
+PMTiles bandung-raya-20261112.pmtiles: HTTP 206 (GET)
+ PASSED 
+
+Tests  2 passed (2)
+ Time  21s
+
+exit 0
+```
+
+### Checklist
+
+| Criterion | Status | Command | Notes |
+|---|---|---|---|
+| Liveness and readiness probes, no personal or process data, no session per probe (D143) | PASS | `tests/functional/health.spec.ts` in the final check; production image: `stop3-image-run2`, `stop3-production-smoke2`, `stop3-image-run3` | `/health/live` → `{"status":"ok"}`; `/health/ready` → names and statuses only; no `set-cookie` |
+| Production `Containerfile`: two stages, Node 24.24.0 by digest, non-root, `HEALTHCHECK` on liveness (D142) | PASS | `node scripts/evidence_run.ts M12 stop3-image-build -- podman build --format docker -t localhost/umimaclean:stop3 .`; `stop3-image-run2` (production mode against the development database, read-only probes) | image 581 MB, `User: node`, health check kept; production CSP has `connect-src 'self'` only |
+| Quadlet pod and units valid | PASS | `QUADLET_UNIT_DIRS=$PWD/deploy /usr/libexec/podman/quadlet -dryrun -user` (not through the runner: a generator check, no project command) | five services generated; the pod unit `Wants=` every member container, which is why the jobs use `podman exec` (D144) |
+| Production steps of `docs/SETUP.md` §5 end to end in a throwaway pod: PostGIS 3.7 database, migrations, seed twice, OSM data as the app's role, OSRM, PMTiles, probes, jobs, volumes | PASS | `node scripts/evidence_run.ts M12 stop3-production-smoke2 -- sh <scratch>/smoke_pod.sh` | pod `umc-smoke`, port 3398, own volumes, removed afterwards; the development database container was not touched |
+| The client IP behind a proxy on loopback reaches the per-IP limits (D144) | PASS | same run | a request with `X-Forwarded-For: 203.0.113.7` from inside the pod is counted under that IP; through the real tunnel: `docs/SETUP.md` §5.7 (NOT RUN: no tunnel here) |
+| Daily backup and restore commands (`docs/SETUP.md` §5.8) | PASS (second run) | `stop3-backup-restore` (FAIL: `must be owner of extension unaccent`), `stop3-backup-restore2` | the dump now leaves out extensions (`--exclude-extension='*'`); restore as the app's role brings back the price list, the OSM tables and a proof photo |
+| PostGIS 3.6 → 3.7 in place (`docs/SETUP.md` §5.9), on a throwaway container | PASS | `node scripts/evidence_run.ts M12 stop3-postgis-upgrade -- sh <scratch>/postgis_upgrade.sh` | same volume under `18-3.6`, then `18-3.7`, `ALTER EXTENSION postgis UPDATE` → `3.7.0`, data intact; the owner runs it on the shared server |
+| Live Belibayar sandbox round trip | NOT RUN | `stop3-belibayar-sandbox`, `stop3-belibayar-sandbox-ipv4`, `stop3-belibayar-sandbox-script` | keys present and `byr_test_` (values never printed); Belibayar refused: first over IPv6, then "IP … tidak ada di IP whitelist merchant". Owner: whitelist this machine's IPv4, then `node --env-file=.env --dns-result-order=ipv4first --no-network-family-autoselection scripts/belibayar_sandbox_check.ts` |
+| PostGIS `18-3.7` in `compose.yaml`, ARCHITECTURE §6.1, DEPENDENCIES, the production unit | decision recorded | — | D3 revisited |
+| No schema change in M12 stop 3 | PASS | `git status` | no migration touched |
+| `npm run check && npm run knip` once at the end | PASS (second run) | `node scripts/evidence_run.ts M12 stop3-check -- sh -c 'npm run check && npm run knip'` (FAIL, 2 tests, see findings), then `stop3-check-run2` | 524 passed; 0 `DeprecationWarning` and no browser problem in `tmp/check/test.log`; `ECONNREFUSED` only on the deliberate port 59999 |
+| The image rebuilt after the health fixes | PASS | `node scripts/evidence_run.ts M12 stop3-image-run3 -- sh <scratch>/run_image.sh` | same probes and health check as `stop3-image-run2` |
+| D142–D145 | decision recorded | — | `docs/ARCHITECTURE.md` §7 |
+
+Excerpt from `tmp/evidence/M12/logs/stop3-check-run2.log`:
+
+```
+ok   lint (47s)
+ok   typecheck (17s)
+ok   test (790s)
+
+> umimaclean@1.0.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+Excerpt from `tmp/evidence/M12/logs/stop3-image-run2.log` (production mode, read-only against the development database; nonces shortened by the script):
+
+```
+== GET /health/live
+HTTP/1.1 200 OK
+{"status":"ok"}
+
+== GET /health/ready
+{"status":"ok","checks":[{"name":"Disk space check","status":"ok"},{"name":"Memory heap check","status":"ok"},{"name":"Database health check (postgres)","status":"ok"}]}
+HTTP 200
+== podman healthcheck run
+healthy
+== process user
+node
+```
+
+Excerpt from `tmp/evidence/M12/logs/stop3-production-smoke2.log` (the seed's one-time password is masked by the script):
+
+```
+postgis 3.7.0, 18.7
+Migrated in 273 ms
+Akun pemilik: +62 812 0000 0099 / <password> -> /staf/masuk (ganti kata sandi setelah masuk)
+Data awal sudah ada; seeder produksi tidak dijalankan lagi.
+users 1, admins 1
+orders 0
+services 22
+service_areas 64
+pickup_slots 18
+osm tables 3
+GET /tiles/bandung-raya-20261112.pmtiles HTTP 206
+healthcheck healthy
+OSRM from the app container: HTTP 200 Ok
+rlflx:areaCheck_area_check_203.0.113.7
+[ info ] WhatsApp dinonaktifkan (WHATSAPP_ENABLED=false); pengingat pembayaran dilewati.
+[ info ] Pembersihan foto bukti selesai: 0 dihapus, 0 sudah hilang.
+node 755 /app/storage/uploads
+uploads writable
+touch: cannot touch '/app/public/tiles/x': Read-only file system
+exit 0
+```
+
+Excerpt from `tmp/evidence/M12/logs/stop3-backup-restore2.log`:
+
+```
+== damage: delete the price list and the photo
+DELETE 22
+== restore (SETUP §5.8)
+services 22
+users 1
+osm tables 3
+tables not owned by umimaclean: 1
+proof
+```
+
+The one table not owned by the app's role is, by elimination, PostGIS's own `spatial_ref_sys` (created with the extension by the superuser); not checked by name.
+
+Excerpt from `tmp/evidence/M12/logs/stop3-postgis-upgrade.log`:
+
+```
+== 18-3.6
+POSTGIS="3.6.4 94d984b" [EXTENSION] PGSQL="180" GEOS="3.14.1
+== 18-3.7, same volume
+POSTGIS="3.7.0 1fdbb1c"
+ALTER EXTENSION
+3.7.0
+Coblong|POINT(107.61 -6.89)
+18.7 (Debian 18.7-1.pgdg13+5)
+```
+
+Excerpt from `tmp/evidence/M12/logs/stop3-belibayar-sandbox-ipv4.log` (the address replaced with `<ip>` here):
+
+```
+charge: HTTP 403 success false messages "IP <ip> tidak ada di IP whitelist merchant — daftarkan IP ini di dashboard, atau pastikan permintaan dikirim dari IP yang sudah terdaftar"
+simulate: HTTP 403 success false
+inquiry: HTTP 403 success false status undefined
+```
+
+### Findings fixed in stop 3
+
+- **Health probes as routes opened a session** (`set-cookie: XSRF-TOKEN`, `adonis-session` on `/health/live`): with the database session store, a session row every 30 s. The probes moved to the first server middleware (D143); the functional test asserts no `set-cookie`.
+- **The development seed in production** would have created the owner with `password123`, demo staff, customers and orders, and a second run would overwrite prices and add pickup slots again. Production now seeds the owner (random one-time password) and the reference data once (D145).
+- **The service-area GeoJSON was not in the build** (`database/data/` was not a meta file), so the seed would have failed in the image; `adonisrc.ts` now copies it.
+- **`--env-file` does not expand `${HOST}`**: the first image run failed on `APP_URL`; `docs/SETUP.md` §5.4 says to write plain values.
+- **Restore as the app's role failed on the extensions**: the backup now leaves them out (§5.8).
+- **First full check (`stop3-check`) failed, 522 passed, 2 failed**: (1) `/health/ready` answered 503 in the full suite: the heap check failed at AdonisJS's default 300 MB (466.69 MB in the test process) and the database check used a test's finished global transaction, because `DbCheck` keeps the client it was given when `start/health.ts` was first loaded. Fixed with explicit heap thresholds (500 MB warning, 1 GB failure) and loading `start/health.ts` as a preload at boot. (2) A hydration mismatch on the landing in `opening_hours_flow`: Playwright hides the caret for a screenshot by writing `style="caret-color: transparent"` on every input, and the screenshot ran before the page had hydrated. `tests/helpers/screenshots.ts` now passes `caret: 'initial'`. Both specs pass on their own; the health spec also passes after a spec that uses global transactions.
+
+### Run & view
+
+- Image: `podman build --format docker -t localhost/umimaclean:1.0.0 .`; probes: `curl -s http://127.0.0.1:3333/health/live` and `/health/ready` on a running app (also in development: `npm run dev`).
+- Production: `docs/SETUP.md` §5, step by step; the units are in `deploy/`.
+- `.adonisjs/`: the generated route registry now lists Transmit's three routes (`event_stream`, `subscribe`, `unsubscribe`), registered since M11; regenerated by the test run.
+- The smoke scripts lived in the session's scratch folder; their steps are the commands of §5.5–§5.9 with throwaway names (`umc-smoke`, port 3398).
+
+### Code tour (reading order)
+
+1. `Containerfile`, `.containerignore`: the image (D142).
+2. `app/middleware/health_probe_middleware.ts`, `start/health.ts` (preloaded from `adonisrc.ts`), `start/kernel.ts`: the probes (D143); `tests/functional/health.spec.ts`; `tests/helpers/screenshots.ts` (`caret: 'initial'`).
+3. `deploy/umimaclean.pod` and the four `.container` units; the two `.service`/`.timer` pairs; `deploy/create_database.sql` (D144).
+4. `database/seeders/main/index_seeder.ts`, `database/seeders/user_seeder.ts`, `adonisrc.ts` (`database/data/**`): the production seed (D145).
+5. `scripts/belibayar_sandbox_check.ts`: the sandbox round trip.
+6. `compose.yaml`: PostGIS `18-3.7`.
+7. `tests/browser/journeys/customer_journey.spec.ts` (toast under the CSP, PMTiles log line), `tests/browser/payments_flow.spec.ts` (`qr_url` fallback).
+8. Docs: `docs/SETUP.md` §5, `docs/ARCHITECTURE.md` (§3, §6.1, §6.5, D3, D93, D140, D142–D145), `docs/DEPENDENCIES.md`, `docs/PLAN.md`, `CHANGELOG.md`, `.env.example`.
+
+### Known limitations / deferred
+
+- Not run here: the Cloudflare tunnel itself, the Quadlet units under systemd (validated with the generator and replayed with `podman run` in a pod), `\password` (interactive), the live Belibayar sandbox round trip (IP whitelist).
+- The shared development server still runs PostGIS 3.6 until the owner follows §5.9; tests ran against it, while the migrations, seed and OSM refill ran on 3.7 in the smoke pod.
+- Production pulls `docker.io/postgis/postgis` and `docker.io/cloudflare/cloudflared` directly (D93's mirror only matters for the CI deploy tooling).
+- The image is 581 MB (`node_modules` of production dependencies, MapLibre's 1.1 MB chunk); not optimized further.
+- From 1.0.0 on, schema changes need new migration files.

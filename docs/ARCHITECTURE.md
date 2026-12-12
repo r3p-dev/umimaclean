@@ -71,7 +71,7 @@ flowchart LR
 ```
 
 - **Pages**: Inertia + React. The public pages (landing, terms, privacy, sign-in, sign-up) are server-rendered (Inertia SSR, `config/inertia.ts`), so they show at once on a phone and link previews read their tags (NFR-3, GUEST-3); signed-in pages render in the browser. Pages are grouped by role (`inertia/pages/{auth,customer,staff,admin}`); everything else is organized by domain.
-- **Database**: PostgreSQL 18 with PostGIS 3.6, the versions chosen for production (§6.1, D17). In development the app uses its own databases on a shared local PostgreSQL server; production runs the same image.
+- **Database**: PostgreSQL 18 with PostGIS 3.7, the versions chosen for production (§6.1, D17). In development the app uses its own databases on a shared local PostgreSQL server; production runs the same image.
 - **Maps**: MapLibre GL JS draws the vector tiles of a PMTiles file in `public/tiles/` (read through the `pmtiles` protocol, styled with `@protomaps/basemaps`), loaded only on pages that show a map (MAP-2, NFR-3). The browser only talks to our own server: place search comes from the `osm` schema (MAP-1), routes from our OSRM (STAFF-6, STAFF-7).
 - **Outside services**: Fonnte, Belibayar and Turnstile are called only from their service classes (§4.2). Each one failing degrades one feature, never the whole app (NFR-4).
 - **Live updates**: Transmit (SSE) sends a small "changed" signal; the page reloads its own props over normal, authorized HTTP (§4.4).
@@ -88,7 +88,7 @@ This section is the map of the code. It lists the planned modules by domain; eac
 - `app/models/`: Lucid models with entity rules and reusable queries
 - `app/validators/`: VineJS validators, one per action, and shared rules (`rules.ts`)
 - `app/transformers/`: shape model data into page props
-- `app/middleware/`: HTTP middleware (auth, role guards, Inertia shared props)
+- `app/middleware/`: HTTP middleware (auth, role guards, Inertia shared props; the health probes, D143)
 - `app/abilities/`: Bouncer abilities
 - `app/enums/`: enums shared by the backend and, through generated types, the frontend
 - `app/helpers/`: small pure functions (money, phone)
@@ -106,7 +106,8 @@ This section is the map of the code. It lists the planned modules by domain; eac
 - `maps/`: OSM import style and SQL, OSRM motorbike profile, data tools image (§6)
 - `public/`: static icons and images (`public/tiles/` is git-ignored map data)
 - `tests/unit/`, `tests/functional/`, `tests/browser/`: Japa suites; `tests/helpers/`: fakes and the screenshot helper
-- `scripts/`: process tooling (evidence runner, `npm run check`, suggested-commit check; D86)
+- `scripts/`: process tooling (evidence runner, `npm run check`, suggested-commit check; D86) and the Belibayar sandbox round trip (`belibayar_sandbox_check.ts`, `docs/SETUP.md` §5)
+- `Containerfile`, `.containerignore`: the production image (D142); `deploy/`: the Quadlet pod, its containers, the job timers and the production database script (D144, `docs/SETUP.md` §5); `start/health.ts`: the readiness checks (D143)
 
 ### 3.1 Backend (`app/`)
 
@@ -323,13 +324,13 @@ All commands run in the repository root and work in fish and bash unless marked 
 
 ### 6.1 Database (PostgreSQL + PostGIS)
 
-**Versions** (D17): **PostgreSQL 18 with PostGIS 3.6**, image `docker.io/postgis/postgis:18-3.6` (PostgreSQL 18.6, PostGIS 3.6.4 on 2026-11-13). Production runs this image, and so does the development server. Only these versions are supported.
+**Versions** (D17, D3 revisited at M12): **PostgreSQL 18 with PostGIS 3.7**, image `docker.io/postgis/postgis:18-3.7` (PostgreSQL 18.7, PostGIS 3.7.0 on 2026-12-12). Production runs this image, and so does the development server. Only these versions are supported.
 
 **Development server**: development and tests use their own databases on a **shared local PostgreSQL server** (one instance for several projects, D18). On the development machine it is the container `postgres`, run by the systemd user unit from the Quadlet file `~/.config/containers/systemd/postgres.container`:
 
 | Setting | Value |
 | --- | --- |
-| Image | `docker.io/postgis/postgis:18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4` (the same reference as `compose.yaml`) |
+| Image | `docker.io/postgis/postgis:18-3.7@sha256:d15ce49573815bae77db4299ef43571efe5cb334eb9002a761492b6ce3f21269` (the same reference as `compose.yaml`; until the owner runs the upgrade in `docs/SETUP.md` §5.9 the server still runs `18-3.6`) |
 | Port | `127.0.0.1:5432` |
 | Data | the volume `postgres18_data`, mounted at `/var/lib/postgresql` (PostgreSQL 18 images keep their data in a version folder below it) |
 | Superuser | `user` (`POSTGRES_USER`), password set in the unit |
@@ -412,7 +413,7 @@ To prevent drift, exact shell commands are maintained in [docs/SETUP.md §2 Step
 Both commands are idempotent (running them twice in a row sends or deletes nothing twice), so a missed or doubled run is harmless.
 
 - **Locally**: run them by hand when testing those features. Tests call the service method with a fixed "now" instead of waiting for a clock.
-- **Production**: a **systemd timer** on the host runs each command in a one-shot container from the app image (`OnCalendar=*:0/15` and `daily`, `Persistent=true` so a run missed while the server was down happens at boot). This fits the rootless Podman setup (Quadlet units are systemd units), adds no dependency and keeps jobs out of the web process. The unit files come with the production `Containerfile` in M12.
+- **Production**: a **systemd timer** on the host runs each command (`OnCalendar=*:0/15` and `daily`, `Persistent=true` so a run missed while the server was down happens at boot): `deploy/umimaclean-payments-remind.{service,timer}` and `deploy/umimaclean-photos-prune.{service,timer}`. Each service is `podman exec umimaclean-app node ace …`, a separate process in the running app container, so it has the app's environment, network and uploads volume without repeating them (D144). This fits the rootless Podman setup, adds no dependency and keeps jobs out of the web process.
 
 ### 6.6 Tests
 
@@ -434,7 +435,7 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
 - **D2** (2026-11-13): Container images are pinned by tag **and** digest
   - **Why:** `postgis/postgis:18-3.6` is a moving tag (patch updates); the digest makes every machine run the same build (AGENTS.md: pin exact versions)
   - **Alternatives:** tag only
-- **D3** (2026-11-13): PostGIS 3.6, not 3.7
+- **D3** (2026-11-13): PostGIS 3.6, not 3.7. **Revisited 2026-12-12 (M12 stop 3): PostGIS 3.7** (`18-3.7`, PostgreSQL 18.7, PostGIS 3.7.0): the `18-3.6` tag was no longer rebuilt for PostgreSQL 18.7, and the migrations, seed and OSM refill ran on 3.7 in the production smoke test (`docs/evidence/M12/EVIDENCE.md`). Same PostgreSQL major, so the upgrade is the new image plus `ALTER EXTENSION postgis UPDATE` (`docs/SETUP.md` §5.9)
   - **Why:** 3.7.0 was published days before M0; 3.6 is the mature line and still gets fixes. Revisit at M12
   - **Alternatives:** `18-3.7`
 - **D4** (2026-11-13): OSRM image from GHCR (`v26.11.0-debian`), Contraction Hierarchies
@@ -476,7 +477,7 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
 - **D16** (2026-11-13): Kecamatan boundaries: OCHA COD-AB for Indonesia (BPS data) on HDX, CC BY-IGO; the filtered file for the 64 kecamatan is produced in M3
   - **Why:** The only licensed public dataset with BPS kecamatan codes and names; the license allows reuse with credit (AREA-1). Credit text for pin maps: "Batas wilayah: BPS, via HDX (CC BY-IGO)"
   - **Alternatives:** OSM admin boundaries (incomplete for kecamatan outside Kota Bandung, names not BPS)
-- **D17** (2026-11-13): Production database: **PostgreSQL 18 + PostGIS 3.6** (`postgis/postgis:18-3.6`); development servers match it
+- **D17** (2026-11-13): Production database: **PostgreSQL 18 + PostGIS 3.6** (`postgis/postgis:18-3.6`); development servers match it. Since M12 stop 3: PostGIS 3.7 (D3)
   - **Why:** PostgreSQL 18 is the current major version, released in September 2025 and supported until November 2030, with a year of patch releases behind it (18.6), so it is both current and comfortable to run. PostGIS 3.6 is its mature PostGIS line (D3). Development on the same versions means no surprises between the two
   - **Alternatives:** PostgreSQL 17 (one major behind, shorter support), 19 (not released yet)
 - **D18** (2026-11-13): Development and tests use their own databases on a shared local PostgreSQL server instead of a container of their own
@@ -763,7 +764,7 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
 - **D92** (2026-11-17): The OSM data is refreshed by hand, by the developer, with a newer monthly snapshot when there is a reason (new streets in the service areas, an import fix); there is no timer
   - **Why:** the owner's choice. Street names and places in a few kecamatan change slowly, each refresh is a reviewed artifact, and a timer would need the map tools on the server (D89)
   - **Alternatives:** a monthly systemd timer
-- **D93** (2026-11-17): Production will run the PostGIS image mirrored to `ghcr.io/r3p-dev/` (same tag and digest as `docs/DEPENDENCIES.md` §3), because the deploy tooling accepts only `ghcr.io/r3p-dev/` and `docker.io/library/` images from CI. Recorded only; the mirror is set up with the production deployment (M12)
+- **D93** (2026-11-17): Production will run the PostGIS image mirrored to `ghcr.io/r3p-dev/` (same tag and digest as `docs/DEPENDENCIES.md` §3), because the deploy tooling accepts only `ghcr.io/r3p-dev/` and `docker.io/library/` images from CI. Recorded only; the mirror is set up with the production deployment (M12). **M12 stop 3:** the 1.0.0 deployment is the hand-run Quadlet pod (D144), which pulls `docker.io/postgis/postgis` and `docker.io/cloudflare/cloudflared` by digest (this decision's first alternative); the mirror is needed only if production moves to the CI deploy tooling
   - **Why:** the owner's choice. `docker.io/postgis/postgis` is neither an official library image nor under the owner's registry
   - **Alternatives:** deploying by hand with the Docker Hub image (allowed, but outside CI); adding `docker.io/postgis/` to the allowed images
 - **D94** (2026-11-17): Partly replaced by D100 (the endpoint now takes a kecamatan name). Exception to CONVENTIONS §9 ("no client-side fetching where a prop or a form submit does the job"): the landing coverage check calls the JSON endpoint `GET /area/cek` (`area_check_controller`, `checkCoverageValidator`) with `fetch` and the Tuyau URL (`urlFor('area.check', {}, { qs })`); its response type comes from the generated registry. The endpoint is public and limited to 60 requests per minute per IP by the HTTP limiter `areaCheckThrottle` in `start/limiter.ts` (D80), whose 429 body carries the Indonesian wait message
@@ -906,8 +907,8 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
   - **Alternatives:** making the values required in every environment (development and tests run without them on purpose)
 - **D140** (2026-12-12): An enforced Content Security Policy with a per-request nonce, M12 stop 2. `config/shield.ts` turns on Shield's CSP (not report-only): `default-src 'self'`; `script-src 'self' 'nonce-…' https://challenges.cloudflare.com` (Turnstile's documented host); `style-src 'self' 'nonce-…'` plus two hashes; `style-src-attr 'unsafe-inline'`; `img-src 'self' data: blob:`; `font-src 'self'`; `connect-src 'self'` (Transmit is same-origin, tiles and glyphs are self-hosted); `worker-src 'self' blob:` (MapLibre's worker); `frame-src https://challenges.cloudflare.com`; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`; `frame-ancestors 'none'`. `resources/views/inertia_layout.edge` passes `cspNonce` to `@vite`/`@viteReactRefresh` and to a `<meta property="csp-nonce">`, which Vite and `inertia/app.tsx` (Inertia's `nonce` option, for its progress-bar `<style>`) read. Every browser test fails on any violation (`tests/helpers/page_problems.ts`, which also fails on React hydration and HTML-nesting errors, hooked per test and per group in `tests/bootstrap.ts`); the journeys in `tests/browser/journeys/` cover a map with PMTiles, Turnstile in its iframe, the QRIS page with Transmit, an Excel download and the wa.me links. Loosened, each for one reason:
   - `style-src-attr 'unsafe-inline'`: server-rendered `style` attributes (slider positions, report bar widths, the OTP grid) are computed per page and cannot carry a nonce; without it they are dropped and the page renders wrong until React touches them. `<style>` elements stay nonce-only, and attributes cannot run script
-  - two `sha256` hashes in `style-src`: Sonner 2.0.8 inserts its toast CSS as a `<style>` without a nonce (no option for one), first empty, then filled. A Sonner update that changes the CSS fails the browser tests until the hash is updated
-  - Not loosened: Belibayar's QR image host. The QRIS panel draws the code from `qr_content` itself (`data:`) and offers `qr_url` only as a link when the content is missing
+  - two `sha256` hashes in `style-src`: Sonner 2.0.8 inserts its toast CSS as a `<style>` without a nonce (no option for one), first empty, then filled. A Sonner update that changes the CSS fails the browser tests until the hash is updated. **Whenever Sonner is bumped, recompute both hashes** (the failing test prints the violation; the customer journey shows a toast under the policy, `tests/browser/journeys/customer_journey.spec.ts`)
+  - Not loosened: Belibayar's QR image host. The QRIS panel draws the code from `qr_content` itself (`data:`) and offers `qr_url` only as a link when the content is missing (`tests/browser/payments_flow.spec.ts`). Belibayar's "Generate QR" page (`docs.belibayar.id/docs/qris/create`, checked 2026-12-12) lists `data.qr_content` as "String EMV QRIS untuk merender QR" and `data.qr_url` as the PNG URL; its example response carries both, but the page does not promise that `qr_content` is always present, so the link stays as the fallback
   - `connect-src ws://localhost:*` outside production only: pages come from Vite's dev server, which opens its hot-reload socket. Production serves built assets and has `connect-src 'self'`
   - **Cloudflare (production zone):** Rocket Loader, Email Address Obfuscation and Web Analytics automatic injection must stay **off**: each rewrites the page or injects a script from another host, which this policy blocks (and should). No other script host is allowed; a new one needs a decision here first (`docs/SETUP.md` §5)
   - **Why:** ARCHITECTURE §1.2 rule 1. A nonce instead of `'unsafe-inline'` means injected markup cannot run script
@@ -915,4 +916,18 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
 - **D141** (2026-12-12): Queries of one request run one after another, never in `Promise.all`, M12 stop 2. `TripService.getStaffHomeSummary` and `listQueue`, `ReminderService.previewComeBackReminders`, and the `create`/`confirm` (orders), `create` (walk-in) and `index` (store settings) actions await each query in turn
   - **Why:** inside a transaction every query shares one connection; parallel queries on it make `pg` warn ("Calling client.query() when the client is already executing a query is deprecated") and pg@9 will refuse them. The test suites wrap tests in a global transaction, so the warning showed there first. The queries are small, so running them in turn costs a few milliseconds
   - **Alternatives:** keeping `Promise.all` outside transactions only (each caller would have to know whether it runs in one)
+- **D142** (2026-12-12): The production image runs **Node 24 LTS** (`node:24.24.0-trixie-slim`, pinned by digest in `Containerfile`), M12 stop 3. Two stages: the build stage runs `npm ci` and `node ace build`; the runtime stage copies `build/`, runs `npm ci --omit=dev`, keeps the code root-owned and runs as the image's `node` user, with only `storage/uploads` writable. `.containerignore` keeps `.env*`, `storage/`, `public/tiles/` and build output out of the build context. Built with `podman build --format docker`, because the OCI format has no field for the `HEALTHCHECK` (D143)
+  - **Why not Node 26:** Node 26 is the active LTS since October 2026, but every milestone, the whole test suite and the M8 sandbox checks ran on Node 24, and 1.0.0 is the version the business starts with. Node 24 is in maintenance LTS until April 2028, so it gets security fixes for the whole thesis period; moving to 26 is a minor release of its own, after `npm run check` passes on it
+  - **Alternatives:** Node 26 (newer, untested here); Alpine (musl, different from development); distroless (no shell for `podman exec` jobs and debugging)
+- **D143** (2026-12-12): Health probes are split into **liveness** and **readiness**, following AdonisJS's health checks guide, M12 stop 3. `GET /health/live` answers `{"status":"ok"}` without touching anything; the image's `HEALTHCHECK` (every 30 s, 3 retries) and the Quadlet `HealthOnFailure=kill` use it. `GET /health/ready` runs `start/health.ts` (`DiskSpaceCheck`, `MemoryHeapCheck` warning at 500 MB and failing at 1 GB instead of the default 300 MB that server-side rendering passes, Lucid's `DbCheck`; preloaded at boot, because `DbCheck` keeps the client `db.connection()` gave it, and loaded during a test it would keep that test's finished transaction) and answers 200 or 503 with each check's name and status only; the full report (paths, sizes, process details) goes to the log when it is not ok. Both are answered by `app/middleware/health_probe_middleware.ts`, the first server middleware, not by routes
+  - **Why:** a restart helps only when the process stops answering; a database or heap blip would put the app in a restart loop and drop every request meanwhile. As routes, the router's session and Shield middleware would set a session and CSRF cookie on every probe, a session row every 30 s with the database session store; the middleware answers before them. The probes are public, so they reveal nothing but names and statuses
+  - **Alternatives:** one `/health` with every check (restart loops); readiness behind a secret header as in the guide (no orchestrator reads it here; the names and statuses are harmless); `/health` routes with the session middleware (session rows per probe)
+- **D144** (2026-12-12): Production runs as **one Quadlet pod** (`deploy/umimaclean.pod`): the app, PostgreSQL + PostGIS, OSRM and `cloudflared` share one network namespace and reach each other on `127.0.0.1`; no port is published (the tunnel connects out), M12 stop 3
+  - **Why:** `cloudflared` reaches the app from loopback, so the default `TRUSTED_PROXIES=loopback` already trusts it and `request.ip()` is the client address Cloudflare appends to `X-Forwarded-For` (a client cannot spoof it, `tests/unit/trusted_proxy.spec.ts`); in its own container it would arrive from a container-network address and every per-IP limit (ACC-3, AREA) would see one IP for everyone. The smoke test checks it: a request with `X-Forwarded-For` from inside the pod is limited by the client's IP (`docs/evidence/M12/EVIDENCE.md`); `docs/SETUP.md` §5.7 repeats the check through the real tunnel
+  - **Secrets and data:** every app setting in one file outside the repository, `~/.config/umimaclean/app.env` (chmod 600), loaded with `EnvironmentFile=`; the tunnel token and the database superuser password as Podman secrets; nothing secret in `deploy/`. Data: named volumes `umimaclean-postgres-data` and `umimaclean-uploads` (proof photos, PHOTO-2/3), read-only bind mounts `~/umimaclean/tiles` (PMTiles, fonts, sprites) and `~/umimaclean/osrm` (the routing graph), both built on the development machine and copied over
+  - **Jobs:** `podman exec` into the app container from a systemd timer (§6.5), not a job container in the pod: Quadlet makes the pod start every member container, so a one-shot job container would also run at every pod start
+  - **Alternatives:** separate containers on a Podman network with `TRUSTED_PROXIES` set to `cloudflared`'s fixed address (a static IP to maintain); `cloudflared` on the host (outside the units)
+- **D145** (2026-12-12): The production seed creates **only the owner and the reference data, once**, M12 stop 3. `node ace db:seed` in production: `user_seeder` creates the owner from `ADMIN_PHONE` with a random password printed once to whoever runs it (changed after the first sign-in; staff are added in the settings), then settings, pickup slots, the price list and the service areas; never demo customers, orders or costs. When an owner account exists the seed stops at once. `adonisrc.ts` copies `database/data/**` into the build so the service-area seeder finds its GeoJSON in the image
+  - **Why:** the development seed would have given production a known owner password (`password123`), demo staff and customers; a second run would overwrite the owner's prices and settings and add pickup slots twice
+  - **Alternatives:** the owner account from a password in `app.env` (a secret that stays in a file); a separate production seeder command (two paths to keep in step)
 

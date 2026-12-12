@@ -81,9 +81,11 @@ Pinned in M0. The full reference (tag **and** digest) lives where the image is u
 
 | Image | Tag | Purpose | Why this tag |
 | --- | --- | --- | --- |
-| `docker.io/postgis/postgis` (official PostGIS image) | `18-3.6` (PostgreSQL 18.6, PostGIS 3.6.4) | The production database, the version the shared development server must run (`docs/ARCHITECTURE.md` §6.1, D17), and the `psql` and `pg-client` tools in `compose.yaml`; production pulls a mirror of the same tag and digest from `ghcr.io/r3p-dev/` (D93, set up in M12) | PostgreSQL 18 is the current major version (supported until November 2030). PostGIS 3.7.0 was published days before M0; 3.6 is the mature line and still receives fixes (D3). The tag moves with patch releases, so the digest pins the exact build |
+| `docker.io/postgis/postgis` (official PostGIS image) | `18-3.7` (PostgreSQL 18.7, PostGIS 3.7.0; `18-3.6` until M12 stop 3, D3) | The production database (`deploy/umimaclean-postgres.container`), the version the shared development server must run (`docs/ARCHITECTURE.md` §6.1, D17), and the `psql` and `pg-client` tools in `compose.yaml`; the hand-run deployment pulls it from Docker Hub by digest (D93, D144) | PostgreSQL 18 is the current major version (supported until November 2030). PostGIS 3.7.0 was published days before M0; 3.6 is the mature line and still receives fixes (D3). The tag moves with patch releases, so the digest pins the exact build |
 | `ghcr.io/project-osrm/osrm-backend` (official OSRM image) | `v26.11.0-debian` | Routing: `osrm-extract`, `osrm-contract` (`compose.yaml` service `osrm-build`) and `osrm-routed` (service `osrm`) | The project publishes its images on GHCR; the Docker Hub repository `osrm/osrm-backend` was last updated in 2021 (v5.25.0). v26.11.0 (2026-11-01) is the latest release. The routing files only load in the version that built them, so both services use one reference. No official motorbike profile exists: `maps/motorbike.lua` is ours, documented in its header |
 | `docker.io/library/debian` | `trixie-20261104-slim` | Base of the map tools image (`maps/Containerfile`, service `map-tools`): `osmium-tool` 1.18.0 from trixie, `osm2pgsql` 2.3.1 from trixie-backports | Neither tool has an official container image. Debian packages them (Debian GIS team); a dated tag makes the build repeatable |
+| `docker.io/library/node` (official) | `24.24.0-trixie-slim` | Build and runtime stages of the production image (`Containerfile`) | Node 24 LTS, the version development and every test run used; Debian trixie like the other images (D142) |
+| `docker.io/cloudflare/cloudflared` (official, Cloudflare) | `2026.12.0` | The Cloudflare tunnel in the production pod (`deploy/umimaclean-cloudflared.container`) | Latest release on 2026-12-12; runs as a non-root user; no port is published (D144) |
 | `docker.io/protomaps/go-pmtiles` (official, Protomaps) | `v1.31.2` | `pmtiles extract` / `pmtiles show` for the PMTiles base map (service `pmtiles`) | Latest release (2026-07-22) |
 | `mcr.microsoft.com/playwright` (official, Microsoft) | `v1.65.0-noble` | WebKit screenshots for the evidence (iOS Safari engine): Playwright's WebKit needs system libraries its installer can only add on Debian/Ubuntu hosts, so it runs in this image with the repository mounted, `--network host` against the dev server | Same version as the `playwright` package `@japa/browser-client` brings (1.65.0), so the repository's `node_modules` drive the browsers in the image; pinned by digest |
 
@@ -121,16 +123,17 @@ Container images, re-checked with `skopeo inspect` on 2026-12-12:
 
 | Image | Pinned | Current | Verdict |
 | --- | --- | --- | --- |
-| `docker.io/postgis/postgis` | `18-3.6` @ `sha256:4a43e3c3…89c4` (built 2026-10-26, PostgreSQL 18.6, PostGIS 3.6.4) | same digest for `18-3.6`; `18-3.7` @ `sha256:d15ce495…1269` (built 2026-12-07, PostgreSQL 18.7, PostGIS 3.7.0) | The `18-3.6` tag has not been rebuilt for PostgreSQL 18.7. Bump to `18-3.7` proposed to the owner (it needs the development database container recreated and `ALTER EXTENSION postgis UPDATE`); decided in M12 stop 3 |
+| `docker.io/postgis/postgis` | `18-3.6` @ `sha256:4a43e3c3…89c4` (built 2026-10-26, PostgreSQL 18.6, PostGIS 3.6.4) | same digest for `18-3.6`; `18-3.7` @ `sha256:d15ce495…1269` (built 2026-12-07, PostgreSQL 18.7, PostGIS 3.7.0) | The `18-3.6` tag has not been rebuilt for PostgreSQL 18.7. **Bumped to `18-3.7` in M12 stop 3** (D3): `compose.yaml`, `deploy/umimaclean-postgres.container`; the owner moves the development server (`docs/SETUP.md` §5.9) |
 | `ghcr.io/project-osrm/osrm-backend` | `v26.11.0-debian` @ `sha256:e1929ae2…278b` | latest release, same digest | kept |
 | `docker.io/protomaps/go-pmtiles` | `v1.31.2` @ `sha256:06574f01…59d3` | latest release, same digest | kept |
 | `mcr.microsoft.com/playwright` | `v1.65.0-noble` | `v1.65.1-noble` matches the installed `playwright-core` 1.65.1 | align before the next WebKit screenshots (M12 stop 2) |
-| Node.js base for the app image | – | `node:24.24.0-trixie-slim` (Node 24, maintenance LTS, the version development runs); Node 26 is the active LTS | chosen in M12 stop 3 with the production `Containerfile` |
+| Node.js base for the app image | – | `node:24.24.0-trixie-slim` @ `sha256:dba4ec11…a6f7` (Node 24, maintenance LTS, the version development runs); Node 26 is the active LTS (`26.15.0`) | **pinned in `Containerfile`** (D142) |
+| `docker.io/cloudflare/cloudflared` | – | `2026.12.0` @ `sha256:cfe98613…0254` | **pinned in `deploy/umimaclean-cloudflared.container`** (D144) |
 
 ## 5. Runtime requirements
 
 | Requirement | Source |
 | --- | --- |
 | Node.js | The `engines` field in `package.json` |
-| PostgreSQL 18 with PostGIS 3.6 | Production; in development a shared local server with this project's two databases (`docs/ARCHITECTURE.md` §6.1) |
+| PostgreSQL 18 with PostGIS 3.7 | Production; in development a shared local server with this project's two databases (`docs/ARCHITECTURE.md` §6.1) |
 | Podman (rootless) with a compose provider | OSRM and the data tools. `podman compose` runs the external provider `podman-compose` (1.6.0 on the development machine; packaged by Fedora and Debian) |

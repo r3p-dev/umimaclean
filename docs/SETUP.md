@@ -11,7 +11,7 @@ Ensure your host system has the following tools installed:
 - **Node.js**: `>=24.0.0` (as defined in `package.json` `engines`).
 - **npm**: matches Node.js 24 (committed `package-lock.json`).
 - **Podman** (rootless) with a compose provider (e.g., `podman-compose` 1.6+). Docker-only features are not used.
-- **PostgreSQL 18 with PostGIS 3.6**: image `docker.io/postgis/postgis:18-3.6`. In development, this is typically provided by the shared local PostgreSQL server (see `docs/ARCHITECTURE.md` §6.1).
+- **PostgreSQL 18 with PostGIS 3.7**: image `docker.io/postgis/postgis:18-3.7` (moving from 3.6: §5.9). In development, this is typically provided by the shared local PostgreSQL server (see `docs/ARCHITECTURE.md` §6.1).
 
 ---
 
@@ -47,7 +47,7 @@ DB_DATABASE=umimaclean_dev
 
 Test runs use `.env.test` automatically, which configures `PORT=3334` and `APP_URL=http://${HOST}:${PORT}` (so `npm test` runs without port collisions against a running dev server on 3333, D71) and defaults to `DB_DATABASE=umimaclean_dev_test`.
 
-`TRUSTED_PROXIES` lists the addresses allowed to set `X-Forwarded-For` (comma-separated IPs, CIDR ranges or `loopback`; default `loopback`). Behind a reverse proxy on the same machine nothing needs to change. **In production** the app runs behind Traefik in rootless Podman and sees Traefik's address on the container network, not loopback, so set `TRUSTED_PROXIES` to that Podman network's subnet. Find it with `podman network inspect <network> --format '{{range .Subnets}}{{.Subnet}} {{end}}'` and set, for example, `TRUSTED_PROXIES=10.89.0.0/24`. Without it, every request looks like it comes from Traefik and the per-IP sign-in limit (ACC-3) would block all customers together.
+`TRUSTED_PROXIES` lists the addresses allowed to set `X-Forwarded-For` (comma-separated IPs, CIDR ranges or `loopback`; default `loopback`). Behind a reverse proxy on the same machine nothing needs to change. **In production** `cloudflared` runs in the app's pod and reaches it from loopback, so the default is right and the variable stays unset (ARCHITECTURE D144; the check is in §5.7). If a proxy ever runs in its own container instead, set `TRUSTED_PROXIES` to its fixed address: without it every request looks like it comes from the proxy and the per-IP sign-in limit (ACC-3) would block all customers together.
 
 ### Step 3: Create databases and enable extensions
 
@@ -146,13 +146,7 @@ For features involving spatial lookups, routing, and interactive maps:
 
 ### OSM data in production
 
-Production never runs the map tools (D89). Copy the artifact and its `.sha256` from `storage/osm/` to the server, then run two commands in the database container (named `umimaclean-postgres` by the deploy tooling, `<app>-<service>`; confirmed with the deployment in M12):
-
-```sh
-sha256sum -c osm-import-261101.dump.sha256
-podman exec -i umimaclean-postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < osm-import-261101.dump
-cat osm_schema.sql osm_build.sql | podman exec -i umimaclean-postgres sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-```
+Production never runs the map tools (D89). Copy the artifact and its `.sha256` from `storage/osm/` to the server and load it with the commands in §5.5 (as the app's role `umimaclean`, in the container `umimaclean-postgres`).
 
 The first restores the staging schema `osm_import`; the second (`maps/osm_schema.sql` and `maps/osm_build.sql`, copied with the artifact) refills `osm` in one transaction, so searches wait a moment and never see empty tables, and a failure changes nothing. **Rollback** (D90): run the same commands with the previous artifact. **Refresh** (D92): by hand, with a newer monthly snapshot, when there is a reason.
 
@@ -176,7 +170,7 @@ The application is now available at `http://localhost:3333`.
 
 ### Scheduled jobs (manual in development)
 
-Run scheduled jobs manually when testing `PAY-6` or `PHOTO-3` locally (systemd timers are added in M12):
+Run scheduled jobs manually when testing `PAY-6` or `PHOTO-3` locally (production runs them from systemd timers, §5):
 
 ```sh
 node ace payments:remind   # PAY-6: send due payment reminders (10:00–15:00 Asia/Jakarta)
@@ -257,9 +251,220 @@ git clean -fdx
 
 ## 5. Production
 
-The production steps (container image, systemd units, environment, tunnel) follow in this section.
+Production runs one rootless Podman **pod** from the Quadlet units in `deploy/` (ARCHITECTURE D144): the app (`localhost/umimaclean:<version>`, built from `Containerfile`), PostgreSQL + PostGIS, OSRM and `cloudflared`. They share one network namespace and talk over `127.0.0.1`; no port is published, because the Cloudflare tunnel connects out. Commands below run on the server as the user that owns the pod, in a checkout of the release tag, and work in fish and bash unless marked.
 
-### Cloudflare zone settings
+| Unit (`deploy/`) | Runs | Data |
+| --- | --- | --- |
+| `umimaclean.pod` | the shared network namespace | – |
+| `umimaclean-postgres.container` | PostgreSQL 18.7 + PostGIS 3.7 | named volume `umimaclean-postgres-data` |
+| `umimaclean-osrm.container` | `osrm-routed`, port 5000 inside the pod | bind mount `~/umimaclean/osrm` (read-only) |
+| `umimaclean-app.container` | the app, port 3333 inside the pod | `~/.config/umimaclean/app.env`; named volume `umimaclean-uploads` (proof photos); bind mount `~/umimaclean/tiles` (read-only) |
+| `umimaclean-cloudflared.container` | the tunnel | Podman secret `umimaclean-tunnel-token` |
+| `umimaclean-payments-remind.{service,timer}` | `node ace payments:remind` every 15 minutes (PAY-6) | – |
+| `umimaclean-photos-prune.{service,timer}` | `node ace photos:prune` daily (PHOTO-3) | – |
+
+### 5.1 Server prerequisites
+
+- Debian 13 (or any systemd host) with rootless **Podman 5** or newer (Quadlet `Notify=healthy`), `git` and `openssl`.
+- Lingering for the user, so the pod runs without a login: `sudo loginctl enable-linger <user>`.
+- A **static public IPv4 address** for outgoing traffic: Belibayar accepts API calls only from whitelisted IPs, and the app calls it over IPv4 (D121). Find it on the server with `curl -4 -s https://ifconfig.me`.
+- A Cloudflare zone for the domain, with the settings in §5.11.
+
+### 5.2 Build the image
+
+```sh
+git clone <repository> umimaclean-src
+cd umimaclean-src
+git checkout v1.0.0
+podman build --format docker -t localhost/umimaclean:1.0.0 .
+```
+
+`--format docker` keeps the image's `HEALTHCHECK` (the OCI format has no field for it). `.containerignore` keeps `.env*`, `storage/` and `public/tiles/` out of the build. If you tag the image differently, change `Image=` in `deploy/umimaclean-app.container`.
+
+### 5.3 Data files from the development machine
+
+None of these are in the repository or the image (AGENTS: map data is never committed). Copy them from the development machine, for example with `rsync -a`:
+
+| Server path | From (development machine) | Made by |
+| --- | --- | --- |
+| `~/umimaclean/tiles/` | `public/tiles/` (the `.pmtiles` file named in `MAP_TILES_FILE`, `fonts/`, `sprites/`) | Step 5 (PMTiles extract, basemap assets) |
+| `~/umimaclean/osrm/` | `storage/osrm/` (all `bandung-raya.osrm.*` files) | Step 5 (OSRM build) |
+| `~/umimaclean/osm/` | `storage/osm/osm-import-YYMMDD.dump` and its `.sha256`, plus `maps/osm_schema.sql` and `maps/osm_build.sql` | `node ace osm:import` (Step 5) |
+
+### 5.4 Secrets and environment
+
+Nothing secret lives in `deploy/` or the image. The app reads every setting from one file outside the repository:
+
+```sh
+mkdir -p ~/.config/umimaclean
+touch ~/.config/umimaclean/app.env
+chmod 600 ~/.config/umimaclean/app.env
+```
+
+Its contents (no `${…}` references: Podman passes the values as they are):
+
+```ini
+NODE_ENV=production
+TZ=UTC
+HOST=0.0.0.0
+PORT=3333
+APP_URL=https://<domain>
+APP_KEY=<openssl rand -base64 32>
+LOG_LEVEL=info
+SESSION_DRIVER=database
+LIMITER_STORE=database
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_USER=umimaclean
+DB_PASSWORD=<openssl rand -hex 24>
+DB_DATABASE=umimaclean
+ADMIN_PHONE=<the owner's WhatsApp number>
+WHATSAPP_ENABLED=false
+TURNSTILE_SITE_KEY=<from the Cloudflare dashboard>
+TURNSTILE_SECRET_KEY=<from the Cloudflare dashboard>
+MAP_TILES_FILE=bandung-raya-20261112.pmtiles
+OSRM_URL=http://127.0.0.1:5000
+BELIBAYAR_API_KEY=<byr_live_…>
+BELIBAYAR_SECRET=<…>
+BELIBAYAR_WEBHOOK_SECRET=<…>
+BELIBAYAR_SANDBOX=false
+```
+
+`TRUSTED_PROXIES` stays unset: `cloudflared` reaches the app from loopback (D144). With `WHATSAPP_ENABLED=true`, `FONNTE_TOKEN` is required too. The app refuses to start when a switched-on feature lacks its keys (D139).
+
+Two Podman secrets: the tunnel token (Cloudflare Zero Trust → Networks → Tunnels → create a `cloudflared` tunnel; its public hostname `<domain>` points at the service `http://localhost:3333`) and the database superuser password, which nobody needs to know (local `psql` inside the container needs none):
+
+```sh
+nano ~/tunnel-token.txt
+podman secret create umimaclean-tunnel-token ~/tunnel-token.txt
+shred -u ~/tunnel-token.txt
+openssl rand -base64 32 | podman secret create umimaclean-postgres-password -
+```
+
+### 5.5 Install the units and the database
+
+```sh
+mkdir -p ~/.config/containers/systemd ~/.config/systemd/user
+cp deploy/*.pod deploy/*.container ~/.config/containers/systemd/
+cp deploy/*.service deploy/*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user start umimaclean-pod.service
+```
+
+Then create the app's database and role (not a superuser; the extensions are created here, ARCHITECTURE D19), and give the role the `DB_PASSWORD` from `app.env` when `\password` asks:
+
+```sh
+podman exec -i umimaclean-postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres < deploy/create_database.sql
+podman exec -it umimaclean-postgres psql -U postgres -c '\password umimaclean'
+systemctl --user restart umimaclean-app.service
+podman exec umimaclean-app node ace migration:run --force
+podman exec umimaclean-app node ace db:seed
+```
+
+The seed (D145) creates the owner account from `ADMIN_PHONE` and prints its one-time password once (`Akun pemilik: … / <password>`); sign in at `/staf/masuk`, change it, and add the staff in the settings. It also loads the store settings, pickup slots, price list and service areas, and never demo data. Running it again does nothing.
+
+Load the place-search data (ARCHITECTURE D89) as the app's role, from `~/umimaclean/osm/`:
+
+```sh
+cd ~/umimaclean/osm
+sha256sum -c osm-import-261101.dump.sha256
+podman exec -i umimaclean-postgres pg_restore --clean --if-exists --no-owner -U umimaclean -d umimaclean < osm-import-261101.dump
+cat osm_schema.sql osm_build.sql | podman exec -i umimaclean-postgres psql -q -v ON_ERROR_STOP=1 --single-transaction -U umimaclean -d umimaclean
+```
+
+Start the job timers (the containers start at boot through their `[Install]` sections; the timers need enabling once):
+
+```sh
+systemctl --user enable --now umimaclean-payments-remind.timer umimaclean-photos-prune.timer
+```
+
+### 5.6 Belibayar
+
+In the Belibayar dashboard: whitelist the server's IPv4 address (§5.1) and set the webhook URL to `https://<domain>/webhooks/payment`. Before switching to the live keys, run one sandbox round trip from the server with the sandbox keys in a temporary file (`BELIBAYAR_API_KEY=byr_test_…` and `BELIBAYAR_SECRET=…`, chmod 600):
+
+```sh
+podman run --rm --env-file ~/belibayar-sandbox.env localhost/umimaclean:1.0.0 node --dns-result-order=ipv4first --no-network-family-autoselection scripts/belibayar_sandbox_check.js
+shred -u ~/belibayar-sandbox.env
+```
+
+It prints `charge`, `simulate` and `inquiry` with `success true` and `qr_content is an EMV string: true`; `tidak ada di IP whitelist` means the address in the dashboard is not this server's.
+
+### 5.7 Checks after every start
+
+```sh
+systemctl --user status umimaclean-pod.service umimaclean-app.service --no-pager
+curl -s https://<domain>/health/live
+curl -s https://<domain>/health/ready
+systemctl --user list-timers 'umimaclean-*'
+journalctl --user -u umimaclean-app.service -n 20 --no-pager
+```
+
+`/health/live` answers `{"status":"ok"}` (the container's health check, D143); `/health/ready` lists the disk, heap and database checks with `"status":"ok"`.
+
+**The real client IP through the tunnel** (per-IP limits, ACC-3): from a phone or laptop, open `https://<domain>/area/cek?q=coblong`, then on the server:
+
+```sh
+podman exec umimaclean-postgres psql -U umimaclean -d umimaclean -Atc "SELECT key FROM rate_limits WHERE key LIKE '%area_check_%'"
+```
+
+The key must end in that device's public IP (compare with `https://ifconfig.me` on the device), never `127.0.0.1` or `::1`. If it shows a loopback or container address, the tunnel is not running inside the pod.
+
+### 5.8 Backups and restore
+
+Chapter 5 runs with real customers: back up the database and the proof photos **daily** (bash; in fish write `(date +%F)` instead of `$(date +%F)`), and copy `~/umimaclean/backups/` off the server:
+
+```sh
+mkdir -p ~/umimaclean/backups
+podman exec umimaclean-postgres pg_dump --format=custom --exclude-extension='*' -U umimaclean -d umimaclean > ~/umimaclean/backups/umimaclean-$(date +%F).dump
+podman volume export umimaclean-uploads > ~/umimaclean/backups/uploads-$(date +%F).tar
+```
+
+The dump leaves out the extensions: they belong to the superuser and `deploy/create_database.sql` creates them, so the app's role can restore everything else. Restore (the app stops first so nothing writes meanwhile; on a new server run §5.5 up to `\password` first):
+
+```sh
+systemctl --user stop umimaclean-app.service
+podman exec -i umimaclean-postgres pg_restore --clean --if-exists --no-owner --single-transaction -U umimaclean -d umimaclean < ~/umimaclean/backups/umimaclean-2026-12-12.dump
+podman volume import umimaclean-uploads ~/umimaclean/backups/uploads-2026-12-12.tar
+systemctl --user start umimaclean-app.service
+```
+
+### 5.9 Updates, and the PostGIS 3.7 upgrade
+
+**A new app version:** back up (§5.8), build the new tag (§5.2), change `Image=` in `~/.config/containers/systemd/umimaclean-app.container`, then `systemctl --user daemon-reload`, `systemctl --user restart umimaclean-app.service` and `podman exec umimaclean-app node ace migration:run --force`. From 1.0.0 on, every schema change is a **new** migration file; the `create_*` migrations are never edited again.
+
+**PostGIS 3.6 → 3.7 on the shared development server** (ARCHITECTURE D3, §6.1; the owner runs this, it is outside this repository). Same PostgreSQL major (18.6 → 18.7), so the data stays in its volume; only the image changes, then each database's extension is updated:
+
+1. In `~/.config/containers/systemd/postgres.container`, set `Image=docker.io/postgis/postgis:18-3.7@sha256:d15ce49573815bae77db4299ef43571efe5cb334eb9002a761492b6ce3f21269`.
+2. `systemctl --user daemon-reload` and `systemctl --user restart postgres.service`; wait for `systemctl --user status postgres.service` to show it healthy.
+3. In **every** database that has PostGIS, this project's and the other projects' (list them with `podman exec postgres psql -U user -d postgres -Atc "SELECT datname FROM pg_database WHERE NOT datistemplate"`):
+   ```sh
+   podman exec postgres psql -U user -d umimaclean_dev -c 'ALTER EXTENSION postgis UPDATE'
+   podman exec postgres psql -U user -d umimaclean_dev_test -c 'ALTER EXTENSION postgis UPDATE'
+   ```
+4. Check: `podman exec postgres psql -U user -d umimaclean_dev -Atc 'SELECT postgis_full_version()'` shows `POSTGIS="3.7.0` and no "procs need upgrade".
+5. `npm run check` once.
+
+Production starts on 3.7 (`deploy/umimaclean-postgres.container`); a later PostGIS update there follows the same steps after a backup.
+
+### 5.10 Teardown
+
+This deletes the production data: back up first (§5.8).
+
+```sh
+systemctl --user disable --now umimaclean-payments-remind.timer umimaclean-photos-prune.timer
+systemctl --user stop umimaclean-pod.service
+rm ~/.config/containers/systemd/umimaclean*
+rm ~/.config/systemd/user/umimaclean-*
+systemctl --user daemon-reload
+podman volume rm umimaclean-postgres-data umimaclean-uploads
+podman secret rm umimaclean-tunnel-token umimaclean-postgres-password
+podman image rm localhost/umimaclean:1.0.0
+rm -r ~/.config/umimaclean ~/umimaclean
+```
+
+Delete the tunnel in the Cloudflare dashboard and remove the server's IP from the Belibayar whitelist.
+
+### 5.11 Cloudflare zone settings
 
 The app sends an enforced Content Security Policy (ARCHITECTURE D140): scripts run only from the app's own origin with the per-request nonce, plus Cloudflare Turnstile from `https://challenges.cloudflare.com`. Cloudflare features that rewrite pages or inject scripts would be blocked by it, so keep these **off** for the zone:
 
