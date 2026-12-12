@@ -82,8 +82,9 @@ test.group('MSG-2: no WhatsApp messages ever go to staff or owner', (group) => {
     } as unknown as Parameters<OtpService['startPasswordReset']>[0]
     await otpService.startPasswordReset(fakeSession, customerPhone, '127.0.0.1')
 
-    // 2. order_received (online)
-    const tomorrow = DateTime.now().setZone(ZONE).plus({ days: 1 })
+    // 2. order_received (online) — skip Sunday if tomorrow falls on a closed day
+    const nextDay = DateTime.now().setZone(ZONE).plus({ days: 1 })
+    const tomorrow = nextDay.weekday === 7 ? nextDay.plus({ days: 1 }) : nextDay
     const slot = await PickupSlot.create({
       weekday: tomorrow.weekday,
       startsAt: '09:00',

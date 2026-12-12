@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
@@ -17,6 +18,7 @@ import OrderItem from '#models/order_item'
 import Payment from '#models/payment'
 import Service from '#models/service'
 import User from '#models/user'
+import PaymentService from '#services/payment_service'
 import env from '#start/env'
 import { saveScreenshot } from '../helpers/screenshots.js'
 
@@ -231,6 +233,63 @@ test.group('Payments browser flows (CUST-10, CUST-11, STAFF-14)', (group) => {
       .getByRole('heading', { name: new RegExp(`Terima Tunai ${order.number()}`) })
       .waitFor({ state: 'detached' })
     await page.getByText(/Pembayaran tunai .* diterima/).waitFor()
+    const refreshed = await Order.findOrFail(order.id)
+    assert.equal(refreshed.status, OrderStatus.IN_CLEANING)
+  })
+
+  test('pay page turns Lunas live via Transmit when QRIS settles without manual reload (PAY-2, D122)', async ({
+    visit,
+    browserContext,
+    assert,
+  }) => {
+    const { customer, order, bill } = await seedBrowserOrder(OrderStatus.AWAITING_PAYMENT)
+    createdOrderIds.push(order.id)
+    createdUserIds.push(customer.id)
+
+    env.set('BELIBAYAR_API_KEY', 'byr_test_key')
+    env.set('BELIBAYAR_SECRET', 'byr_test_secret')
+
+    const payment = await Payment.create({
+      orderId: order.id,
+      billId: bill.id,
+      method: PaymentMethod.QRIS,
+      channel: 'QRIS',
+      status: PaymentStatus.PENDING,
+      amount: bill.total,
+      reference: `BYR-LIVE-${order.id}`,
+      qrContent: '00020101021226580016ID.CO.QRIS.WWW01189360000000000000000',
+      expiresAt: DateTime.now().plus({ minutes: 10 }),
+    })
+
+    await browserContext.loginAs(customer)
+    const page = await visit(`/pesanan/${order.id}/bayar`)
+    await page.getByRole('img', { name: new RegExp(`QRIS.*${order.number()}`) }).waitFor()
+
+    // Give EventSource + subscription a moment to establish.
+    await page.waitForTimeout(400)
+
+    // Stub Belibayar inquiry fetch so PaymentService.applyQrisStatus settles the pending QRIS.
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            reference: payment.reference,
+            status: 'paid',
+            amount: bill.total,
+            transaction_id: 'TXN-LIVE-QRIS',
+            paid_at: DateTime.now().toISO(),
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch
+
+    const paymentService = await app.container.make(PaymentService)
+    const inquiry = await paymentService.inquiryStatus(payment.reference!)
+    await paymentService.applyQrisStatus(payment.reference!, inquiry)
+
+    // Page must reload live via Transmit `orders/:id/payment` and show "Pembayaran Lunas".
+    await page.getByRole('heading', { name: 'Pembayaran Lunas' }).waitFor({ timeout: 5000 })
     const refreshed = await Order.findOrFail(order.id)
     assert.equal(refreshed.status, OrderStatus.IN_CLEANING)
   })

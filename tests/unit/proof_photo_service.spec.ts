@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import { test } from '@japa/runner'
@@ -120,5 +120,67 @@ test.group('ProofPhotoService (PHOTO-1, PHOTO-2)', (group) => {
   test('rejects path traversal in resolvePath (PHOTO-2)', ({ assert }) => {
     const service = new ProofPhotoService()
     assert.throws(() => service.resolvePath('../../etc/passwd'), /tidak valid/i)
+  })
+
+  test('pruneOldPhotos deletes files older than 90 days, handles missing files, and is idempotent (PHOTO-3)', async ({
+    assert,
+  }) => {
+    const service = new ProofPhotoService()
+    const { order, staff } = await createOrderAndStaff()
+    const fixedNow = DateTime.fromISO('2030-06-15T10:00:00', { zone: 'Asia/Jakarta' })
+
+    async function makePhoto(name: string, createdAt: DateTime, createFile = true) {
+      const filePath = path.join(tmpDir, name)
+      await writeFile(filePath, VALID_JPEG)
+      const photo = await service.storeUploadedPhoto(
+        order,
+        staff,
+        PhotoKind.PICKUP,
+        makeMultipartStub(filePath, VALID_JPEG.length)
+      )
+      photo.createdAt = createdAt
+      await photo.save()
+      if (!createFile) {
+        await service.removeStoredFile(photo.diskPath)
+      }
+      return photo
+    }
+
+    const oldPhoto = await makePhoto('old.jpg', fixedNow.minus({ days: 91 }))
+    const recentPhoto = await makePhoto('recent.jpg', fixedNow.minus({ days: 30 }))
+    const boundaryPhoto = await makePhoto('boundary.jpg', fixedNow.minus({ days: 90 }))
+    const alreadyPruned = await makePhoto('pruned.jpg', fixedNow.minus({ days: 120 }), false)
+    alreadyPruned.prunedAt = fixedNow.minus({ days: 5 })
+    await alreadyPruned.save()
+    const missingFilePhoto = await makePhoto('missing.jpg', fixedNow.minus({ days: 100 }), false)
+
+    const first = await service.pruneOldPhotos(fixedNow)
+    assert.deepEqual(first, { pruned: 1, missing: 1 })
+
+    // Old photo file deleted, record kept with prunedAt = fixedNow.
+    await assert.rejects(() => access(service.resolvePath(oldPhoto.diskPath)))
+    await oldPhoto.refresh()
+    assert.equal(oldPhoto.prunedAt?.toMillis(), fixedNow.toMillis())
+
+    // Missing file photo still gets prunedAt = fixedNow.
+    await missingFilePhoto.refresh()
+    assert.equal(missingFilePhoto.prunedAt?.toMillis(), fixedNow.toMillis())
+
+    // Recent (30d) and boundary (exactly 90d) photos stay untouched on disk and in DB.
+    await access(service.resolvePath(recentPhoto.diskPath))
+    await recentPhoto.refresh()
+    assert.isNull(recentPhoto.prunedAt)
+
+    await access(service.resolvePath(boundaryPhoto.diskPath))
+    await boundaryPhoto.refresh()
+    assert.isNull(boundaryPhoto.prunedAt)
+
+    // Already pruned photo keeps its original prunedAt.
+    await alreadyPruned.refresh()
+    assert.equal(alreadyPruned.prunedAt?.toMillis(), fixedNow.minus({ days: 5 }).toMillis())
+
+    // Second run is idempotent: deletes nothing and changes nothing.
+    const second = await service.pruneOldPhotos(fixedNow)
+    assert.deepEqual(second, { pruned: 0, missing: 0 })
   })
 })
