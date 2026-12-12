@@ -19,6 +19,7 @@ import OrderEvent from '#models/order_event'
 import OrderPhoto from '#models/order_photo'
 import User from '#models/user'
 import OrderService from '#services/order_service'
+import { fakeRouting as testRouting } from '#tests/helpers/fake_routing_service'
 import RoutingService, { type RouteResult } from '#services/routing_service'
 import ProofPhotoService from '#services/proof_photo_service'
 import TripService from '#services/trip_service'
@@ -54,7 +55,7 @@ test.group('TripService (STAFF-2..STAFF-7, MSG-1.2)', (group) => {
   })
 
   group.each.teardown(async () => {
-    app.container.restore(RoutingService)
+    app.container.swap(RoutingService, () => testRouting)
     fakeWhatsApp.clear()
     TripService.clearPlanCache()
     await rm(tmpDir, { recursive: true, force: true })

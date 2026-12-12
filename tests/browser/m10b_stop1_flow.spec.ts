@@ -70,6 +70,8 @@ test.group('M10b Stop 1 Browser Flow (OWN-8, OWN-10, STAFF-16)', (group) => {
     await loginPage.getByLabel('Kata sandi awal').fill('password123')
     await loginPage.getByRole('button', { name: 'Simpan staf' }).click()
     await loginPage.getByText('Staf Baru M10b').first().waitFor()
+    // axe must not read colors through the dialog while it fades out.
+    await loginPage.locator('[data-slot="dialog-content"]').waitFor({ state: 'detached' })
 
     for (const vp of VIEWPORTS) {
       await loginPage.setViewportSize({ width: vp.width, height: vp.height })

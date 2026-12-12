@@ -162,11 +162,9 @@ test.group('Authentication Browser Flow (M2a)', (group) => {
 
     // Wait for Turnstile token to be ready first so state updates don't reset inputs
     await page
-      .waitForFunction(
-        'Boolean(document.querySelector("input[name=\\"cf-turnstile-response\\"]")?.value || document.querySelector("input[name=\\"turnstile\\"]")?.value)',
-        null,
-        { timeout: 10000 }
-      )
+      .locator('input[name="cf-turnstile-response"], input[name="turnstile"]')
+      .first()
+      .waitFor({ state: 'attached', timeout: 10000 })
       .catch(() => {})
 
     // Fill form
@@ -256,7 +254,8 @@ test.group('Authentication Browser Flow (M2a)', (group) => {
     await page3.goto('/lupa-kata-sandi')
     await page3.waitForLoadState('networkidle')
     await page3
-      .waitForFunction('Boolean(document.querySelector("input[name=\\"turnstile\\"]")?.value)')
+      .locator('input[name="turnstile"]')
+      .waitFor({ state: 'attached' })
       .catch(() => {})
     await page3.locator('input[name="phone"]').fill(phone)
     await page3.locator('button[type="submit"]').click()

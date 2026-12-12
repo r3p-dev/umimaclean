@@ -152,8 +152,9 @@ test.group('Settings & Service Areas Browser Flow (M3b)', (group) => {
         await submitBtn.click()
         await page.waitForLoadState('networkidle')
         await page.locator('[data-slot="field-error"]').first().waitFor({ state: 'visible' })
+        // A function, not a string: the page's CSP forbids evaluating strings (D140).
         await page.waitForFunction(
-          '!document.querySelector("button[type=\\"submit\\"]")?.hasAttribute("disabled")'
+          () => !(globalThis as any).document.querySelector('button[type="submit"]')?.disabled
         )
 
         const scrollWidth = Number(await page.evaluate('document.documentElement.scrollWidth'))

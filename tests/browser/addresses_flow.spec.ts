@@ -174,11 +174,17 @@ test.group('Addresses (CUST-2, CUST-3, CUST-14, AREA-4, D82)', (group) => {
     const lat = page.locator('input[name=lat]')
     const beforeTap = await lat.inputValue()
     await tapAbovePin(page.locator('.maplibregl-canvas'))
-    await page.waitForFunction(`document.querySelector('input[name=lat]').value !== '${beforeTap}'`)
+    await page.waitForFunction(
+      (before) => (globalThis as any).document.querySelector('input[name=lat]').value !== before,
+      beforeTap
+    )
     const beforeKey = await lat.inputValue()
     await page.locator('.maplibregl-canvas').focus()
     await page.keyboard.press('ArrowUp')
-    await page.waitForFunction(`document.querySelector('input[name=lat]').value !== '${beforeKey}'`)
+    await page.waitForFunction(
+      (before) => (globalThis as any).document.querySelector('input[name=lat]').value !== before,
+      beforeKey
+    )
     await status.getByText('Masuk area layanan.').waitFor()
     await page.getByRole('radio', { name: 'Lainnya' }).click()
     await page.getByLabel('Nama label').fill('Rumah Ibu')

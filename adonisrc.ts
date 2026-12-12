@@ -59,7 +59,7 @@ export default defineConfig({
       {
         files: ['tests/browser/**/*.spec.{ts,js}'],
         name: 'browser',
-        timeout: 300000,
+        timeout: 60000,
       },
     ],
     forceExit: false,

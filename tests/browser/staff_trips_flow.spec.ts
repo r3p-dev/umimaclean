@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { AxeBuilder } from '@axe-core/playwright'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 import { ItemKind } from '#enums/item_kind_enum'
@@ -18,7 +19,9 @@ import OrderPhoto from '#models/order_photo'
 import PickupSlot from '#models/pickup_slot'
 import User from '#models/user'
 import ProofPhotoService from '#services/proof_photo_service'
+import RoutingService from '#services/routing_service'
 import TripService from '#services/trip_service'
+import { fakeRouting } from '../helpers/fake_routing_service.js'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
 import { saveScreenshot, saveViewportScreenshot } from '../helpers/screenshots.js'
 
@@ -92,6 +95,7 @@ test.group('Staff trips browser flow (M6 stop 2)', (group) => {
   })
 
   group.each.teardown(async () => {
+    app.container.swap(RoutingService, () => fakeRouting)
     fakeWhatsApp.clear()
     TripService.clearPlanCache()
     if (createdOrderIds.length > 0) {
@@ -105,6 +109,8 @@ test.group('Staff trips browser flow (M6 stop 2)', (group) => {
     assert,
     visit,
   }) => {
+    // The real routing service with OSRM_URL empty (.env.test): the queue's unoptimized fallback.
+    app.container.swap(RoutingService, () => new RoutingService())
     const customer = await User.findByOrFail('phone', normalizePhone('082111223344'))
     const pickup1 = await createTripOrder(customer, OrderStatus.AWAITING_PICKUP, 'm6-b-p1')
     const pickup2 = await createTripOrder(customer, OrderStatus.AWAITING_PICKUP, 'm6-b-p2')
