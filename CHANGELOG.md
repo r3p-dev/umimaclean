@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-12
+
+### Added
+
+- Live order, queue, and payment updates (`ORD-4`, `PAY-2`, `D134`):
+  - Registered Transmit routes (`transmit.registerRoutes()` in `start/routes.ts`, fixing a pre-existing M8/M9 omission) and enabled `pingInterval: '30s'` in `config/transmit.ts` for proxy/tunnel SSE keep-alive, with reverse-proxy compression/buffering notes in `docs/SETUP.md` and `docs/ARCHITECTURE.md`.
+  - Centralized `unlocked_orders` session helpers (`app/helpers/unlocked_orders.ts`) and channel authorization in `start/transmit.ts` (`orders/:id`, `orders/:id/payment`, `staff/queues` via `canAccessStaff()`, `admin/orders` via `canAccessAdmin()`).
+  - Added `signalOrderChanged` (`app/helpers/order_signals.ts`) using `trx.after('commit', ...)` for `OrderService.transitionOrder`, new orders (`placeOnlineOrder`, `createWalkInOrder`), `D119` re-inspection (`WorkshopService.saveInspection`), and non-status `PaymentService` updates.
+  - Added shared per-tab `Transmit` client (`inertia/lib/transmit_client.ts`), `useLiveReload` hook (`inertia/lib/use_live_reload.ts` with ~500 ms burst coalescing, reconnect reload, and dirty-form guard), and `LiveConnectionNotice` (`"Pembaruan langsung terputus, mencoba lagi…"` / `"Ada pembaruan"`) across customer, unlocked guest, staff, and owner pages, refactoring `QrisPaymentPanel` to share the same connection.
+  - Added unit, channel authorization, two-context live reload, disconnected-notice axe/screenshot, and QRIS live settlement browser tests (`payments_flow.spec.ts`).
+- Proof photo 90-day pruning job (`PHOTO-3`, `D135`):
+  - Added chunked `ProofPhotoService.pruneOldPhotos` (100 rows ordered by `id`, deleting the file first, logging missing files with `logger.warn`, setting `pruned_at`, keeping records, idempotent) and `node ace photos:prune` (`commands/photos_prune.ts`).
+  - Added `"Foto dihapus otomatis setelah 90 hari"` placeholder in `admin/orders/show.tsx` when `hasFile` is `false`, plus a seeded >90-day `OrderPhoto` in `OrderSeeder`.
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
