@@ -11,6 +11,7 @@ net.setDefaultAutoSelectFamily(false)
 server.errorHandler(() => import('#exceptions/handler'))
 
 server.use([
+  () => import('#middleware/health_probe_middleware'),
   () => import('#middleware/container_bindings_middleware'),
   () => import('@adonisjs/static/static_middleware'),
   () => import('@adonisjs/cors/cors_middleware'),

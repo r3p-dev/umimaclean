@@ -42,6 +42,8 @@ export default defineConfig({
     () => import('#start/kernel'),
     () => import('#start/validator'),
     () => import('#start/transmit'),
+    // At boot, so the database check keeps the connection's own client, never a test's transaction.
+    () => import('#start/health'),
   ],
 
   tests: {
@@ -72,6 +74,11 @@ export default defineConfig({
     },
     {
       pattern: 'public/**',
+      reloadServer: false,
+    },
+    // The service-area polygons the first production seed reads (D145).
+    {
+      pattern: 'database/data/**',
       reloadServer: false,
     },
   ],
