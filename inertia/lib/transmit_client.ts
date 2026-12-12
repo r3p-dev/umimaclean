@@ -37,7 +37,8 @@ export function getTransmitClient(): Transmit {
   const client = new Transmit({
     baseUrl: typeof window !== 'undefined' ? window.location.origin : '',
     onReconnectAttempt: (attempt) => {
-      console.error('Transmit SSE reconnect attempt', attempt)
+      // Expected when a tab sleeps, the network blips or the page closes; only giving up is an error.
+      console.warn('Transmit SSE reconnect attempt', attempt)
       setDisconnected(true)
     },
     onReconnectFailed: () => {

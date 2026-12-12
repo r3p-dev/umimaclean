@@ -64,11 +64,15 @@ function TabsTrigger({ className, ...props }: ComponentProps<typeof TabPrimitive
   )
 }
 
+// A panel without focusable content is a tab stop itself (ARIA tabs pattern), so it shows the ring.
 function TabsContent({ className, ...props }: ComponentProps<typeof TabPanelPrimitive>) {
   return (
     <TabPanelPrimitive
       data-slot="tabs-content"
-      className={cn('flex-1 text-sm outline-none', className)}
+      className={cn(
+        'flex-1 rounded-md text-sm outline-none data-focus-visible:ring-3 data-focus-visible:ring-ring/50',
+        className
+      )}
       {...props}
     />
   )

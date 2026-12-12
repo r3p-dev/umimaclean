@@ -26,8 +26,9 @@ export default function Note({
   className?: string
   children: ReactNode
 }) {
+  // A <div>: callers pass whole paragraphs and lists, which a <p> cannot hold.
   return (
-    <p
+    <div
       role="note"
       className={cn(
         'flex items-start gap-2 text-sm font-semibold',
@@ -37,7 +38,7 @@ export default function Note({
       )}
     >
       {icon}
-      <span>{children}</span>
-    </p>
+      <div className="min-w-0">{children}</div>
+    </div>
   )
 }
