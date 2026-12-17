@@ -2,66 +2,44 @@ import { useState } from 'react'
 import { IconBuildingStore } from '@tabler/icons-react'
 import type { Key } from 'react-aria-components'
 import type { Data } from '@generated/data'
-import Note from '~/components/atoms/note'
-import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
+import { Alert, AlertDescription } from '~/components/ui/alert'
+import { Button } from '~/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { formatRupiah } from '~/lib/format'
-import { ItemKind, ItemKindLabel, ServiceType, ServiceTypeLabel } from '~/lib/service_enums'
+import { ItemKind, ItemKindLabel, ServiceType } from '~/lib/service_enums'
 
 export type PricingService = Data.Service
 
 const KIND_ORDER = [ItemKind.SHOE, ItemKind.BAG, ItemKind.HELMET]
 
-function MainServiceRow({ service }: { service: PricingService }) {
+function serviceMeta(service: PricingService): string | null {
+  const parts: string[] = []
+  if (service.estimatedDays > 0) {
+    parts.push(`${service.estimatedDays} hari`)
+  }
+  if (service.description) {
+    parts.push(service.description)
+  }
+  return parts.length > 0 ? parts.join(' · ') : null
+}
+
+function ServiceRow({ service, isAddon = false }: { service: PricingService; isAddon?: boolean }) {
+  const meta = serviceMeta(service)
   return (
-    <li className="flex flex-col gap-1 border-b border-border py-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="min-w-0 font-semibold text-foreground">{service.name}</span>
-        <span className="shrink-0 font-semibold whitespace-nowrap text-foreground tabular-nums">
-          {service.isStartingFrom && (
-            <span className="text-sm font-normal text-muted-foreground">mulai dari </span>
-          )}
+    <li className="flex items-center justify-between gap-4 py-4">
+      <div className="min-w-0">
+        <p className="font-semibold text-foreground">{service.name}</p>
+        {meta && <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{meta}</p>}
+      </div>
+      <div className="shrink-0 text-right tabular-nums">
+        {service.isStartingFrom && (
+          <span className="block text-xs text-muted-foreground">mulai</span>
+        )}
+        <span className="font-semibold text-foreground">
+          {isAddon ? '+' : ''}
           {formatRupiah(service.price)}
         </span>
       </div>
-      {service.description && (
-        <p className="text-sm text-pretty text-muted-foreground">{service.description}</p>
-      )}
-      {service.estimatedDays > 0 && (
-        <p className="text-sm text-muted-foreground">Estimasi {service.estimatedDays} hari kerja</p>
-      )}
-    </li>
-  )
-}
-
-function AddonCard({ addons }: { addons: PricingService[] }) {
-  return (
-    <li className="pt-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h3>{ServiceTypeLabel[ServiceType.ADDON]}</h3>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="flex flex-col gap-3">
-            {addons.map((addon) => (
-              <div key={addon.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-                <dt className="min-w-0 flex-1 text-foreground">{addon.name}</dt>
-                <dd className="shrink-0 font-semibold whitespace-nowrap text-foreground tabular-nums">
-                  +{addon.isStartingFrom ? 'mulai dari ' : ''}
-                  {formatRupiah(addon.price)}
-                </dd>
-                {addon.description && (
-                  <dd className="basis-full text-sm text-pretty text-muted-foreground">
-                    {addon.description}
-                  </dd>
-                )}
-              </div>
-            ))}
-          </dl>
-        </CardContent>
-      </Card>
     </li>
   )
 }
@@ -78,62 +56,109 @@ export default function PricingSection({ services }: { services: PricingService[
   }).filter((group) => group.main.length > 0)
 
   const [selectedKind, setSelectedKind] = useState<Key | undefined>(groups[0]?.kind)
+  const [addonsOpen, setAddonsOpen] = useState(false)
 
   return (
-    <section id="harga" aria-labelledby="pricing-heading" className="bg-background py-16 sm:py-24">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5">
-        <h2
-          id="pricing-heading"
-          className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
-        >
-          Daftar Layanan & Harga
-        </h2>
-
+    <section id="harga" aria-labelledby="pricing-heading" className="scroll-mt-4 bg-card py-14">
+      <div className="mx-auto max-w-6xl px-5">
         {groups.length > 0 ? (
-          <Tabs selectedKey={selectedKind} onSelectionChange={setSelectedKind} className="gap-4">
-            <TabsList
-              variant="line"
-              aria-label="Jenis barang"
-              className="group-data-horizontal/tabs:h-11"
-            >
-              {groups.map((group) => (
-                <TabsTrigger
-                  key={group.kind}
-                  id={group.kind}
-                  className="px-4 text-base text-muted-foreground"
-                >
-                  {ItemKindLabel[group.kind]}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {groups.map((group) => (
-              <TabsContent
-                key={group.kind}
-                id={group.kind}
-                className="flex flex-col gap-2 text-base"
+          <Tabs
+            selectedKey={selectedKind}
+            onSelectionChange={(key) => {
+              setSelectedKind(key)
+              setAddonsOpen(false)
+            }}
+            className="gap-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-10"
+          >
+            <div className="flex flex-col gap-4 lg:sticky lg:top-6 lg:col-span-4">
+              <h2
+                id="pricing-heading"
+                className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl"
               >
-                {group.kind === ItemKind.HELMET && (
-                  <Note tone="info" icon={<IconBuildingStore className="size-5 shrink-0" />}>
-                    Khusus bawa langsung ke toko: helm tidak bisa dijemput.
-                  </Note>
-                )}
-                <ul className="grid gap-x-10 lg:grid-cols-2">
-                  {group.main.map((service) => (
-                    <MainServiceRow key={service.id} service={service} />
-                  ))}
-                  {group.addons.length > 0 && <AddonCard addons={group.addons} />}
-                </ul>
-                {group.hasStartingFromPrice && (
-                  <p className="pt-2 text-sm text-muted-foreground">
-                    Harga bertanda “mulai dari” dipastikan setelah barang diperiksa.
-                  </p>
-                )}
-              </TabsContent>
-            ))}
+                Layanan & harga
+              </h2>
+              <p className="text-lg text-foreground/80">
+                Tidak perlu pilih layanan. Tim kami memilihkan yang pas setelah barang diperiksa.
+              </p>
+              <TabsList variant="pill" aria-label="Jenis barang" className="mt-2">
+                {groups.map((group) => (
+                  <TabsTrigger key={group.kind} id={group.kind}>
+                    {ItemKindLabel[group.kind]}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+
+            <div className="lg:col-span-8">
+              {groups.map((group) => {
+                const minAddonPrice =
+                  group.addons.length > 0
+                    ? Math.min(...group.addons.map((addon) => addon.price))
+                    : 0
+
+                return (
+                  <TabsContent
+                    key={group.kind}
+                    id={group.kind}
+                    className="flex flex-col gap-4 text-base"
+                  >
+                    {group.kind === ItemKind.HELMET && (
+                      <Alert>
+                        <IconBuildingStore aria-hidden="true" className="size-5" />
+                        <AlertDescription role="note" className="text-accent-foreground">
+                          Helm tidak dijemput, bawa langsung ke toko.
+                        </AlertDescription>
+                      </Alert>
+                    )}
+
+                    <ul className="divide-y divide-border rounded-3xl bg-background px-5 py-1 sm:px-6">
+                      {group.main.map((service) => (
+                        <ServiceRow key={service.id} service={service} />
+                      ))}
+                    </ul>
+
+                    {group.addons.length > 0 && (
+                      <div className="flex flex-col items-start gap-3">
+                        <Button
+                          variant="outline"
+                          aria-expanded={addonsOpen}
+                          onPress={() => setAddonsOpen((open) => !open)}
+                        >
+                          {addonsOpen
+                            ? 'Sembunyikan layanan tambahan'
+                            : `+ ${group.addons.length} layanan tambahan, mulai ${formatRupiah(minAddonPrice)}`}
+                        </Button>
+                        {addonsOpen && (
+                          <ul className="w-full divide-y divide-border rounded-3xl bg-background px-5 py-1 sm:px-6">
+                            {group.addons.map((addon) => (
+                              <ServiceRow key={addon.id} service={addon} isAddon />
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+
+                    {group.hasStartingFromPrice && (
+                      <p className="text-sm text-muted-foreground">
+                        Harga “mulai” dipastikan setelah barang diperiksa, tidak pernah lebih
+                        rendah.
+                      </p>
+                    )}
+                  </TabsContent>
+                )
+              })}
+            </div>
           </Tabs>
         ) : (
-          <p className="text-muted-foreground">Daftar harga belum tersedia.</p>
+          <div className="flex flex-col gap-4">
+            <h2
+              id="pricing-heading"
+              className="text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-4xl"
+            >
+              Layanan & harga
+            </h2>
+            <p className="text-muted-foreground">Daftar harga belum tersedia.</p>
+          </div>
         )}
       </div>
     </section>

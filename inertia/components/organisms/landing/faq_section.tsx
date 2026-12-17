@@ -70,38 +70,39 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
 
 export default function FaqSection() {
   return (
-    <section
-      id="faq"
-      aria-labelledby="faq-heading"
-      className="mx-auto grid max-w-6xl scroll-mt-4 items-start gap-4 px-5 pt-12 pb-12 lg:grid-cols-3 lg:gap-x-10"
-    >
-      <div className="flex flex-col items-start gap-2 lg:sticky lg:top-6">
-        <h2 id="faq-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Pertanyaan umum
-        </h2>
-        <p className="text-base text-foreground/80">
-          Masih ragu? Ini jawaban dari pertanyaan yang sering ditanyakan.
-        </p>
-        <a
-          href={STORE_CONTACT.whatsappUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
-        >
-          Tanya lewat WhatsApp
-          <IconArrowRight className="size-4.5" />
-        </a>
+    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-4 bg-card py-14">
+      <div className="mx-auto grid max-w-6xl items-start gap-6 px-5 lg:grid-cols-12 lg:gap-10">
+        <div className="flex flex-col items-start gap-3 lg:sticky lg:top-6 lg:col-span-4">
+          <h2
+            id="faq-heading"
+            className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
+          >
+            Pertanyaan umum
+          </h2>
+          <p className="text-lg text-foreground/80">
+            Masih ragu? Ini jawaban dari pertanyaan yang sering ditanyakan.
+          </p>
+          <a
+            href={STORE_CONTACT.whatsappUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          >
+            Tanya lewat WhatsApp
+            <IconArrowRight aria-hidden="true" className="size-4.5" />
+          </a>
+        </div>
+        <Accordion defaultExpandedKeys={['0']} className="lg:col-span-8">
+          {QUESTIONS.map((item, index) => (
+            <AccordionItem key={item.question} id={String(index)}>
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent className="text-base text-foreground/80">
+                {item.answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </div>
-      <Accordion defaultExpandedKeys={['0']} className="lg:col-span-2">
-        {QUESTIONS.map((item, index) => (
-          <AccordionItem key={item.question} id={String(index)}>
-            <AccordionTrigger className="min-h-11 text-base">{item.question}</AccordionTrigger>
-            <AccordionContent className="text-base text-foreground/80">
-              {item.answer}
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
     </section>
   )
 }

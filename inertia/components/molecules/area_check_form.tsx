@@ -1,26 +1,26 @@
-import { useEffect, useState, type ComponentProps, type SyntheticEvent } from 'react'
-import { Link } from '@adonisjs/inertia/react'
+import { useEffect, useState, type SyntheticEvent } from 'react'
 import {
-  IconArrowRight,
   IconCircleCheckFilled,
   IconCircleXFilled,
   IconHelpCircleFilled,
   IconInfoCircle,
-  IconSearch,
 } from '@tabler/icons-react'
-import { cn } from 'cn'
 import type { Registry } from '@generated/registry/schema'
 import { urlFor } from '~/client'
-import Note from '~/components/atoms/note'
-import { buttonVariants } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '~/components/ui/input_group'
 import { Label } from '~/components/ui/label'
 
 type CheckResponse = Registry['area.check']['types']['response']
 // The JSON bodies of a refused check: @adonisjs/limiter's 429 and VineJS's 422 (D80).
 type ErrorBody = { errors: { message: string }[] }
 
-type Answer = { tone: ComponentProps<typeof Note>['tone']; text: string }
+type Tone = 'info' | 'success' | 'danger' | 'attention'
+type Answer = { tone: Tone; text: string }
 
 const IDLE: Answer = {
   tone: 'info',
@@ -66,7 +66,7 @@ async function askArea(name: string, signal: AbortSignal): Promise<Answer> {
       }
 }
 
-// GUEST-1: a guest types a kecamatan and reads one line back (D100), then orders from the same card.
+// GUEST-1: a guest types a kecamatan and reads one line back (D100).
 export default function AreaCheckForm() {
   const [name, setName] = useState('')
   const [checkNow, setCheckNow] = useState(0)
@@ -108,20 +108,12 @@ export default function AreaCheckForm() {
   const shown = name.trim().length < 3 ? IDLE : answer
   const Icon = ICONS[shown.tone]
   return (
-    <form
-      id="cek-area"
-      onSubmit={handleSubmit}
-      className="flex max-w-lg flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-sm"
-    >
-      <Label htmlFor="area-name" className="text-base leading-snug font-semibold">
-        Cek dulu, alamat Anda bisa dijemput?
+    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-3">
+      <Label htmlFor="area-name" className="sr-only">
+        Alamat Anda bisa dijemput?
       </Label>
-      <div className="relative">
-        <IconSearch
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
+      <InputGroup className="border-transparent">
+        <InputGroupInput
           id="area-name"
           value={name}
           onChange={(event) => {
@@ -132,25 +124,20 @@ export default function AreaCheckForm() {
           autoComplete="off"
           maxLength={60}
           enterKeyHint="search"
-          className="h-12 bg-card pl-11 text-base"
+          className="text-foreground"
         />
-      </div>
-      <div role="status" aria-live="polite">
-        <Note
-          tone={shown.tone}
-          variant="plain"
-          icon={<Icon aria-hidden="true" className="mt-px size-4.5 shrink-0" />}
-        >
-          {shown.text}
-        </Note>
-      </div>
-      <Link
-        route="register.create"
-        className={cn(buttonVariants({ className: 'h-14 w-full gap-2 text-base' }))}
+        <InputGroupAddon align="inline-end" className="pr-0">
+          <InputGroupButton type="submit">Cek</InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+      <p
+        role="status"
+        aria-live="polite"
+        className="flex items-start gap-2 text-sm text-primary-foreground/90"
       >
-        Pesan Penjemputan
-        <IconArrowRight aria-hidden="true" className="size-5" />
-      </Link>
+        <Icon aria-hidden="true" className="mt-0.5 size-4.5 shrink-0" />
+        <span>{shown.text}</span>
+      </p>
     </form>
   )
 }

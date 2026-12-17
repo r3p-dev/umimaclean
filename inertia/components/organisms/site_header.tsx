@@ -1,27 +1,22 @@
 import { cn } from 'cn'
 import { Link } from '@adonisjs/inertia/react'
-import { IconLogin } from '@tabler/icons-react'
 import Logo from '~/components/atoms/logo'
 import { buttonVariants } from '~/components/ui/button'
 
 const SECTION_LINKS = [
   { href: '/#cara-kerja', label: 'Cara Kerja' },
-  { href: '/#harga', label: 'Layanan & Harga' },
-  { href: '/#cek-area', label: 'Area Layanan' },
-  { href: '/#ulasan', label: 'Ulasan' },
-  { href: '/#faq', label: 'Pertanyaan Umum' },
+  { href: '/#harga', label: 'Harga' },
+  { href: '/#faq', label: 'FAQ' },
 ]
 
 export default function SiteHeader() {
   return (
     <header className="border-b border-border bg-card">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-1.5 px-5">
-        <div className="flex flex-1 items-center">
-          <Link route="home" className="rounded-sm">
-            <Logo />
-          </Link>
-        </div>
-        <nav aria-label="Navigasi utama" className="-mr-2 flex items-center gap-1.5">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-5">
+        <Link route="home" className="shrink-0 rounded-sm">
+          <Logo />
+        </Link>
+        <nav aria-label="Navigasi utama" className="flex items-center gap-1 sm:gap-2">
           {SECTION_LINKS.map((link) => (
             <a
               key={link.href}
@@ -29,7 +24,7 @@ export default function SiteHeader() {
               className={cn(
                 buttonVariants({
                   variant: 'ghost',
-                  className: 'hidden h-11 px-3 text-sm sm:inline-flex',
+                  className: 'hidden px-3.5 text-sm lg:inline-flex',
                 })
               )}
             >
@@ -38,23 +33,21 @@ export default function SiteHeader() {
           ))}
           <Link
             route="session.create"
-            className={cn(
-              buttonVariants({ variant: 'ghost', className: 'h-11 gap-1.5 px-3 text-sm' })
-            )}
+            className={cn(buttonVariants({ variant: 'ghost', className: 'px-3 text-sm sm:px-4' }))}
           >
-            <IconLogin className="size-5" />
             Masuk
           </Link>
-          {/* Ordering needs an account, so until the order page exists (M5) this opens sign-in. */}
           <Link
             route="session.create"
             className={cn(
               buttonVariants({
-                className: 'ml-1 hidden h-11 px-4 text-sm lg:inline-flex',
+                variant: 'inverse',
+                className: 'px-4 text-sm sm:px-5',
               })
             )}
           >
-            Pesan Penjemputan
+            <span className="sm:hidden">Pesan</span>
+            <span className="hidden sm:inline">Pesan Penjemputan</span>
           </Link>
         </nav>
       </div>

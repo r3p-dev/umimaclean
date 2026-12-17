@@ -5,7 +5,7 @@ import { IconBrandInstagram, IconBrandWhatsapp, IconClock, IconMapPin } from '@t
 import Logo from '~/components/atoms/logo'
 
 const LINK =
-  'inline-flex min-h-11 items-center text-foreground/80 hover:text-foreground hover:underline'
+  'inline-flex min-h-11 items-center text-sm text-foreground/80 hover:text-foreground hover:underline'
 
 const SOCIAL_LINKS = {
   mapsUrl: 'https://maps.app.goo.gl/uRvrkrqYF3Eu8UXS6',
@@ -18,13 +18,17 @@ function formatPhoneDisplay(e164: string): string {
   return local.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3')
 }
 
+function formatHoursLine(line: string): string {
+  return line.replace(/\btutup\b/gi, 'Libur')
+}
+
 function FooterColumn({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <nav aria-labelledby={id} className="flex flex-col gap-1">
-      <h2 id={id} className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+      <h2 id={id} className="text-sm font-semibold text-foreground">
         {title}
       </h2>
-      <ul className="flex flex-col text-sm font-medium">{children}</ul>
+      <ul className="flex flex-col">{children}</ul>
     </nav>
   )
 }
@@ -42,7 +46,7 @@ function ContactLine({
 }) {
   const content = (
     <>
-      <Icon className="size-4.5 shrink-0 text-muted-foreground" />
+      <Icon aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
       <span className="sr-only">{label}: </span>
       {children}
     </>
@@ -55,18 +59,20 @@ function ContactLine({
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 hover:text-foreground hover:underline"
+          className="inline-flex min-h-11 items-center gap-2.5 text-sm text-foreground/80 hover:text-foreground hover:underline"
         >
           {content}
         </a>
       ) : (
-        <span className="inline-flex min-h-11 items-center gap-2">{content}</span>
+        <span className="inline-flex min-h-11 items-center gap-2.5 text-sm text-foreground/80">
+          {content}
+        </span>
       )}
     </li>
   )
 }
 
-export default function SiteFooter({ children }: { children?: ReactNode }) {
+export default function SiteFooter() {
   const { store, openingHours } = usePage().props
   const storeInfo = store ?? {
     name: 'Umima Clean',
@@ -75,30 +81,20 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
   }
 
   return (
-    <footer className="border-t border-border bg-background">
+    <footer className="border-t border-border bg-card">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 pt-10 pb-8 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-10">
-          <div className="col-span-2 flex flex-col items-start gap-4 sm:col-span-3 lg:col-span-2">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 pt-10 pb-8 sm:grid-cols-4 lg:grid-cols-12 lg:gap-x-8">
+          <div className="col-span-2 flex flex-col items-start gap-4 sm:col-span-4 lg:col-span-5">
             <Link route="home" className="rounded-sm">
               <Logo />
             </Link>
-            <p className="max-w-80 text-sm text-pretty text-foreground/80">
-              Cuci sepatu dan tas dengan antar-jemput di Bandung Raya. Helm dicuci langsung di toko.
-            </p>
-            <ul className="flex flex-col text-sm text-foreground/80">
+            <ul className="flex flex-col">
               <ContactLine
                 icon={IconMapPin}
                 label="Alamat di Google Maps"
                 href={SOCIAL_LINKS.mapsUrl}
               >
                 {storeInfo.address}
-              </ContactLine>
-              <ContactLine icon={IconClock} label="Jam buka">
-                <span className="flex flex-col">
-                  {openingHours?.weekly.map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
-                </span>
               </ContactLine>
               <ContactLine
                 icon={IconBrandWhatsapp}
@@ -116,66 +112,63 @@ export default function SiteFooter({ children }: { children?: ReactNode }) {
               </ContactLine>
             </ul>
           </div>
-          <FooterColumn id="footer-layanan" title="Layanan">
-            <li>
-              <a href="/#cara-kerja" className={LINK}>
-                Cara Kerja
-              </a>
-            </li>
-            <li>
-              <a href="/#harga" className={LINK}>
-                Layanan & Harga
-              </a>
-            </li>
-            <li>
-              <a href="/#cek-area" className={LINK}>
-                Area Layanan
-              </a>
-            </li>
-            <li>
-              <a href="/#ulasan" className={LINK}>
-                Ulasan
-              </a>
-            </li>
-            <li>
-              <a href="/#faq" className={LINK}>
-                Pertanyaan Umum
-              </a>
-            </li>
-          </FooterColumn>
-          <FooterColumn id="footer-pelanggan" title="Pelanggan">
-            <li>
-              <Link route="register.create" className={LINK}>
-                Daftar Akun
-              </Link>
-            </li>
-            <li>
-              <Link route="session.create" className={LINK}>
-                Masuk
-              </Link>
-            </li>
-            <li>
-              <Link route="legal.terms" className={LINK}>
-                Syarat Layanan
-              </Link>
-            </li>
-            <li>
-              <Link route="legal.privacy" className={LINK}>
-                Kebijakan Privasi
-              </Link>
-            </li>
-          </FooterColumn>
-          <FooterColumn id="footer-tim" title="Tim Umima">
-            <li>
-              <Link route="session.createStaff" className={LINK}>
-                Masuk Staf & Owner
-              </Link>
-            </li>
-          </FooterColumn>
+
+          <div className="col-span-2 flex flex-col gap-2 sm:col-span-2 lg:col-span-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <IconClock aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
+              Jam buka
+            </h2>
+            <ul className="flex flex-col gap-1 rounded-xl bg-background p-3.5 text-sm text-foreground/80">
+              {openingHours?.weekly.map((line) => (
+                <li key={line}>{formatHoursLine(line)}</li>
+              ))}
+            </ul>
+            {openingHours && (
+              <p className="text-sm font-medium text-foreground">
+                {openingHours.status.label}
+                {openingHours.status.note && ` (${openingHours.status.note})`}
+              </p>
+            )}
+          </div>
+
+          <div className="lg:col-span-2">
+            <FooterColumn id="footer-akun" title="Akun">
+              <li>
+                <Link route="register.create" className={LINK}>
+                  Daftar
+                </Link>
+              </li>
+              <li>
+                <Link route="session.create" className={LINK}>
+                  Masuk
+                </Link>
+              </li>
+            </FooterColumn>
+          </div>
+
+          <div className="lg:col-span-2">
+            <FooterColumn id="footer-info" title="Info">
+              <li>
+                <Link route="legal.terms" className={LINK}>
+                  Syarat layanan
+                </Link>
+              </li>
+              <li>
+                <Link route="legal.privacy" className={LINK}>
+                  Kebijakan privasi
+                </Link>
+              </li>
+            </FooterColumn>
+          </div>
         </div>
-        {children}
-        <div className="flex flex-col gap-1 border-t border-border py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1 border-t border-border py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Umima Clean · Bandung Raya</p>
+          <Link
+            route="session.createStaff"
+            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground hover:underline"
+          >
+            Masuk tim Umima
+          </Link>
         </div>
       </div>
     </footer>

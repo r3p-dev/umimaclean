@@ -15,7 +15,7 @@ export default function CompareSlider({
   const [position, setPosition] = useState(50)
 
   return (
-    <div className={cn('relative isolate overflow-hidden rounded-xl select-none', className)}>
+    <div className={cn('relative isolate overflow-hidden rounded-3xl select-none', className)}>
       {after}
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
         {before}

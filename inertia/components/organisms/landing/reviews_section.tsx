@@ -1,52 +1,22 @@
-import { useEffect, useState } from 'react'
-import { IconExternalLink } from '@tabler/icons-react'
-import { cn } from 'cn'
-import Stars from '~/components/atoms/stars'
+import { IconStarFilled } from '@tabler/icons-react'
 import { Card, CardContent, CardFooter } from '~/components/ui/card'
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  type CarouselApi,
-} from '~/components/ui/carousel'
+import { Carousel, CarouselContent, CarouselItem } from '~/components/ui/carousel'
 import { GOOGLE_RATING, GOOGLE_REVIEWS } from '~/lib/reviews/google_reviews'
 import { STORE_CONTACT } from '~/lib/store/contact'
-
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-}
 
 function ReviewCard({ review }: { review: (typeof GOOGLE_REVIEWS)[number] }) {
   return (
     <Card className="h-full justify-between">
-      <CardContent>
-        <Stars rating={review.rating} />
-        <blockquote className="text-base text-pretty">“{review.text}”</blockquote>
+      <CardContent className="gap-3">
+        <span aria-hidden="true" className="text-3xl leading-none font-bold text-primary">
+          “
+        </span>
+        <blockquote className="text-base text-pretty text-foreground">{review.text}</blockquote>
       </CardContent>
-      <CardFooter className="mt-auto gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
-          {initialsOf(review.name)}
+      <CardFooter className="pt-2 text-sm text-muted-foreground">
+        <span>
+          <strong className="font-semibold text-foreground">{review.name}</strong> · Google Maps
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-semibold">{review.name}</span>
-          <span className="text-sm text-muted-foreground">Ulasan Google Maps</span>
-        </span>
-        <a
-          href={review.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Buka ulasan ${review.name} di Google Maps`}
-          className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          <IconExternalLink className="size-4.5" />
-        </a>
       </CardFooter>
     </Card>
   )
@@ -54,115 +24,71 @@ function ReviewCard({ review }: { review: (typeof GOOGLE_REVIEWS)[number] }) {
 
 export default function ReviewsSection() {
   const rating = GOOGLE_RATING.toLocaleString('id-ID', { minimumFractionDigits: 1 })
-  const [api, setApi] = useState<CarouselApi>()
-  const [current, setCurrent] = useState(0)
-  const [count, setCount] = useState(0)
-
-  useEffect(() => {
-    if (!api) {
-      return
-    }
-
-    const emblaApi = api
-    function onSelect() {
-      setCurrent(emblaApi.selectedScrollSnap())
-      setCount(emblaApi.scrollSnapList().length)
-    }
-
-    onSelect()
-    emblaApi.on('select', onSelect)
-    emblaApi.on('reInit', onSelect)
-
-    return () => {
-      emblaApi.off('select', onSelect)
-      emblaApi.off('reInit', onSelect)
-    }
-  }, [api])
 
   return (
     <section
       id="ulasan"
       aria-labelledby="ulasan-heading"
-      className="mx-auto flex max-w-6xl scroll-mt-4 flex-col gap-5 px-5 pt-12 pb-2"
+      className="scroll-mt-4 bg-background py-14"
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-        <div className="flex flex-col gap-2">
-          <h2 id="ulasan-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+          <h2
+            id="ulasan-heading"
+            className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
+          >
             Kata pelanggan
           </h2>
-          <p className="text-base text-foreground/80">Ulasan dari pelanggan kami di Google Maps.</p>
-        </div>
-        <a
-          href={STORE_CONTACT.mapsUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="group inline-flex min-h-11 shrink-0 items-center gap-2 self-start sm:self-auto"
-        >
-          <span className="text-lg leading-none font-bold">{rating}</span>
-          <Stars rating={GOOGLE_RATING} />
-          <span className="text-sm font-semibold text-primary group-hover:underline">
-            Lihat di Google Maps
-          </span>
-          <IconExternalLink className="size-4 text-muted-foreground" />
-        </a>
-      </div>
-
-      <div className="sm:hidden">
-        <Carousel
-          setApi={setApi}
-          opts={{ align: 'start', loop: false }}
-          className="w-full"
-          aria-label="Daftar ulasan pelanggan"
-        >
-          <CarouselContent className="-ml-3">
-            {GOOGLE_REVIEWS.map((review, i) => (
-              <CarouselItem
-                key={review.url}
-                className="basis-5/6 pl-3"
-                aria-label={`Ulasan ${i + 1} dari ${GOOGLE_REVIEWS.length}`}
-              >
-                <ReviewCard review={review} />
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <div aria-hidden="true" className="flex gap-1.5">
-              {Array.from({ length: count || GOOGLE_REVIEWS.length }).map((_, i) => (
-                <span
-                  key={i}
-                  className={cn(
-                    'h-1.5 rounded-full transition-[width,background-color] duration-200',
-                    i === current ? 'w-5 bg-primary' : 'w-1.5 bg-border'
-                  )}
-                />
+          <a
+            href={STORE_CONTACT.mapsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="group inline-flex min-h-11 shrink-0 items-center gap-2 self-start sm:self-auto"
+          >
+            <span className="sr-only">Rating </span>
+            <strong className="text-base font-bold text-foreground">{rating}</strong>
+            <span className="sr-only"> dari 5 di </span>
+            <span aria-hidden="true" className="inline-flex items-center gap-0.5 text-chart-4">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <IconStarFilled key={index} className="size-4" />
               ))}
-            </div>
+            </span>
+            <span className="text-sm font-semibold text-primary group-hover:underline">
+              Google Maps
+            </span>
+          </a>
+        </div>
 
-            <div className="flex gap-2">
-              <CarouselPrevious
-                className="static size-11 min-h-11 min-w-11 translate-none"
-                aria-label="Ulasan sebelumnya"
-              />
-              <CarouselNext
-                className="static size-11 min-h-11 min-w-11 translate-none"
-                aria-label="Ulasan berikutnya"
-              />
-            </div>
-          </div>
-        </Carousel>
+        <div className="sm:hidden">
+          <Carousel
+            opts={{ align: 'start', loop: false }}
+            className="w-full"
+            aria-label="Daftar ulasan pelanggan"
+          >
+            <CarouselContent>
+              {GOOGLE_REVIEWS.map((review) => (
+                <CarouselItem key={review.url}>
+                  <ReviewCard review={review} />
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+          </Carousel>
+          <p className="mt-3 text-sm text-muted-foreground sm:hidden">
+            Geser untuk melihat semua →
+          </p>
+        </div>
+
+        <ul
+          aria-label="Daftar ulasan pelanggan"
+          className="hidden sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
+        >
+          {GOOGLE_REVIEWS.map((review) => (
+            <li key={review.url}>
+              <ReviewCard review={review} />
+            </li>
+          ))}
+        </ul>
       </div>
-
-      <ul
-        aria-label="Daftar ulasan pelanggan"
-        className="hidden sm:block sm:columns-2 sm:gap-4 lg:columns-3"
-      >
-        {GOOGLE_REVIEWS.map((review) => (
-          <li key={review.url} className="mb-4 break-inside-avoid">
-            <ReviewCard review={review} />
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }
