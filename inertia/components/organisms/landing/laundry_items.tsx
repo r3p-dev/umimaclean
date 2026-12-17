@@ -1,6 +1,5 @@
 import Photo from '~/components/atoms/photo'
 import { Badge } from '~/components/ui/badge'
-import { Card, CardContent } from '~/components/ui/card'
 import { Carousel, CarouselContent, CarouselItem } from '~/components/ui/carousel'
 
 const ITEMS = [
@@ -32,23 +31,23 @@ const ITEMS = [
 
 function ItemCard({ item }: { item: (typeof ITEMS)[number] }) {
   return (
-    <Card className="h-full gap-0 p-0 sm:p-0">
+    <div className="relative aspect-4/5 overflow-hidden rounded-3xl bg-secondary">
       <Photo
         src={item.src}
         widths={[360, 720]}
         sizes="(min-width: 640px) 33vw, 80vw"
         alt={item.alt}
         isLazy
-        className="aspect-4/3 w-full rounded-t-3xl object-cover"
+        className="size-full object-cover"
       />
-      <CardContent className="flex-row items-center justify-between gap-3 p-4 sm:p-5">
+      <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-2xl bg-card p-3.5">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold text-foreground">{item.name}</h3>
           <p className="text-sm text-muted-foreground">{item.description}</p>
         </div>
         <Badge variant={item.tagVariant}>{item.tag}</Badge>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
 

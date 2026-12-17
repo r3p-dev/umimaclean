@@ -6,7 +6,7 @@ import { STORE_CONTACT } from '~/lib/store/contact'
 
 function ReviewCard({ review }: { review: (typeof GOOGLE_REVIEWS)[number] }) {
   return (
-    <Card className="h-full justify-between">
+    <Card className="h-full justify-between bg-background">
       <CardContent className="gap-3">
         <span aria-hidden="true" className="text-3xl leading-none font-bold text-primary">
           “
@@ -26,11 +26,7 @@ export default function ReviewsSection() {
   const rating = GOOGLE_RATING.toLocaleString('id-ID', { minimumFractionDigits: 1 })
 
   return (
-    <section
-      id="ulasan"
-      aria-labelledby="ulasan-heading"
-      className="scroll-mt-4 bg-background py-14"
-    >
+    <section id="ulasan" aria-labelledby="ulasan-heading" className="scroll-mt-4 bg-card py-14">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
           <h2
@@ -78,11 +74,8 @@ export default function ReviewsSection() {
           </p>
         </div>
 
-        <ul
-          aria-label="Daftar ulasan pelanggan"
-          className="hidden sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
-        >
-          {GOOGLE_REVIEWS.map((review) => (
+        <ul aria-label="Daftar ulasan pelanggan" className="hidden sm:grid sm:grid-cols-3 sm:gap-6">
+          {GOOGLE_REVIEWS.slice(0, 3).map((review) => (
             <li key={review.url}>
               <ReviewCard review={review} />
             </li>

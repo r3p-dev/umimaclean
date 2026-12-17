@@ -26,7 +26,7 @@ export default function Hero() {
           <p className="max-w-xl text-lg text-pretty text-foreground/80">
             Kami jemput, periksa, cuci, lalu antar kembali. Antar-jemput gratis di Bandung Raya.
           </p>
-          <div className="flex flex-col items-start gap-3">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
             <Link
               route="session.create"
               className={cn(buttonVariants({ variant: 'default', size: 'lg' }))}

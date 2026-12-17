@@ -4,7 +4,7 @@ import { buttonVariants } from '~/components/ui/button'
 
 export default function FinalCta() {
   return (
-    <section aria-labelledby="final-cta-heading" className="bg-card pb-14">
+    <section aria-labelledby="final-cta-heading" className="bg-background pb-14">
       <div className="mx-auto max-w-6xl px-5">
         <div className="flex flex-col items-start justify-between gap-6 rounded-4xl bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center sm:p-10 lg:p-12">
           <div>
@@ -24,7 +24,8 @@ export default function FinalCta() {
               buttonVariants({
                 variant: 'outline',
                 size: 'lg',
-                className: 'shrink-0 border-transparent bg-card text-primary hover:bg-card/90',
+                className:
+                  'shrink-0 border-transparent font-semibold bg-card text-primary hover:bg-card/90',
               })
             )}
           >

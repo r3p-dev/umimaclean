@@ -59,7 +59,11 @@ export default function PricingSection({ services }: { services: PricingService[
   const [addonsOpen, setAddonsOpen] = useState(false)
 
   return (
-    <section id="harga" aria-labelledby="pricing-heading" className="scroll-mt-4 bg-card py-14">
+    <section
+      id="harga"
+      aria-labelledby="pricing-heading"
+      className="scroll-mt-4 bg-background py-14"
+    >
       <div className="mx-auto max-w-6xl px-5">
         {groups.length > 0 ? (
           <Tabs
@@ -111,7 +115,7 @@ export default function PricingSection({ services }: { services: PricingService[
                       </Alert>
                     )}
 
-                    <ul className="divide-y divide-border rounded-3xl bg-background px-5 py-1 sm:px-6">
+                    <ul className="divide-y divide-border rounded-3xl bg-card px-5 py-1 sm:px-6">
                       {group.main.map((service) => (
                         <ServiceRow key={service.id} service={service} />
                       ))}
@@ -120,16 +124,17 @@ export default function PricingSection({ services }: { services: PricingService[
                     {group.addons.length > 0 && (
                       <div className="flex flex-col items-start gap-3">
                         <Button
-                          variant="outline"
+                          variant="link"
                           aria-expanded={addonsOpen}
                           onPress={() => setAddonsOpen((open) => !open)}
+                          className="h-auto min-h-11 px-0 font-semibold text-primary"
                         >
                           {addonsOpen
                             ? 'Sembunyikan layanan tambahan'
                             : `+ ${group.addons.length} layanan tambahan, mulai ${formatRupiah(minAddonPrice)}`}
                         </Button>
                         {addonsOpen && (
-                          <ul className="w-full divide-y divide-border rounded-3xl bg-background px-5 py-1 sm:px-6">
+                          <ul className="w-full divide-y divide-border rounded-3xl bg-card px-5 py-1 sm:px-6">
                             {group.addons.map((addon) => (
                               <ServiceRow key={addon.id} service={addon} isAddon />
                             ))}

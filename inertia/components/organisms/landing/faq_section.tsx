@@ -70,7 +70,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
 
 export default function FaqSection() {
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-4 bg-card py-14">
+    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-4 bg-background py-14">
       <div className="mx-auto grid max-w-6xl items-start gap-6 px-5 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col items-start gap-3 lg:sticky lg:top-6 lg:col-span-4">
           <h2

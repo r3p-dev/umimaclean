@@ -42,12 +42,11 @@ export default function SiteHeader() {
             className={cn(
               buttonVariants({
                 variant: 'inverse',
-                className: 'px-4 text-sm sm:px-5',
+                className: 'hidden px-5 text-sm sm:inline-flex',
               })
             )}
           >
-            <span className="sm:hidden">Pesan</span>
-            <span className="hidden sm:inline">Pesan Penjemputan</span>
+            Pesan Penjemputan
           </Link>
         </nav>
       </div>

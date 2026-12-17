@@ -18,8 +18,13 @@ function formatPhoneDisplay(e164: string): string {
   return local.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3')
 }
 
-function formatHoursLine(line: string): string {
-  return line.replace(/\btutup\b/gi, 'Libur')
+function splitHoursLine(line: string): { days: string; hours: string } {
+  const normalized = line.replace(/\btutup\b/gi, 'Libur').replace(/–/g, ' – ')
+  const match = normalized.match(/^(.+?)\s+(\d{2}\.\d{2}\s*–\s*\d{2}\.\d{2}|Libur)$/i)
+  if (!match) {
+    return { days: normalized, hours: '' }
+  }
+  return { days: match[1].trim(), hours: match[2].trim() }
 }
 
 function FooterColumn({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -118,10 +123,20 @@ export default function SiteFooter() {
               <IconClock aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
               Jam buka
             </h2>
-            <ul className="flex flex-col gap-1 rounded-xl bg-background p-3.5 text-sm text-foreground/80">
-              {openingHours?.weekly.map((line) => (
-                <li key={line}>{formatHoursLine(line)}</li>
-              ))}
+            <ul className="flex flex-col gap-1.5 rounded-xl bg-background p-3.5 text-sm">
+              {openingHours?.weekly.map((line) => {
+                const { days, hours } = splitHoursLine(line)
+                return (
+                  <li key={line} className="flex items-baseline justify-between gap-4">
+                    <span className="text-muted-foreground">{days}</span>
+                    {hours && (
+                      <span className="shrink-0 font-semibold text-foreground tabular-nums">
+                        {hours}
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
             {openingHours && (
               <p className="text-sm font-medium text-foreground">
