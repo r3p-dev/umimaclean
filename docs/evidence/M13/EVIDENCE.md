@@ -383,3 +383,69 @@ exit 0
 - **D147**: `app/helpers/opening_hours.ts` (`weeklyHours()`) now returns `{ days, hours }[]` with `'Libur'` and spaced en dashes; `site_footer.tsx` renders the rows directly and uses `new Date().getFullYear()` for the copyright year; `inertia/pages/legal/terms.tsx` joins the rows; `tests/unit/opening_hours.spec.ts` and `tests/functional/opening_hours.spec.ts` updated.
 - `inertia/components/organisms/landing/area_band.tsx`, `inertia/components/molecules/area_check_form.tsx`: compact `py-8 sm:py-10` band, white-ring pill input, `sr-only` idle hint until 3+ characters are typed.
 - `inertia/components/organisms/landing/laundry_items.tsx`: mobile (`< sm`) inset panel stacks name, description, and tag vertically.
+
+---
+
+## Stop 2 fix3 (area pill, footer hours box, open-now removal)
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Area pill measurements & element screenshots (`#cek-area`, `footer`) at 360/1440 px | PASS | `M13_PHASE=fix3 M13_CAPTURE=1 EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop2-fix3-measure -- node ace test browser --files tests/browser/m13_stop2_landing.spec.ts` | see below |
+| Affected unit/functional/browser tests (`opening_hours`, `opening_hours_flow`, `maps_flow`, `guest_journey`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix3-tests -- sh -c '...'` | see below |
+| Look and feel (`look.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix3-look -- node ace test browser --files tests/browser/look.spec.ts` | see below |
+| Accessibility on every page (`every_page_axe.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix3-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full `npm run check && npm run knip` | PASS | `node scripts/evidence_run.ts M13 stop2-fix3-check -- sh -c 'npm run check && npm run knip'` | see below |
+
+Measured `getBoundingClientRect` metrics (`tmp/evidence/M13/logs/stop2-fix3-measure.log`):
+
+```text
+AREA_PILL_METRICS {"width":360,"pillHeight":56,"inputTextStartFromPillLeft":20,"btnRightGapFromPillRight":6,"btnHeight":44}
+AREA_PILL_METRICS {"width":1440,"pillHeight":56,"inputTextStartFromPillLeft":20,"btnRightGapFromPillRight":6,"btnHeight":44}
+```
+
+Excerpt for `stop2-fix3-look` (`tmp/evidence/M13/logs/stop2-fix3-look.log`):
+
+```text
+  ✔ authenticated page /admin/layanan does not scroll sideways at 360 px (1s)
+  ✔ the before and after slider moves with the keyboard (372.4ms)
+❯ Reverted 20 migrations (97 ms)
+
+ PASSED 
+
+Tests  52 passed (52)
+ Time  1m
+
+exit 0
+```
+
+Excerpt for `stop2-fix3-axe` (`tmp/evidence/M13/logs/stop2-fix3-axe.log`):
+
+```text
+[ success ] Truncated tables successfully
+  ✔ every page route of start/routes.ts was checked (333.4ms)
+❯ Reverted 20 migrations (92 ms)
+
+ PASSED 
+
+Tests  5 passed (5)
+ Time  3m
+
+exit 0
+```
+
+### Screens (Stop 2 fix3)
+
+- `#cek-area` at 360 px: borderless white pill (`56px` tall), `20px` left text start, dark `Cek` button (`44px` tall, `6px` right gap) (`tmp/evidence/M13/screenshots/m13-stop2-fix3-area-360.png`)
+- `#cek-area` at 1440 px: 2-col blue band with borderless white pill (`56px` tall) (`tmp/evidence/M13/screenshots/m13-stop2-fix3-area-1440.png`)
+- `footer` at 360 px: `Jam buka` `<dl>` box (`grid-cols-[auto_1fr]`, `Libur` in `text-muted-foreground`), no open-now status line (`tmp/evidence/M13/screenshots/m13-stop2-fix3-footer-360.png`)
+- `footer` at 1440 px: `Jam buka` `<dl>` box (`grid-cols-[auto_1fr]`), hours sitting right after day labels, no open-now status line (`tmp/evidence/M13/screenshots/m13-stop2-fix3-footer-1440.png`)
+
+### Code tour & decisions (Stop 2 fix3)
+
+- `docs/PRD/guest.md` (`GUEST-1`), `docs/ARCHITECTURE.md` (D147): removed open-now status requirement from landing footer; `openingHours.status` prop/helper kept intact.
+- `inertia/components/ui/input_group.tsx` (D146), `inertia/components/molecules/area_check_form.tsx`: added `variant="borderless"` to `InputGroup` (`gap-2 border-0 p-1.5`) and placed `Button` directly inside without `InputGroupAddon` padding.
+- `inertia/components/organisms/site_footer.tsx`: `<dl className="grid grid-cols-[auto_1fr] ...">` for `Jam buka` (`dt` `text-foreground/80`, `dd` `font-semibold tabular-nums` or `text-muted-foreground` for `Libur`) and removed open-now status line.
+- `tests/browser/opening_hours_flow.spec.ts`: dropped landing open-now assertion; kept weekly hours and `/admin/pengaturan/toko` assertions.
+- `tests/browser/m13_stop2_landing.spec.ts`: added element screenshots and `getBoundingClientRect` measurements for `#cek-area` and `footer`.

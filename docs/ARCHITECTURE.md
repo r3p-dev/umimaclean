@@ -937,7 +937,7 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
   - `badge.tsx`: `h-6 px-2.5 font-semibold`; `secondary` `bg-muted text-foreground/80` (order status colors remain in their map)
   - `card.tsx`: `rounded-3xl`, borderless, padding `p-5 sm:p-6`, `text-base`
   - `input.tsx`, `textarea.tsx`, `combobox.tsx`: `h-12 rounded-xl bg-card px-3.5 text-base` (textarea without fixed height; `ComboboxInput` keeps `h-12 rounded-xl` on its inner `InputGroup`; `ComboboxContent` `rounded-2xl`, `ComboboxItem` `min-h-11 rounded-xl`)
-  - `input_group.tsx`: wrapper `min-h-12 rounded-full p-1.5 bg-card`, `InputGroupButton` defaults to `variant="inverse"`
+  - `input_group.tsx`: wrapper `min-h-12 rounded-full p-1.5 bg-card` (plus `variant="borderless"` with `gap-2 border-0` for pill inputs on colored bands), `InputGroupButton` defaults to `variant="inverse"`
   - `tabs.tsx`, `toggle.tsx`, `toggle_group.tsx`: added `pill` variant (`TabsList` `gap-1.5 p-0`, `TabsTrigger` `h-11 rounded-full px-4 border border-foreground/15 bg-card`, selected `bg-foreground text-background`; matching `Toggle` / `ToggleGroup` `pill` variant)
   - `accordion.tsx`: trigger `min-h-15 text-base sm:text-lg font-semibold`, `IconPlus` / `IconMinus` inside `size-8 rounded-full bg-card text-primary`
   - `carousel.tsx`: `CarouselItem` `basis-4/5 sm:basis-1/3`; `CarouselPrevious` / `CarouselNext` `variant="outline" size="icon" rounded-full hidden sm:inline-flex`
@@ -948,5 +948,5 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
   - `field.tsx`, `label.tsx`: `Label` / `FieldTitle` `text-sm font-semibold`, `FieldDescription` / `FieldError` `text-sm` (`text-destructive` for errors)
   - `empty.tsx`, `alert.tsx`: added via shadcn CLI (`no` new npm packages); `Empty` `rounded-3xl` with `EmptyMedia` `icon` `size-12 rounded-full bg-accent text-primary`; `Alert` `rounded-xl border-0` (`bg-accent text-accent-foreground` default, `bg-destructive/10 text-destructive` destructive)
 - **D147** (2026-12-17): `weeklyHours()` in `app/helpers/opening_hours.ts` returns structured `{ days, hours }[]` rows with `'Libur'` for closed days and spaced en dashes (`'Senin – Sabtu'`, `'09.00 – 20.00'`), M13 stop 2 fix2
-  - **Why:** the redesigned footer renders days (left, muted) and hours (right, semibold) in two columns; parsing display strings in `site_footer.tsx` was fragile. `inertia/pages/legal/terms.tsx` joins the rows into one sentence
+  - **Why:** the redesigned footer renders days (left, muted) and hours (right, semibold) in two columns; parsing display strings in `site_footer.tsx` was fragile. `inertia/pages/legal/terms.tsx` joins the rows into one sentence. The open-now status line was also removed from the landing footer at the owner's request (the landing shows opening hours only once, in the "Jam buka" box)
   - **Alternatives:** regex-parsing the formatted strings in `site_footer.tsx` (rejected as fragile)
