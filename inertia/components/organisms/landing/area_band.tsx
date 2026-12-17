@@ -5,17 +5,14 @@ export default function AreaBand() {
     <section
       id="cek-area"
       aria-labelledby="cek-area-heading"
-      className="scroll-mt-4 bg-primary py-12 text-primary-foreground sm:py-14"
+      className="scroll-mt-4 bg-primary py-8 text-primary-foreground sm:py-10"
     >
       <div className="mx-auto grid max-w-6xl items-center gap-6 px-5 lg:grid-cols-2 lg:gap-10">
         <div>
-          <h2
-            id="cek-area-heading"
-            className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
-          >
+          <h2 id="cek-area-heading" className="text-xl font-bold tracking-tight sm:text-2xl">
             Alamat Anda bisa dijemput?
           </h2>
-          <p className="mt-2 text-base text-primary-foreground/80 sm:text-lg">
+          <p className="mt-1.5 text-sm text-primary-foreground/80">
             Kota Bandung, Kota Cimahi, dan sebagian Kabupaten Bandung.
           </p>
         </div>

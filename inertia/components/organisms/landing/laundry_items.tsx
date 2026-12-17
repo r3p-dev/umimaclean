@@ -40,7 +40,7 @@ function ItemCard({ item }: { item: (typeof ITEMS)[number] }) {
         isLazy
         className="size-full object-cover"
       />
-      <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-2xl bg-card p-3.5">
+      <div className="absolute inset-x-2 bottom-2 flex flex-col items-start gap-2 rounded-2xl bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold text-foreground">{item.name}</h3>
           <p className="text-sm text-muted-foreground">{item.description}</p>

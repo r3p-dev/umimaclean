@@ -18,15 +18,6 @@ function formatPhoneDisplay(e164: string): string {
   return local.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3')
 }
 
-function splitHoursLine(line: string): { days: string; hours: string } {
-  const normalized = line.replace(/\btutup\b/gi, 'Libur').replace(/–/g, ' – ')
-  const match = normalized.match(/^(.+?)\s+(\d{2}\.\d{2}\s*–\s*\d{2}\.\d{2}|Libur)$/i)
-  if (!match) {
-    return { days: normalized, hours: '' }
-  }
-  return { days: match[1].trim(), hours: match[2].trim() }
-}
-
 function FooterColumn({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <nav aria-labelledby={id} className="flex flex-col gap-1">
@@ -124,19 +115,14 @@ export default function SiteFooter() {
               Jam buka
             </h2>
             <ul className="flex flex-col gap-1.5 rounded-xl bg-background p-3.5 text-sm">
-              {openingHours?.weekly.map((line) => {
-                const { days, hours } = splitHoursLine(line)
-                return (
-                  <li key={line} className="flex items-baseline justify-between gap-4">
-                    <span className="text-muted-foreground">{days}</span>
-                    {hours && (
-                      <span className="shrink-0 font-semibold text-foreground tabular-nums">
-                        {hours}
-                      </span>
-                    )}
-                  </li>
-                )
-              })}
+              {openingHours?.weekly.map((row) => (
+                <li key={row.days} className="flex items-baseline justify-between gap-4">
+                  <span className="text-muted-foreground">{row.days}</span>
+                  <span className="shrink-0 font-semibold text-foreground tabular-nums">
+                    {row.hours}
+                  </span>
+                </li>
+              ))}
             </ul>
             {openingHours && (
               <p className="text-sm font-medium text-foreground">
@@ -177,7 +163,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="flex flex-col gap-1 border-t border-border py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Umima Clean · Bandung Raya</p>
+          <p>© {new Date().getFullYear()} Umima Clean · Bandung Raya</p>
           <Link
             route="session.createStaff"
             className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground hover:underline"

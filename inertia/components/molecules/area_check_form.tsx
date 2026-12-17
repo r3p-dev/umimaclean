@@ -104,15 +104,16 @@ export default function AreaCheckForm() {
     setCheckNow((count) => count + 1)
   }
 
-  // Fewer than three letters is the server's minimum (D100): show the hint instead of an old answer.
-  const shown = name.trim().length < 3 ? IDLE : answer
+  // Fewer than three letters is the server's minimum (D100): keep the hint sr-only until typed.
+  const isIdle = name.trim().length < 3
+  const shown = isIdle ? IDLE : answer
   const Icon = ICONS[shown.tone]
   return (
-    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-3">
+    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-2.5">
       <Label htmlFor="area-name" className="sr-only">
         Alamat Anda bisa dijemput?
       </Label>
-      <InputGroup className="border-transparent">
+      <InputGroup className="border-card ring-2 ring-card">
         <InputGroupInput
           id="area-name"
           value={name}
@@ -133,7 +134,7 @@ export default function AreaCheckForm() {
       <p
         role="status"
         aria-live="polite"
-        className="flex items-start gap-2 text-sm text-primary-foreground/90"
+        className={isIdle ? 'sr-only' : 'flex items-start gap-2 text-sm text-primary-foreground/90'}
       >
         <Icon aria-hidden="true" className="mt-0.5 size-4.5 shrink-0" />
         <span>{shown.text}</span>
