@@ -137,6 +137,11 @@ export default function SiteFooter() {
                   Masuk
                 </Link>
               </li>
+              <li>
+                <Link route="session.createStaff" className={LINK}>
+                  Masuk tim Umima
+                </Link>
+              </li>
             </FooterColumn>
           </div>
 
@@ -155,14 +160,19 @@ export default function SiteFooter() {
             </FooterColumn>
           </div>
         </div>
-        <div className="flex flex-col gap-1 border-t border-border py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col items-center gap-1 border-t border-border py-5 text-center text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} Umima Clean · Bandung Raya</p>
-          <Link
-            route="session.createStaff"
-            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground hover:underline"
-          >
-            Masuk tim Umima
-          </Link>
+          <p>
+            Dibuat oleh{' '}
+            <a
+              href="https://r3p.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center underline hover:text-foreground"
+            >
+              r3p.dev
+            </a>
+          </p>
         </div>
       </div>
     </footer>
