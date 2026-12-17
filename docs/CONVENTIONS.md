@@ -210,6 +210,23 @@ Follow the official AdonisJS, Lucid and VineJS conventions first; these rules ad
 - **On desktop, text content has a readable maximum width** (`max-w-prose` for running text, `max-w-6xl` for page content); owner tables may use the full width.
 - **Meaning never relies on color alone**: a status, an error or a note always has text (and an icon where it helps).
 
+### 9.3 Design rules
+
+Colors (token → use): `bg-background` page; `bg-card` navbar, footer, cards, rows; `text-foreground` main text and dark buttons; `text-foreground/80` lead text; `text-muted-foreground` meta; `bg-primary` main button, blue band, links; `text-primary-foreground/80` second text on blue; `bg-accent text-accent-foreground` info notes and tags; `bg-muted` neutral tags, table heads; `bg-secondary` empty photo slot; `border-border` row dividers; `border-foreground/15` secondary buttons and tabs; `bg-sidebar text-sidebar-foreground` dark block (numbers `text-chart-2`, lines `border-sidebar-border`); `text-chart-4` rating stars; `text-destructive` errors.
+
+Type: hero h1 `text-4xl sm:text-6xl lg:text-7xl font-bold leading-none tracking-tighter text-balance`; page h1 `text-4xl lg:text-5xl font-bold leading-tight tracking-tight`; section h2 `text-3xl sm:text-4xl font-bold leading-tight tracking-tight`; h3 `text-lg font-semibold`; lead `text-lg text-foreground/80`; body `text-base`; meta `text-sm text-muted-foreground`; small print `text-xs text-muted-foreground`. One h1 style per kind of page, no others.
+
+Shapes and space: pills (`rounded-full`) for buttons, inputs with a button, tabs, tags; `rounded-xl` notes, small photos, form inputs; `rounded-3xl` white cards, lists, reviews, item photos; `rounded-4xl` dark and blue blocks. Content width `mx-auto max-w-6xl px-5`, long text `max-w-prose`. Sections `py-14`, heading to content `gap-6`.
+
+Rules:
+
+- White cards on the light grey background, no border and no shadow. Borders only as row dividers.
+- Alternate section backgrounds: white, background, dark block, blue band. Two neighbouring sections never share one. At most two blue bands per page, never adjacent.
+- Anything with text on a phone is a list row; photo grids only from `sm:` up.
+- A Tabler icon before contact lines, hours and address.
+- Friendly words: "Libur", not "tutup".
+- Never: gradients, emoji, a colored left border on cards, large shadows, two main buttons on one screen, the same link in the hero and the navbar, stacked badges/notes/forms in the hero, a different style per item kind (shoes, bags and helmets use the same row), colors or CSS variables outside the tokens, tap targets under 44px.
+
 ## 10. Comments and documentation
 
 Comments are optional. Write one only when it gives information the code can't.

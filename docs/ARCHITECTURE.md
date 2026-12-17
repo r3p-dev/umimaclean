@@ -932,3 +932,18 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
   - **Why:** the development seed would have given production a known owner password (`password123`), demo staff and customers; a second run would overwrite the owner's prices and settings and add pickup slots twice
   - **Running it:** interactively in a terminal (`podman exec umimaclean-app node ace db:seed`), never from a systemd unit or a script whose output goes to journald, where the password would stay in the log; copy the one-time owner password and change it right after the first sign-in via Profil. Approved by the owner (2026-12-12)
   - **Alternatives:** the owner account from a password in `app.env` (a secret that stays in a file); a separate production seeder command (two paths to keep in step)
+- **D146** (2026-12-17): Restyled shared `inertia/components/ui/*.tsx` primitives once for the v1.1.0 design system, M13 stop 1. Pages only pick `variant` and `size` instead of overriding styles class by class (`CONVENTIONS.md` §9, §9.3). Changed:
+  - `button.tsx`: `rounded-full`; default size `h-11 px-5 text-base`, `lg` `h-14 px-6 text-base`, `icon` `size-11`; added `inverse` variant (`bg-foreground text-background`); `outline` without `shadow-xs` (`border-foreground/15 bg-card`)
+  - `badge.tsx`: `h-6 px-2.5 font-semibold`; `secondary` `bg-muted text-foreground/80` (order status colors remain in their map)
+  - `card.tsx`: `rounded-3xl`, borderless, padding `p-5 sm:p-6`, `text-base`
+  - `input.tsx`, `textarea.tsx`, `combobox.tsx`: `h-12 rounded-xl bg-card px-3.5 text-base` (textarea without fixed height; `ComboboxInput` keeps `h-12 rounded-xl` on its inner `InputGroup`; `ComboboxContent` `rounded-2xl`, `ComboboxItem` `min-h-11 rounded-xl`)
+  - `input_group.tsx`: wrapper `min-h-12 rounded-full p-1.5 bg-card`, `InputGroupButton` defaults to `variant="inverse"`
+  - `tabs.tsx`, `toggle.tsx`, `toggle_group.tsx`: added `pill` variant (`TabsList` `gap-1.5 p-0`, `TabsTrigger` `h-11 rounded-full px-4 border border-foreground/15 bg-card`, selected `bg-foreground text-background`; matching `Toggle` / `ToggleGroup` `pill` variant)
+  - `accordion.tsx`: trigger `min-h-15 text-base sm:text-lg font-semibold`, `IconPlus` / `IconMinus` inside `size-8 rounded-full bg-card text-primary`
+  - `carousel.tsx`: `CarouselItem` `basis-4/5 sm:basis-1/3`; `CarouselPrevious` / `CarouselNext` `variant="outline" size="icon" rounded-full hidden sm:inline-flex`
+  - `dialog.tsx`, `sheet.tsx`: `Dialog` `rounded-3xl p-6`; bottom `Sheet` `rounded-t-3xl` with drag handle `h-1 w-10 rounded-full bg-foreground/15`; footer buttons `w-full sm:w-auto`
+  - `dropdown_menu.tsx`: content `rounded-2xl p-1.5`, items `min-h-11 rounded-xl`
+  - `switch.tsx`, `checkbox.tsx`: `Switch` `h-6 w-11`, `Checkbox` `size-5 rounded-md`, both wrapped with `min-h-11` label tap targets
+  - `sonner.tsx`: toast `rounded-full bg-foreground text-background`
+  - `field.tsx`, `label.tsx`: `Label` / `FieldTitle` `text-sm font-semibold`, `FieldDescription` / `FieldError` `text-sm` (`text-destructive` for errors)
+  - `empty.tsx`, `alert.tsx`: added via shadcn CLI (`no` new npm packages); `Empty` `rounded-3xl` with `EmptyMedia` `icon` `size-12 rounded-full bg-accent text-primary`; `Alert` `rounded-xl border-0` (`bg-accent text-accent-foreground` default, `bg-destructive/10 text-destructive` destructive)

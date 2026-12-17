@@ -27,6 +27,7 @@ Requirement IDs refer to `docs/PRD/`. In M0 the implementer adds **acceptance cr
 | M10b | 0.10.0 | Owner area: customers, reports, staff accounts | done | v0.10.0 | 18 |
 | M11 | 0.11.0 | Live updates and jobs | done | v0.11.0 | 10 |
 | M12 | 1.0.0 | Hardening and release | done | v1.0.0 | 20 |
+| M13 | 1.1.0 | Redesign from the approved designs | in progress | – | – |
 
 Hours are the implementer's estimate for building, testing and writing the evidence of each milestone; review time is not included. Total M1a–M12: 260 hours.
 
@@ -61,9 +62,15 @@ Hours are the implementer's estimate for building, testing and writing the evide
 
 ## Active milestone
 
-**No active milestone.** v1.0.0 is released (M12 done and confirmed, 2026-12-12).
+**M13 (1.1.0): Redesign from the approved designs** — look-only redesign from the owner's approved HTML designs in `design/` (guest pages first; customer, staff and owner pages follow in later prompts).
 
-**Handoff** (2026-12-12): v1.0.0 released; open owner items: Belibayar IP whitelist + sandbox check, PostGIS 3.7 upgrade of the dev server, first go-live run (systemd pod, real Cloudflare tunnel, live QRIS).
+Guest part in three stops (stop and wait for confirmation after each):
+
+- **Stop 1 (foundation):** `CONVENTIONS.md` §9.3, `PRD/guest.md` `GUEST-1` open-now move, restyle `inertia/components/ui/*.tsx` primitives once, add `empty` and `alert` via shadcn CLI, record D146, verify customer/staff/owner sample pages at 360 and 1440 px and D130 staff bottom-sheet menu.
+- **Stop 2 (landing `/`, `GUEST-1`):** restyle `site_header`, `site_footer` and `organisms/landing/` top to bottom.
+- **Stop 3 (legal, auth and error pages):** restyle `/syarat`, `/privasi`, `/masuk`, `/daftar`, `/verifikasi`, `/lupa-kata-sandi`, `/kata-sandi-baru`, `/staf/masuk`, `/pesanan/:id` unlock, and 404/500 error pages.
+
+**Handoff** (2026-12-17): M13 Stop 1 done (docs updated, `ui/` primitives restyled + `empty`/`alert` added, D146 recorded, `look.spec.ts` + `every_page_axe.spec.ts` + `m13_stop1_ui.spec.ts` + `check` + `knip` passed). Next: wait for owner confirmation, then Stop 2 (landing `/`). Open owner items from v1.0.0 remain (Belibayar IP whitelist + sandbox check, PostGIS 3.7 upgrade of the dev server, first go-live run).
 
 M12 history:
 
