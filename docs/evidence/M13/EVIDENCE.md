@@ -130,3 +130,113 @@ No routes, controllers, validators, services, models, props, or behavior changed
 ## Known limitations / deferred
 
 - Customer, staff, and owner pages will be redesigned in their own stops after the guest stops (Stop 2 landing, Stop 3 legal/auth/errors). No class-by-class overrides were added to existing pages (`customer/home.tsx`, `staff/home.tsx`, `admin/orders/index.tsx`).
+
+---
+
+## Stop 2: Landing (`/`, GUEST-1)
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Landing (`/`) & shared footer on `/syarat` at 360/1440 px, no overflow, axe clean | PASS | `M13_CAPTURE=1 EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop2-landing-after-v2 -- node ace test browser --files tests/browser/m13_stop2_landing.spec.ts` | see below |
+| Affected landing tests (`landing_pricing`, `opening_hours_flow`, `maps_flow`, `guest_journey`) | PASS | `node scripts/evidence_run.ts M13 stop2-landing-tests-v2 -- sh -c 'node ace test browser --files tests/browser/landing_pricing.spec.ts && node ace test browser --files tests/browser/opening_hours_flow.spec.ts && node ace test browser --files tests/browser/maps_flow.spec.ts && node ace test browser --files tests/browser/journeys/guest_journey.spec.ts'` | see below |
+| Look and feel (`look.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop2-look -- node ace test browser --files tests/browser/look.spec.ts` | see below |
+| Accessibility on every page (`every_page_axe.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop2-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full `npm run check` (526 tests, lint, typecheck) + `stop2-knip` after removing unused `stars.tsx` | PASS | `node scripts/evidence_run.ts M13 stop2-check-v2 -- sh -c 'npm run check && npm run knip'` and `node scripts/evidence_run.ts M13 stop2-knip -- sh -c 'npm run lint && npm run typecheck && npm run knip'` | see below |
+
+Excerpt for `stop2-landing-after-v2` (`tmp/evidence/M13/logs/stop2-landing-after-v2.log`):
+
+```text
+  ✔ landing (/) and /syarat render without overflow at 360 and 1440 (7s)
+❯ Reverted 20 migrations (97 ms)
+
+ PASSED 
+
+Tests  1 passed (1)
+ Time  7s
+
+exit 0
+```
+
+Excerpt for `stop2-landing-tests-v2` (`tmp/evidence/M13/logs/stop2-landing-tests-v2.log`):
+
+```text
+browser / Journey: guest, from the landing page to an order link (GUEST-1, GUEST-4, GUEST-6) (tests/browser/journeys/guest_journey.spec.ts)
+❯ Executed 1 seeders
+12:09:25 PM [vite] (ssr) connected.
+  ✔ landing, area check, WhatsApp link and unlocking an order with 4 digits (7s)
+❯ Reverted 20 migrations (97 ms)
+
+ PASSED 
+
+Tests  1 passed (1)
+ Time  7s
+
+exit 0
+```
+
+Excerpt for `stop2-look` (`tmp/evidence/M13/logs/stop2-look.log`):
+
+```text
+  ✔ authenticated page /admin/layanan does not scroll sideways at 360 px (1s)
+  ✔ the before and after slider moves with the keyboard (439.87ms)
+❯ Reverted 20 migrations (94 ms)
+
+ PASSED 
+
+Tests  52 passed (52)
+ Time  1m
+
+exit 0
+```
+
+Excerpt for `stop2-axe` (`tmp/evidence/M13/logs/stop2-axe.log`):
+
+```text
+/_preview/og                     pass
+[ success ] Truncated tables successfully
+  ✔ every page route of start/routes.ts was checked (339.82ms)
+❯ Reverted 20 migrations (91 ms)
+
+ PASSED 
+
+Tests  5 passed (5)
+ Time  3m
+
+exit 0
+```
+
+Excerpt for `stop2-check-v2` + `stop2-knip` (`tmp/evidence/M13/logs/stop2-check-v2.log`, `stop2-knip.log`):
+
+```text
+ok   lint (47s)
+ok   typecheck (16s)
+ok   test (800s)
+
+> umimaclean@1.0.0 knip
+> knip
+exit 0
+```
+
+### Screens (Stop 2)
+
+Before:
+
+- `/` at 360 px (before): old landing with badge/open-now/area-form in hero, 3-col items on mobile, inline pricing list (`tmp/evidence/M13/screenshots/m13-stop2-before-landing-360.png`)
+- `/` at 1440 px (before): old landing with area-form in hero and ungrouped sections (`tmp/evidence/M13/screenshots/m13-stop2-before-landing-1440.png`)
+- `/syarat` at 360 px (before): legal page with old navbar and old footer (`tmp/evidence/M13/screenshots/m13-stop2-before-syarat-360.png`)
+
+After:
+
+- `/` at 360 px (after): white navbar (logo, Masuk, Pesan), hero with compare slider, full-width blue area band, swipe carousels (`Barang yang kami cuci`, `Kata pelanggan`) with hint, dark `Cara kerjanya`, pill-tab `Layanan & harga`, accordion FAQ, blue `FinalCta`, white footer with hours & open-now status (`tmp/evidence/M13/screenshots/m13-stop2-after-landing-360.png`)
+- `/` at 1440 px (after): desktop navbar (`Cara Kerja`, `Harga`, `FAQ`, `Masuk`, `Pesan Penjemputan`), 2-col hero, full-width blue area band, 3-col items, 4-col dark block, sticky-left pricing with pill tabs, 3-col reviews, 2-col FAQ, blue `FinalCta`, 4-col footer (`tmp/evidence/M13/screenshots/m13-stop2-after-landing-1440.png`)
+- `/syarat` at 360 px (after): legal page with new navbar and new footer, no horizontal overflow (`tmp/evidence/M13/screenshots/m13-stop2-after-syarat-360.png`)
+
+### Code tour & decisions (Stop 2)
+
+- `inertia/components/organisms/site_header.tsx`: desktop links (`Cara Kerja`, `Harga`, `FAQ`, `Masuk`, `Pesan Penjemputan`); mobile (`< sm`) shows logo, `Masuk`, and `Pesan` (kept 44 px tap target; prompt overrode mobile HTML mockup which omitted the CTA).
+- `inertia/components/organisms/site_footer.tsx`: Tabler contact icons, `Jam buka` with `Libur` instead of `tutup` + open-now status (`GUEST-1`), `Akun` and `Info` columns, copyright + `Masuk tim Umima` + photo credit.
+- `inertia/components/organisms/landing/{hero,area_band,laundry_items,how_it_works,pricing_section,reviews_section,faq_section,final_cta}.tsx`, `inertia/pages/home.tsx`: alternating section backgrounds, pill `InputGroup` area check (`area_check_form.tsx`), `Carousel` on mobile with `sm:hidden` hint, `Tabs` `variant="pill"` + collapsible add-ons, accessible Google rating (`sr-only` `"Rating 5,0 dari 5"`).
+- Removed unused `inertia/components/atoms/stars.tsx`.
+- Updated test selectors/text where changed by prompt: `landing_pricing.spec.ts`, `opening_hours_flow.spec.ts` (open-now assertions moved to footer), `maps_flow.spec.ts`, `guest_journey.spec.ts`, `services_flow.spec.ts`, `keyboard_pass.spec.ts` (Tab from selected tab focuses the add-ons toggle button inside `tabpanel`).
