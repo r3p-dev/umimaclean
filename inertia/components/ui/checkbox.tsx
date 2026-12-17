@@ -23,7 +23,7 @@ function Checkbox({
   return (
     <CheckboxFieldPrimitive
       data-slot="checkbox-field"
-      className={cn('inline-flex items-center', className)}
+      className={cn('inline-flex min-h-11 items-center', className)}
       {...props}
     >
       <CheckboxButtonPrimitive
@@ -38,7 +38,7 @@ function Checkbox({
             <span
               data-slot="checkbox"
               className={cn(
-                'relative flex size-4 shrink-0 items-center justify-center rounded-lg border border-input shadow-xs transition-shadow outline-none',
+                'relative flex size-5 shrink-0 items-center justify-center rounded-md border border-input bg-card transition-shadow outline-none',
                 'group-data-focus-visible/checkbox-button:border-ring group-data-focus-visible/checkbox-button:ring-3 group-data-focus-visible/checkbox-button:ring-ring/50',
                 'group-data-invalid/checkbox-button:border-destructive group-data-invalid/checkbox-button:ring-3 group-data-invalid/checkbox-button:ring-destructive/20',
                 'group-data-disabled/checkbox-button:cursor-not-allowed group-data-disabled/checkbox-button:opacity-50',

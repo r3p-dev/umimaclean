@@ -11,7 +11,7 @@ import {
   type DisclosurePanelProps,
   type DisclosureProps,
 } from 'react-aria-components'
-import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
+import { IconMinus, IconPlus } from '@tabler/icons-react'
 
 function Accordion({ className, ...props }: DisclosureGroupProps) {
   return (
@@ -44,20 +44,19 @@ function AccordionTrigger({
         slot="trigger"
         data-slot="accordion-trigger"
         className={cn(
-          'group/accordion-trigger relative flex flex-1 items-start justify-between rounded-md border border-transparent py-4 text-left text-sm font-medium transition-all outline-none hover:underline focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:after:border-ring disabled:pointer-events-none disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:text-muted-foreground',
+          'group/accordion-trigger relative flex min-h-15 flex-1 items-center justify-between gap-4 rounded-md border border-transparent py-4 text-left text-base font-semibold transition-all outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:after:border-ring disabled:pointer-events-none disabled:opacity-50 sm:text-lg',
           className
         )}
         {...props}
       >
         {children}
-        <IconChevronDown
+        <span
           data-slot="accordion-trigger-icon"
-          className="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden"
-        />
-        <IconChevronUp
-          data-slot="accordion-trigger-icon"
-          className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
-        />
+          className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-primary"
+        >
+          <IconPlus className="pointer-events-none size-4 group-aria-expanded/accordion-trigger:hidden" />
+          <IconMinus className="pointer-events-none hidden size-4 group-aria-expanded/accordion-trigger:inline" />
+        </span>
       </AccordionTriggerPrimitive>
     </AccordionHeaderPrimitive>
   )
