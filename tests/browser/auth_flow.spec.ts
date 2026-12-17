@@ -27,7 +27,7 @@ test.group('Authentication Browser Flow (M2a)', (group) => {
     await page.assertPath('/masuk')
 
     const passwordInput = page.locator('input[name="password"]')
-    const toggleButton = page.locator('button[aria-label="Tampilkan kata sandi"]')
+    const toggleButton = page.locator('button[aria-label*="tampilkan kata sandi"]')
 
     assert.equal(await passwordInput.getAttribute('type'), 'password')
     assert.equal(await toggleButton.getAttribute('aria-pressed'), 'false')
@@ -37,7 +37,7 @@ test.group('Authentication Browser Flow (M2a)', (group) => {
     await toggleButton.click()
     await page.assertPath('/masuk')
     assert.equal(await passwordInput.getAttribute('type'), 'text')
-    const hideButton = page.locator('button[aria-label="Sembunyikan kata sandi"]')
+    const hideButton = page.locator('button[aria-label*="sembunyikan kata sandi"]')
     assert.equal(await hideButton.getAttribute('aria-pressed'), 'true')
 
     // Click toggle again to hide password
