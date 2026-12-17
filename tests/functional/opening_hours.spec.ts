@@ -44,9 +44,9 @@ test.group('Opening hours PUT /admin/pengaturan/jam (OWN-8, GUEST-1)', (group) =
 
     const landing = await client.get('/').withInertia()
     assert.deepEqual(landing.inertiaProps.openingHours.weekly, [
-      'Senin–Jumat 09.00–20.00',
-      'Sabtu 09.00–15.00',
-      'Minggu tutup',
+      { days: 'Senin – Jumat', hours: '09.00 – 20.00' },
+      { days: 'Sabtu', hours: '09.00 – 15.00' },
+      { days: 'Minggu', hours: 'Libur' },
     ])
   })
 

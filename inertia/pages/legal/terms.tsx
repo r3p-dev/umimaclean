@@ -73,7 +73,8 @@ export default function Terms() {
       </LegalSection>
       <LegalSection title="Kontak">
         <p>
-          Pertanyaan atau keluhan: WhatsApp {waDisplay}, {openingHours?.weekly.join(', ')}.
+          Pertanyaan atau keluhan: WhatsApp {waDisplay},{' '}
+          {openingHours?.weekly.map((row) => `${row.days} ${row.hours}`).join(', ')}.
         </p>
       </LegalSection>
     </LegalPage>

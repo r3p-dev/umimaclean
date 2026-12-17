@@ -110,8 +110,8 @@ test.group('Opening hours (OWN-8, GUEST-1)', () => {
 
   test('the week is summarised in runs of equal hours', ({ assert }) => {
     assert.deepEqual(weeklyHours(DEFAULT_OPENING_HOURS), [
-      'Senin–Sabtu 09.00–20.00',
-      'Minggu tutup',
+      { days: 'Senin – Sabtu', hours: '09.00 – 20.00' },
+      { days: 'Minggu', hours: 'Libur' },
     ])
 
     const shortSaturday: OpeningHoursSetting = {
@@ -121,9 +121,9 @@ test.group('Opening hours (OWN-8, GUEST-1)', () => {
       ),
     }
     assert.deepEqual(weeklyHours(shortSaturday), [
-      'Senin–Jumat 09.00–20.00',
-      'Sabtu 09.00–15.00',
-      'Minggu tutup',
+      { days: 'Senin – Jumat', hours: '09.00 – 20.00' },
+      { days: 'Sabtu', hours: '09.00 – 15.00' },
+      { days: 'Minggu', hours: 'Libur' },
     ])
   })
 

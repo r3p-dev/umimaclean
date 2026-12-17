@@ -129,9 +129,11 @@ export function pickupDates(
   return dates
 }
 
-// One line per run of days with the same hours: "Senin–Sabtu 09.00–20.00", "Minggu tutup".
-export function weeklyHours(hours: OpeningHoursSetting) {
-  const lines: string[] = []
+export type WeeklyHoursRow = { days: string; hours: string }
+
+// One row per run of days with the same hours: { days: "Senin – Sabtu", hours: "09.00 – 20.00" }.
+export function weeklyHours(hours: OpeningHoursSetting): WeeklyHoursRow[] {
+  const rows: WeeklyHoursRow[] = []
   const days = [...hours.days].sort((first, second) => first.day - second.day)
   let start = 0
   for (let index = 1; index <= days.length; index++) {
@@ -148,13 +150,12 @@ export function weeklyHours(hours: OpeningHoursSetting) {
     const range =
       first.day === last.day
         ? DAY_NAMES[first.day - 1]
-        : `${DAY_NAMES[first.day - 1]}–${DAY_NAMES[last.day - 1]}`
-    lines.push(
-      first.isOpen
-        ? `${range} ${displayTime(first.opens)}–${displayTime(first.closes)}`
-        : `${range} tutup`
-    )
+        : `${DAY_NAMES[first.day - 1]} – ${DAY_NAMES[last.day - 1]}`
+    rows.push({
+      days: range,
+      hours: first.isOpen ? `${displayTime(first.opens)} – ${displayTime(first.closes)}` : 'Libur',
+    })
     start = index
   }
-  return lines
+  return rows
 }

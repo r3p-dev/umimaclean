@@ -947,3 +947,6 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
   - `sonner.tsx`: toast `rounded-full bg-foreground text-background`
   - `field.tsx`, `label.tsx`: `Label` / `FieldTitle` `text-sm font-semibold`, `FieldDescription` / `FieldError` `text-sm` (`text-destructive` for errors)
   - `empty.tsx`, `alert.tsx`: added via shadcn CLI (`no` new npm packages); `Empty` `rounded-3xl` with `EmptyMedia` `icon` `size-12 rounded-full bg-accent text-primary`; `Alert` `rounded-xl border-0` (`bg-accent text-accent-foreground` default, `bg-destructive/10 text-destructive` destructive)
+- **D147** (2026-12-17): `weeklyHours()` in `app/helpers/opening_hours.ts` returns structured `{ days, hours }[]` rows with `'Libur'` for closed days and spaced en dashes (`'Senin – Sabtu'`, `'09.00 – 20.00'`), M13 stop 2 fix2
+  - **Why:** the redesigned footer renders days (left, muted) and hours (right, semibold) in two columns; parsing display strings in `site_footer.tsx` was fragile. `inertia/pages/legal/terms.tsx` joins the rows into one sentence
+  - **Alternatives:** regex-parsing the formatted strings in `site_footer.tsx` (rejected as fragile)
