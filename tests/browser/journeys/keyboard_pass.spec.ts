@@ -101,13 +101,16 @@ test.group('Accessibility: keyboard pass (NFR-2)', (group) => {
     await page.waitForLoadState('networkidle')
     assert.deepEqual(problemsIn(await tabThrough(page, 30)), [], 'landing')
 
-    // The price list panel is a tab stop of its own; it now shows the focus ring (M12).
+    // Tab from the selected tab moves focus into the price list panel (the add-ons toggle).
     for (const width of [360, 1440]) {
       await page.setViewportSize({ width, height: 800 })
       await page.getByRole('tab').first().focus()
       await page.keyboard.press('Tab')
       const panel = page.getByRole('tabpanel')
-      assert.isTrue(await panel.evaluate((element: any) => element.matches('[data-focus-visible]')))
+      const addonToggle = panel.getByRole('button')
+      assert.isTrue(
+        await addonToggle.evaluate((element: any) => element.matches('[data-focus-visible]'))
+      )
       await saveElementScreenshot(page.locator('#harga'), `landing-pricing-focus-${width}.png`)
     }
 

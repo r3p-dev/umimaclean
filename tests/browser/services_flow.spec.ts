@@ -25,24 +25,20 @@ test.group('Services & Pricing Browser Flow (M3a-fix)', (group) => {
     const page = await visit('/')
     const headings = await page.locator('main h2').allInnerTexts()
     assert.deepEqual(headings, [
-      'Yang kami cuci',
+      'Alamat Anda bisa dijemput?',
+      'Barang yang kami cuci',
       'Cara kerjanya',
-      'Daftar Layanan & Harga',
+      'Layanan & harga',
       'Kata pelanggan',
       'Pertanyaan umum',
+      'Siap dijemput besok?',
     ])
     // The header links follow the same order (M4a-fix4).
     const links = await page
       .getByRole('navigation', { name: 'Navigasi utama' })
       .locator('a[href^="/#"]')
       .allInnerTexts()
-    assert.deepEqual(links, [
-      'Cara Kerja',
-      'Layanan & Harga',
-      'Area Layanan',
-      'Ulasan',
-      'Pertanyaan Umum',
-    ])
+    assert.deepEqual(links, ['Cara Kerja', 'Harga', 'FAQ'])
   })
 
   test('landing page displays pricing section with a tab per item kind (GUEST-1)', async ({
@@ -60,7 +56,7 @@ test.group('Services & Pricing Browser Flow (M3a-fix)', (group) => {
     // Heading exists
     const heading = pricingSection.getByRole('heading', {
       level: 2,
-      name: /Daftar Layanan & Harga/i,
+      name: /Layanan & harga/i,
     })
     assert.isTrue(await heading.isVisible())
 

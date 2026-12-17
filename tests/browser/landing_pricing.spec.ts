@@ -3,7 +3,8 @@ import { AxeBuilder } from '@axe-core/playwright'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { saveElementScreenshot, saveScreenshotLog } from '../helpers/screenshots.js'
 
-const STARTING_FROM_LINE = 'Harga bertanda “mulai dari” dipastikan setelah barang diperiksa.'
+const STARTING_FROM_LINE =
+  'Harga “mulai” dipastikan setelah barang diperiksa, tidak pernah lebih rendah.'
 
 const VIEWPORTS = [
   { name: '360', width: 360, height: 780 },
@@ -70,10 +71,7 @@ test.group('Landing price list (GUEST-1)', (group) => {
 
       const note = section.getByRole('note')
       await note.waitFor({ state: 'visible' })
-      assert.equal(
-        await note.textContent(),
-        'Khusus bawa langsung ke toko: helm tidak bisa dijemput.'
-      )
+      assert.equal(await note.textContent(), 'Helm tidak dijemput, bawa langsung ke toko.')
       assert.isTrue(await section.getByText('Helmet Spa Reguler').isVisible())
       assert.isFalse(await section.getByText(STARTING_FROM_LINE).isVisible())
 

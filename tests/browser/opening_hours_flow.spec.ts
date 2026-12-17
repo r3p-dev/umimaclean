@@ -111,15 +111,15 @@ test.group('Opening hours (OWN-8, GUEST-1)', (group) => {
       const landing = await visit('/')
       await landing.setViewportSize({ width: viewport.width, height: viewport.height })
       await saveScreenshot(landing, `landing-${viewport.name}.png`)
-      const hero = landing.locator('section').first()
+      const footerEl = landing.locator('footer')
       const until = `${endsAt.setLocale('id').toFormat('cccc')} 20.00`
-      assert.include(await hero.innerText(), `Tutup sementara sampai ${until} (Renovasi)`)
-      const footer = await landing.locator('footer').innerText()
+      const footer = await footerEl.innerText()
+      assert.include(footer, `Tutup sementara sampai ${until} (Renovasi)`)
       assert.include(footer, 'Senin–Jumat 08.00–20.00')
       assert.include(footer, 'Sabtu 08.00–15.00')
-      assert.notMatch(`${await hero.innerText()} ${footer}`, /\b(AM|PM)\b/)
+      assert.notMatch(footer, /\b(AM|PM)\b/)
       assert.deepEqual(await axeViolations(landing), [], `Landing axe at ${viewport.name}px`)
-      await saveElementScreenshot(hero, `hero-jam-buka-${viewport.name}.png`)
+      await saveElementScreenshot(footerEl, `footer-jam-buka-${viewport.name}.png`)
 
       logLines.push(
         `jam-buka-${viewport.name}: navigator.language=${language} saturday=${saturdayText} scrollWidth=${settingsScroll} axe=none`

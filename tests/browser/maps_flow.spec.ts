@@ -116,7 +116,7 @@ test.group('Maps (MAP-2, AREA-1, OWN-9, GUEST-1, AREA-4)', (group) => {
 
       const form = page.locator('#cek-area')
       const status = form.getByRole('status')
-      const field = form.getByLabel('Cek dulu, alamat Anda bisa dijemput?')
+      const field = form.getByLabel('Alamat Anda bisa dijemput?')
       await status.getByText('Ketik nama kecamatan untuk mengecek').waitFor()
       // The check runs by itself once typing pauses (D100, M4a-fix3).
       await field.fill('kec. coblong')

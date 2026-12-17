@@ -23,7 +23,7 @@ test.group(
       const page = await visit('/')
       // The form reacts only once React has hydrated the server-rendered page.
       await page.waitForLoadState('networkidle')
-      await page.getByLabel('Cek dulu, alamat Anda bisa dijemput?').fill('Coblong')
+      await page.getByRole('textbox', { name: 'Alamat Anda bisa dijemput?' }).fill('Coblong')
       await page
         .getByRole('status')
         .getByText(/Kec\. Coblong, .* masuk area layanan\./)
