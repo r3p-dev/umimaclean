@@ -115,8 +115,8 @@ test.group('Opening hours (OWN-8, GUEST-1)', (group) => {
       const until = `${endsAt.setLocale('id').toFormat('cccc')} 20.00`
       const footer = await footerEl.innerText()
       assert.include(footer, `Tutup sementara sampai ${until} (Renovasi)`)
-      assert.include(footer, 'Senin–Jumat 08.00–20.00')
-      assert.include(footer, 'Sabtu 08.00–15.00')
+      assert.match(footer, /Senin – Jumat\s+08\.00 – 20\.00/)
+      assert.match(footer, /Sabtu\s+08\.00 – 15\.00/)
       assert.notMatch(footer, /\b(AM|PM)\b/)
       assert.deepEqual(await axeViolations(landing), [], `Landing axe at ${viewport.name}px`)
       await saveElementScreenshot(footerEl, `footer-jam-buka-${viewport.name}.png`)

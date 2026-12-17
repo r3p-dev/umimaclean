@@ -25,7 +25,7 @@ test.group('M13 stop 2: landing and shared footer', (group) => {
     visit,
     assert,
   }) => {
-    const phase = process.env.M13_PHASE === 'before' ? 'before' : 'after'
+    const phase = process.env.M13_PHASE || 'after'
     const recordScreenshots = process.env.M13_CAPTURE === '1'
 
     const page = await visit('/')
@@ -44,7 +44,7 @@ test.group('M13 stop 2: landing and shared footer', (group) => {
       }
     }
 
-    if (phase === 'after') {
+    if (phase !== 'before') {
       assert.deepEqual(await axeViolations(page), [])
     }
 
