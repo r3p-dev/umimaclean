@@ -240,3 +240,74 @@ After:
 - `inertia/components/organisms/landing/{hero,area_band,laundry_items,how_it_works,pricing_section,reviews_section,faq_section,final_cta}.tsx`, `inertia/pages/home.tsx`: alternating section backgrounds, pill `InputGroup` area check (`area_check_form.tsx`), `Carousel` on mobile with `sm:hidden` hint, `Tabs` `variant="pill"` + collapsible add-ons, accessible Google rating (`sr-only` `"Rating 5,0 dari 5"`).
 - Removed unused `inertia/components/atoms/stars.tsx`.
 - Updated test selectors/text where changed by prompt: `landing_pricing.spec.ts`, `opening_hours_flow.spec.ts` (open-now assertions moved to footer), `maps_flow.spec.ts`, `guest_journey.spec.ts`, `services_flow.spec.ts`, `keyboard_pass.spec.ts` (Tab from selected tab focuses the add-ons toggle button inside `tabpanel`).
+
+---
+
+## Stop 2 fix
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Stop 2 fix screenshots (`/` at 360/1440 px, `/syarat` at 360 px) & axe | PASS | `M13_PHASE=fix M13_CAPTURE=1 EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop2-fix-screenshots -- node ace test browser --files tests/browser/m13_stop2_landing.spec.ts` | see below |
+| Landing tests (`landing_pricing`, `opening_hours_flow`, `maps_flow`, `services_flow`, `guest_journey`, `keyboard_pass`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix-landing-tests-v2 -- sh -c '...'` | see below |
+| Look and feel (`look.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix-look -- node ace test browser --files tests/browser/look.spec.ts` | see below |
+| Accessibility on every page (`every_page_axe.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full `npm run check && npm run knip` | PASS | `node scripts/evidence_run.ts M13 stop2-fix-check -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt for `stop2-fix-screenshots` (`tmp/evidence/M13/logs/stop2-fix-screenshots.log`):
+
+```text
+  ✔ landing (/) and /syarat render without overflow at 360 and 1440 (7s)
+❯ Reverted 20 migrations (103 ms)
+
+ PASSED 
+
+Tests  1 passed (1)
+ Time  7s
+
+exit 0
+```
+
+Excerpt for `stop2-fix-look` (`tmp/evidence/M13/logs/stop2-fix-look.log`):
+
+```text
+  ✔ authenticated page /admin/layanan does not scroll sideways at 360 px (1s)
+  ✔ the before and after slider moves with the keyboard (491.29ms)
+❯ Reverted 20 migrations (97 ms)
+
+ PASSED 
+
+Tests  52 passed (52)
+ Time  1m
+
+exit 0
+```
+
+Excerpt for `stop2-fix-axe` (`tmp/evidence/M13/logs/stop2-fix-axe.log`):
+
+```text
+[ success ] Truncated tables successfully
+  ✔ every page route of start/routes.ts was checked (328.18ms)
+❯ Reverted 20 migrations (90 ms)
+
+ PASSED 
+
+Tests  5 passed (5)
+ Time  3m
+
+exit 0
+```
+
+### Screens (Stop 2 fix)
+
+- `/` at 360 px (fix): mobile navbar with logo + `Masuk` only, stacked hero CTA + rating, full-width blue area band, swipe carousels with `aspect-4/5` inset-panel item cards, dark block, `Layanan & harga` on `bg-background` with white card and primary link add-on toggle, `Kata pelanggan` on `bg-card`, `Pertanyaan umum` on `bg-background`, blue `FinalCta`, white footer with 2-col `Jam buka` box (`tmp/evidence/M13/screenshots/m13-stop2-fix-landing-360.png`)
+- `/` at 1440 px (fix): desktop navbar, 1-row hero CTA + rating, full-width blue area band, 3-col `aspect-4/5` inset-panel item cards, 4-col dark block, `Layanan & harga` on `bg-background` with white card + primary link add-on toggle, `Kata pelanggan` on `bg-card` with 3 reviews in 1 row, `Pertanyaan umum` on `bg-background`, blue `FinalCta` on `bg-background`, white footer with 2-col `Jam buka` box (`tmp/evidence/M13/screenshots/m13-stop2-fix-landing-1440.png`)
+- `/syarat` at 360 px (fix): legal page with mobile navbar (logo + `Masuk`) and updated footer (`tmp/evidence/M13/screenshots/m13-stop2-fix-syarat-360.png`)
+
+### Remaining differences vs design files
+
+- **Area band**: live site shows the one-line `role="status"` hint below the pill input (`Ketik nama kecamatan...`) required by `GUEST-1` / `D100` for accessibility; mockup omits it.
+- **Kata pelanggan**: desktop shows 3 real reviews from `GOOGLE_REVIEWS` (including emoji in Totoro's review); phone carousel keeps all 6 reviews.
+- **Pertanyaan umum**: keeps the lead line, `"Tanya lewat WhatsApp →"` link, and all 9 questions from the codebase; mockup shows 6 questions without the lead/WhatsApp link.
+- **Footer**: keeps the Wikimedia Commons photo credit line required by `GUEST-1` and the open-now status line below the `Jam buka` box.
