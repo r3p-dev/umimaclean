@@ -449,3 +449,88 @@ exit 0
 - `inertia/components/organisms/site_footer.tsx`: `<dl className="grid grid-cols-[auto_1fr] ...">` for `Jam buka` (`dt` `text-foreground/80`, `dd` `font-semibold tabular-nums` or `text-muted-foreground` for `Libur`) and removed open-now status line.
 - `tests/browser/opening_hours_flow.spec.ts`: dropped landing open-now assertion; kept weekly hours and `/admin/pengaturan/toko` assertions.
 - `tests/browser/m13_stop2_landing.spec.ts`: added element screenshots and `getBoundingClientRect` measurements for `#cek-area` and `footer`.
+
+---
+
+## Stop 2 fix4 (footer Akun column + centered bottom row)
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Footer screenshots at 360/1440 px (`m13_stop2_landing.spec.ts`) | PASS | `M13_PHASE=fix4 M13_CAPTURE=1 EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop2-fix4-footer-v3 -- node ace test browser --files tests/browser/m13_stop2_landing.spec.ts` | `PASS exit=0` |
+| `guest_journey`, `keyboard_pass`, `look.spec.ts`, `every_page_axe.spec.ts` | PASS | `stop2-fix4-tests`, `stop2-fix4-look`, `stop2-fix4-axe` | `PASS exit=0` |
+
+- `footer` at 360 px (fix4): `Masuk tim Umima` under `Akun` column, centered copyright in bottom row (`tmp/evidence/M13/screenshots/m13-stop2-fix4-footer-360.png`)
+- `footer` at 1440 px (fix4): `Masuk tim Umima` under `Akun` column, centered copyright in bottom row (`tmp/evidence/M13/screenshots/m13-stop2-fix4-footer-1440.png`)
+
+---
+
+## Stop 3: Legal, Auth, and Error Pages
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Legal, auth (including `/verifikasi` & `/kata-sandi-baru` via flow), unlock, and 404/500 at 360/1440 px & axe | PASS | `M13_PHASE=after M13_CAPTURE=1 EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop3-after-v2 -- node ace test browser --files tests/browser/m13_stop3_guest.spec.ts` | see below |
+| Affected tests (`auth_flow`, `guest_journey`, `keyboard_pass`) | PASS | `node scripts/evidence_run.ts M13 stop3-tests -- sh -c '...'` | see below |
+| Look and feel (`look.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop3-look -- node ace test browser --files tests/browser/look.spec.ts` | see below |
+| Accessibility on every page (`every_page_axe.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop3-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full `npm run check && npm run knip` | PASS | `node scripts/evidence_run.ts M13 stop3-check -- sh -c 'npm run check && npm run knip'` | see below |
+
+Excerpt for `stop3-after-v2` (`tmp/evidence/M13/logs/stop3-after-v2.log`):
+
+```text
+[ success ] Truncated tables successfully
+  ✔ legal, auth (including /verifikasi and /kata-sandi-baru via flow), unlock, and error pages render cleanly at 360 and 1440 (17s)
+❯ Reverted 20 migrations (97 ms)
+
+ PASSED 
+
+Tests  1 passed (1)
+ Time  17s
+
+exit 0
+```
+
+Excerpt for `stop3-look` (`tmp/evidence/M13/logs/stop3-look.log`):
+
+```text
+  ✔ authenticated page /admin/layanan does not scroll sideways at 360 px (1s)
+  ✔ the before and after slider moves with the keyboard (442.65ms)
+❯ Reverted 20 migrations (102 ms)
+
+ PASSED 
+
+Tests  52 passed (52)
+ Time  1m
+
+exit 0
+```
+
+Excerpt for `stop3-axe` (`tmp/evidence/M13/logs/stop3-axe.log`):
+
+```text
+[ success ] Truncated tables successfully
+  ✔ every page route of start/routes.ts was checked (338.86ms)
+❯ Reverted 20 migrations (95 ms)
+
+ PASSED 
+
+Tests  5 passed (5)
+ Time  3m
+
+exit 0
+```
+
+### Screens (Stop 3)
+
+Before (`m13-stop3-before-*.png`) and after (`m13-stop3-after-*.png`) at 360 and 1440 px:
+
+- `/syarat`, `/privasi` (360, 1440): `PublicLayout` with `max-w-180`, pill switcher (`Syarat layanan | Kebijakan privasi`), centered header, justified body, `Kontak` card, footer with `Dibuat oleh r3p.dev` (`tmp/evidence/M13/screenshots/m13-stop3-after-syarat-360.png`, `1440.png`, `privasi-360.png`, `1440.png`)
+- `/masuk`, `/staf/masuk`, `/daftar`, `/verifikasi`, `/lupa-kata-sandi`, `/kata-sandi-baru`, `/pesanan/:id` unlock (360, 1440): `AuthLayout` with `bg-sidebar` `basis-[48%]` panel on `lg:` and `max-w-110` form column, `+62` phone input, `"Lihat"` password toggle, 6-box `h-15` OTP input, `Alert` when WhatsApp is off, centered `"Kembali ke beranda"` (`tmp/evidence/M13/screenshots/m13-stop3-after-{masuk,staf-masuk,daftar,verifikasi,lupa-kata-sandi,kata-sandi-baru,pesanan-unlock}-{360,1440}.png`)
+- `/_preview/404`, `/_preview/500` (360, 1440): `Empty` pattern on `bg-background` with `size-12 rounded-full bg-accent text-primary` icon, `h1`, description, and `Kembali ke beranda` button (`tmp/evidence/M13/screenshots/m13-stop3-after-{404,500}-{360,1440}.png`)
+
+### Remaining differences vs design files
+
+- **Legal**: `/syarat` keeps unnumbered `h2` headings from existing copy (prompt: "The text stays as it is"); `Kontak` card uses real store WhatsApp/hours formatting.
+- **Auth**: dashed `Pratinjau` strip omitted (design-only tool). `Nama lengkap` uses `rounded-xl` `Input` per Stop 1 (`input` primitive) while `+62` and password `InputGroup` use `rounded-full` per Stop 1 (`input_group` primitive). Password toggle `aria-label` is `"Lihat — tampilkan kata sandi"` / `"Tutup — sembunyikan kata sandi"` for WCAG `label-content-name-mismatch`. OTP page keeps the `Alert` info note and `ttlMinutes` from server props.
+- **Footer**: bottom row includes centered `"Dibuat oleh r3p.dev"` per owner instruction.
