@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { IconEye, IconEyeOff } from '@tabler/icons-react'
 import { Field, FieldDescription, FieldError, FieldLabel } from '~/components/ui/field'
 import {
   InputGroup,
@@ -48,7 +47,7 @@ export default function PasswordInput({
   return (
     <Field data-invalid={error ? true : undefined} className={className}>
       {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
-      <InputGroup className="h-12">
+      <InputGroup className="h-12 px-1.5 py-0">
         <InputGroupInput
           id={id}
           name={name || id}
@@ -60,21 +59,23 @@ export default function PasswordInput({
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="h-full pr-1.5"
+          className="h-full pr-1.5 pl-3"
           required={required}
           autoFocus={autoFocus}
         />
-        <InputGroupAddon align="inline-end" className="pr-1">
+        <InputGroupAddon align="inline-end" className="pr-0">
           <InputGroupButton
             type="button"
-            size="icon"
+            size="sm"
             variant="ghost"
-            aria-label={isVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+            aria-label={
+              isVisible ? 'Tutup — sembunyikan kata sandi' : 'Lihat — tampilkan kata sandi'
+            }
             aria-pressed={isVisible}
             onPress={toggleVisibility}
-            className="text-muted-foreground hover:text-foreground"
+            className="h-9 rounded-full bg-muted px-3 text-xs font-semibold text-foreground/80 hover:bg-muted/80"
           >
-            {isVisible ? <IconEyeOff className="size-5" /> : <IconEye className="size-5" />}
+            {isVisible ? 'Tutup' : 'Lihat'}
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>

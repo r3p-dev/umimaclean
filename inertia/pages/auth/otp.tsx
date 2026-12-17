@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Form, Link } from '@adonisjs/inertia/react'
 import { router, usePage } from '@inertiajs/react'
-import { IconArrowLeft, IconDeviceMobile } from '@tabler/icons-react'
+import { IconChevronLeft, IconDeviceMobile } from '@tabler/icons-react'
 import CsrfField from '~/components/atoms/csrf_field'
 import OtpInput from '~/components/molecules/otp_input'
 import SeoHead from '~/components/molecules/seo_head'
 import CaptchaWidget from '~/components/molecules/captcha_widget'
 import AuthLayout from '~/components/templates/auth_layout'
+import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { PROFILE_ROUTES, type ProfileArea } from '~/lib/navigation/profile_links'
 import { useResendTimer } from '~/lib/shared/countdown'
@@ -85,19 +86,23 @@ export default function OtpPage({
         title="Verifikasi WhatsApp"
         description="Verifikasi kode OTP 6 digit yang dikirim via WhatsApp untuk melanjutkan."
       />
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      <p className="mt-1 text-base text-muted-foreground">
-        Masukkan 6 digit kode yang kami kirim via WhatsApp ke{' '}
-        <strong className="font-semibold text-foreground">{maskedPhone}</strong>. Kode berlaku{' '}
-        {ttlMinutes} menit.
-      </p>
-
-      <div className="mt-4 flex items-center gap-3 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-        <IconDeviceMobile className="size-5 shrink-0 text-primary" />
-        <span>Kode masuk ke WhatsApp di ponsel Anda dari nomor resmi Umima Clean.</span>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl leading-tight font-bold tracking-tight lg:text-4xl">{title}</h1>
+        <p className="text-base text-muted-foreground">
+          Masukkan 6 digit kode yang kami kirim via WhatsApp ke{' '}
+          <strong className="font-semibold text-foreground">{maskedPhone}</strong>. Kode berlaku{' '}
+          {ttlMinutes} menit.
+        </p>
       </div>
 
-      <Form route="otp.verify" className="mt-6 flex flex-col gap-5">
+      <Alert>
+        <IconDeviceMobile aria-hidden="true" className="size-5" />
+        <AlertDescription>
+          Kode masuk ke WhatsApp di ponsel Anda dari nomor resmi Umima Clean.
+        </AlertDescription>
+      </Alert>
+
+      <Form route="otp.verify" className="flex flex-col gap-4.5">
         {({ processing }) => (
           <>
             <CsrfField />
@@ -157,8 +162,9 @@ export default function OtpPage({
 
             <Button
               type="submit"
+              size="lg"
               isDisabled={code.length < 6 || isLocked || processing}
-              className="mt-2 h-14 text-base"
+              className="w-full"
             >
               {processing ? 'Memverifikasi…' : submitLabel}
             </Button>
@@ -168,9 +174,9 @@ export default function OtpPage({
 
       <Link
         route="home"
-        className="mt-8 inline-flex min-h-11 items-center gap-2 self-start text-sm text-foreground/80 hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1 self-center text-sm font-semibold text-foreground/80 hover:text-foreground"
       >
-        <IconArrowLeft className="size-4.5" />
+        <IconChevronLeft aria-hidden="true" className="size-4.5" />
         Kembali ke beranda
       </Link>
     </>

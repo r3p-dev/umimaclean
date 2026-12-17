@@ -1,11 +1,12 @@
 import { Form, Link } from '@adonisjs/inertia/react'
 import { usePage } from '@inertiajs/react'
-import { IconArrowLeft, IconBrandWhatsapp } from '@tabler/icons-react'
+import { IconBrandWhatsapp, IconChevronLeft } from '@tabler/icons-react'
 import CsrfField from '~/components/atoms/csrf_field'
 import PhoneInput from '~/components/molecules/phone_input'
 import SeoHead from '~/components/molecules/seo_head'
 import CaptchaWidget from '~/components/molecules/captcha_widget'
 import AuthLayout from '~/components/templates/auth_layout'
+import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { useCaptcha } from '~/lib/shared/captcha'
 
@@ -27,15 +28,19 @@ export default function ForgotPassword() {
             : 'Hubungi admin Umima Clean untuk membantu mengatur ulang kata sandi akun Anda.'
         }
       />
-      <h1 className="text-3xl font-bold tracking-tight">Lupa Kata Sandi</h1>
-      <p className="mt-1 text-base text-muted-foreground">
-        {whatsappEnabled
-          ? 'Masukkan nomor WhatsApp akun Anda. Kami kirim kode verifikasi untuk membuat kata sandi baru.'
-          : 'Verifikasi otomatis via WhatsApp sedang tidak aktif. Hubungi admin untuk mengatur ulang kata sandi akun Anda.'}
-      </p>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl leading-tight font-bold tracking-tight lg:text-4xl">
+          Lupa Kata Sandi
+        </h1>
+        <p className="text-base text-muted-foreground">
+          {whatsappEnabled
+            ? 'Masukkan nomor WhatsApp akun Anda. Kami kirim kode verifikasi untuk membuat kata sandi baru.'
+            : 'Verifikasi otomatis via WhatsApp sedang tidak aktif. Hubungi admin untuk mengatur ulang kata sandi akun Anda.'}
+        </p>
+      </div>
 
       {whatsappEnabled ? (
-        <Form route="password_reset.store" className="mt-8 flex flex-col gap-5">
+        <Form route="password_reset.store" className="flex flex-col gap-4.5">
           {({ errors, processing }) => (
             <>
               <CsrfField />
@@ -62,27 +67,33 @@ export default function ForgotPassword() {
                 </div>
               )}
 
-              <Button type="submit" isDisabled={processing} className="mt-2 h-14 text-base">
+              <Button type="submit" size="lg" isDisabled={processing} className="w-full">
                 {processing ? 'Mengirim kode…' : 'Kirim Kode'}
               </Button>
             </>
           )}
         </Form>
       ) : (
-        <div className="mt-8 flex flex-col gap-3">
-          <a
-            href={adminWhatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ className: 'h-14 w-full gap-2 text-base' })}
-          >
-            <IconBrandWhatsapp className="size-5" />
-            Hubungi admin
-          </a>
-        </div>
+        <Alert>
+          <IconBrandWhatsapp aria-hidden="true" className="size-5" />
+          <AlertDescription className="flex flex-col gap-3">
+            <span>
+              Hubungi admin Umima Clean via WhatsApp untuk mengatur ulang kata sandi Anda.
+            </span>
+            <a
+              href={adminWhatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: 'lg', className: 'w-full' })}
+            >
+              <IconBrandWhatsapp aria-hidden="true" className="size-5" />
+              Hubungi admin
+            </a>
+          </AlertDescription>
+        </Alert>
       )}
 
-      <div className="mt-6 flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+      <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
         <p>
           Ingat kata sandi Anda?{' '}
           <Link route="session.create" className="font-semibold text-primary hover:underline">
@@ -93,9 +104,9 @@ export default function ForgotPassword() {
 
       <Link
         route="home"
-        className="mt-8 inline-flex min-h-11 items-center gap-2 self-start text-sm text-foreground/80 hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1 self-center text-sm font-semibold text-foreground/80 hover:text-foreground"
       >
-        <IconArrowLeft className="size-4.5" />
+        <IconChevronLeft aria-hidden="true" className="size-4.5" />
         Kembali ke beranda
       </Link>
     </>

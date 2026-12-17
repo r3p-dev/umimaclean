@@ -1,6 +1,6 @@
 import { Form, Link } from '@adonisjs/inertia/react'
+import { IconChevronLeft } from '@tabler/icons-react'
 import CsrfField from '~/components/atoms/csrf_field'
-import { IconArrowLeft } from '@tabler/icons-react'
 import PasswordInput from '~/components/molecules/password_input'
 import PhoneInput from '~/components/molecules/phone_input'
 import SeoHead from '~/components/molecules/seo_head'
@@ -15,12 +15,14 @@ export default function Login() {
         title="Masuk Pelanggan"
         description="Masuk ke akun Umima Clean untuk memesan penjemputan dan memantau status pesanan sepatu, tas, dan helm Anda."
       />
-      <h1 className="text-3xl font-bold tracking-tight">Masuk ke Umima Clean</h1>
-      <p className="mt-1 text-base text-muted-foreground">
-        Masuk menggunakan nomor WhatsApp dan kata sandi Anda.
-      </p>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl leading-tight font-bold tracking-tight lg:text-4xl">
+          Masuk ke Umima.Clean
+        </h1>
+        <p className="text-base text-muted-foreground">Pakai nomor WhatsApp dan kata sandi kamu.</p>
+      </div>
 
-      <Form route="session.store" className="mt-8 flex flex-col gap-5">
+      <Form route="session.store" className="flex flex-col gap-4.5">
         {({ errors, processing }) => (
           <>
             <CsrfField />
@@ -40,33 +42,33 @@ export default function Login() {
               error={errors.password}
               required
             />
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <Checkbox id="rememberMe" name="rememberMe" value="true">
                 Ingat saya
               </Checkbox>
               <Link
                 route="password_reset.create"
-                className="text-sm font-semibold text-primary hover:underline"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
               >
                 Lupa kata sandi?
               </Link>
             </div>
-            <Button type="submit" isDisabled={processing} className="mt-2 h-14 text-base">
+            <Button type="submit" size="lg" isDisabled={processing} className="w-full">
               {processing ? 'Memproses…' : 'Masuk'}
             </Button>
           </>
         )}
       </Form>
 
-      <div className="mt-6 flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+      <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
         <p>
           Belum punya akun?{' '}
           <Link route="register.create" className="font-semibold text-primary hover:underline">
-            Daftar sekarang
+            Daftar
           </Link>
         </p>
         <p>
-          Staf operasional atau pemilik?{' '}
+          Staf atau owner?{' '}
           <Link route="session.createStaff" className="font-semibold text-primary hover:underline">
             Masuk di sini
           </Link>
@@ -75,9 +77,9 @@ export default function Login() {
 
       <Link
         route="home"
-        className="mt-8 inline-flex min-h-11 items-center gap-2 self-start text-sm text-foreground/80 hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1 self-center text-sm font-semibold text-foreground/80 hover:text-foreground"
       >
-        <IconArrowLeft className="size-4.5" />
+        <IconChevronLeft aria-hidden="true" className="size-4.5" />
         Kembali ke beranda
       </Link>
     </>

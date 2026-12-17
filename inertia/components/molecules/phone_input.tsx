@@ -72,8 +72,11 @@ export default function PhoneInput({
   return (
     <Field data-invalid={error ? true : undefined} className={className}>
       {label && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
-      <InputGroup className="h-12">
-        <InputGroupAddon align="inline-start" className="text-muted-foreground font-medium pl-3">
+      <InputGroup className="h-12 px-1.5 py-0">
+        <InputGroupAddon
+          align="inline-start"
+          className="border-r border-border pr-3 pl-3 text-sm font-semibold text-foreground/80"
+        >
           +62
         </InputGroupAddon>
         <InputGroupInput
@@ -88,7 +91,7 @@ export default function PhoneInput({
           aria-describedby={error ? `${id}-error` : undefined}
           value={displayValue}
           onChange={handleChange}
-          className="h-full"
+          className="h-full px-3"
           required={required}
           autoFocus={autoFocus}
         />

@@ -2,14 +2,12 @@ import type { ComponentType, SVGProps } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 import {
   IconClipboardCheck,
-  IconMessage,
   IconReceipt,
   IconRoute,
   IconTruckDelivery,
   IconWashMachine,
 } from '@tabler/icons-react'
 import Logo from '~/components/atoms/logo'
-import { STORE_CONTACT } from '~/lib/store/contact'
 
 type Benefit = { icon: ComponentType<SVGProps<SVGSVGElement>>; title: string; text: string }
 
@@ -35,17 +33,17 @@ const CUSTOMER: { headline: string; benefits: Benefit[] } = {
 }
 
 const STAFF: typeof CUSTOMER = {
-  headline: 'Aplikasi staf dan dasbor owner Umima Clean.',
+  headline: 'Aplikasi staf dan dasbor owner.',
   benefits: [
     {
       icon: IconRoute,
       title: 'Jemput & antar',
-      text: 'Antrean tugas, rute, dan foto bukti dalam satu tempat.',
+      text: 'Antrean tugas, rute, dan foto bukti di satu tempat.',
     },
     {
       icon: IconWashMachine,
       title: 'Proses di workshop',
-      text: 'Periksa barang, tentukan layanan, dan pantau pencucian.',
+      text: 'Periksa barang, tentukan layanan, pantau pencucian.',
     },
     {
       icon: IconReceipt,
@@ -59,35 +57,35 @@ export default function AuthBrandPanel({ isStaff = false }: { isStaff?: boolean 
   const content = isStaff ? STAFF : CUSTOMER
 
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col justify-between bg-foreground px-16 py-12 text-background lg:flex">
-      <Link route="home" className="self-start rounded-sm">
+    // basis-[48%] matches the approved desktop split; min-h fills the viewport minus lg:p-3.
+    <aside className="sticky top-3 hidden min-h-[calc(100dvh-1.5rem)] basis-[48%] shrink-0 flex-col justify-between gap-10 self-start rounded-4xl bg-sidebar px-14 py-12 text-sidebar-foreground lg:flex">
+      <Link route="home" className="self-start rounded-xl bg-card px-3.5 py-2.5">
         <Logo />
       </Link>
-      <div className="flex max-w-xl flex-col gap-9">
-        <p className="text-5xl leading-none font-bold tracking-tight">{content.headline}</p>
-        <ul className="flex flex-col gap-7">
+      <div className="flex max-w-lg flex-col gap-8">
+        <p className="text-4xl leading-none font-bold tracking-tight text-sidebar-accent-foreground xl:text-5xl">
+          {content.headline}
+        </p>
+        <ul className="flex flex-col gap-5">
           {content.benefits.map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex gap-3.5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-card text-foreground">
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sidebar-accent-foreground"
+              >
                 <Icon className="size-5" />
               </span>
-              <span className="flex flex-col gap-1">
-                <span className="text-lg leading-snug font-semibold">{title}</span>
-                <span className="text-base text-background/70">{text}</span>
+              <span className="flex flex-col gap-0.5">
+                <span className="text-base font-semibold text-sidebar-accent-foreground">
+                  {title}
+                </span>
+                <span className="text-sm text-sidebar-foreground">{text}</span>
               </span>
             </li>
           ))}
         </ul>
       </div>
-      <a
-        href={STORE_CONTACT.whatsappUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex min-h-11 items-center gap-2 self-start text-sm text-background/70 hover:text-background"
-      >
-        <IconMessage className="size-4.5" />
-        Butuh bantuan? Chat WhatsApp Umima Clean.
-      </a>
+      <span className="text-xs text-sidebar-foreground/80">Bandung Raya · jemput & antar</span>
     </aside>
   )
 }

@@ -71,7 +71,7 @@ export default function Terms() {
           </li>
         </LegalList>
       </LegalSection>
-      <LegalSection title="Kontak">
+      <LegalSection title="Kontak" variant="card">
         <p>
           Pertanyaan atau keluhan: WhatsApp {waDisplay},{' '}
           {openingHours?.weekly.map((row) => `${row.days} ${row.hours}`).join(', ')}.

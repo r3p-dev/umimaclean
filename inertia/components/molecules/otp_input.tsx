@@ -87,7 +87,7 @@ export default function OtpInput({
           onPaste={handlePaste}
           onFocus={(event) => event.target.select()}
           className={cn(
-            'flex h-13 w-full min-w-0 items-center justify-center rounded-lg border border-input bg-card p-0 text-center font-mono text-xl font-bold text-foreground transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-14 sm:text-2xl disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground',
+            'flex h-15 w-full min-w-0 items-center justify-center rounded-xl border border-input bg-card p-0 text-center font-mono text-2xl font-bold text-foreground transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground',
             isInvalid &&
               'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20'
           )}
