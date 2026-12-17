@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { saveScreenshot } from '#tests/helpers/screenshots'
+import { saveElementScreenshot, saveScreenshot } from '#tests/helpers/screenshots'
 import { axeViolations, seedShopWithoutOrders } from './journeys/journey_helpers.js'
 
 const WIDTHS = [360, 1440] as const
@@ -41,6 +41,29 @@ test.group('M13 stop 2: landing and shared footer', (group) => {
       }
       if (recordScreenshots) {
         await saveScreenshot(page, `m13-stop2-${phase}-landing-${width}.png`)
+        await saveElementScreenshot(
+          page.locator('#cek-area'),
+          `m13-stop2-${phase}-area-${width}.png`
+        )
+        await saveElementScreenshot(
+          page.locator('footer'),
+          `m13-stop2-${phase}-footer-${width}.png`
+        )
+        const metrics = await page.evaluate(`(() => {
+          const pill = document.querySelector('#cek-area [data-slot="input-group"]').getBoundingClientRect()
+          const inputEl = document.getElementById('area-name')
+          const input = inputEl.getBoundingClientRect()
+          const padLeft = parseFloat(getComputedStyle(inputEl).paddingLeft)
+          const btn = document.querySelector('#cek-area button[type="submit"]').getBoundingClientRect()
+          return {
+            width: window.innerWidth,
+            pillHeight: pill.height,
+            inputTextStartFromPillLeft: (input.left - pill.left) + padLeft,
+            btnRightGapFromPillRight: pill.right - btn.right,
+            btnHeight: btn.height,
+          }
+        })()`)
+        console.log('AREA_PILL_METRICS', JSON.stringify(metrics))
       }
     }
 

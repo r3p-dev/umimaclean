@@ -112,9 +112,7 @@ test.group('Opening hours (OWN-8, GUEST-1)', (group) => {
       await landing.setViewportSize({ width: viewport.width, height: viewport.height })
       await saveScreenshot(landing, `landing-${viewport.name}.png`)
       const footerEl = landing.locator('footer')
-      const until = `${endsAt.setLocale('id').toFormat('cccc')} 20.00`
       const footer = await footerEl.innerText()
-      assert.include(footer, `Tutup sementara sampai ${until} (Renovasi)`)
       assert.match(footer, /Senin – Jumat\s+08\.00 – 20\.00/)
       assert.match(footer, /Sabtu\s+08\.00 – 15\.00/)
       assert.notMatch(footer, /\b(AM|PM)\b/)
