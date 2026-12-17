@@ -132,6 +132,8 @@ test.group('Walk-in browser flow (STAFF-12, STAFF-13, STAFF-15)', (group) => {
     await page.getByRole('button', { name: 'Simpan & buat tagihan' }).click()
     await page.waitForURL(new RegExp(`/staf/transaksi/${created.id}/bayar$`))
     await page.getByText('Bayar Tunai').waitFor({ state: 'visible' })
+    // Toasts animate in; axe reads colors mid-fade otherwise.
+    await page.waitForTimeout(400)
     assert.deepEqual(await axeViolations(page), [])
 
     for (const vp of VIEWPORTS) {

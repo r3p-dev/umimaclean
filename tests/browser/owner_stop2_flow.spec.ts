@@ -77,6 +77,8 @@ test.group('Owner Stop 2 Browser Flow (OWN-3, MSG-1.5)', (group) => {
     await page.locator('[data-slot="dialog-content"]').waitFor({ state: 'detached' })
     await page.waitForLoadState('networkidle')
     await page.assertExists('text=Dibatalkan')
+    // Toasts animate in; axe reads colors mid-fade otherwise.
+    await page.waitForTimeout(400)
 
     const detailAxe = await new AxeBuilder({ page }).analyze()
     assert.deepEqual(detailAxe.violations, [])
