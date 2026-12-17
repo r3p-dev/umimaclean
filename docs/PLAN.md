@@ -70,7 +70,7 @@ Guest part in three stops (stop and wait for confirmation after each):
 - **Stop 2 (landing `/`, `GUEST-1`):** restyle `site_header`, `site_footer` and `organisms/landing/` top to bottom.
 - **Stop 3 (legal, auth and error pages):** restyle `/syarat`, `/privasi`, `/masuk`, `/daftar`, `/verifikasi`, `/lupa-kata-sandi`, `/kata-sandi-baru`, `/staf/masuk`, `/pesanan/:id` unlock, and 404/500 error pages.
 
-**Handoff** (2026-12-17): M13 Stop 1 and Stop 2 (+ Stop 2 fix) done (landing `/`, `site_header`, `site_footer` aligned with approved designs; `m13_stop2_landing.spec.ts`, `look.spec.ts`, `every_page_axe.spec.ts`, `check`, `knip` passed). Next: wait for owner confirmation, then Stop 3 (legal, auth, and error pages). Open owner items from v1.0.0 remain (Belibayar IP whitelist + sandbox check, PostGIS 3.7 upgrade of the dev server, first go-live run).
+**Handoff** (2026-12-17): M13 Stop 1 and Stop 2 (+ Stop 2 fix & fix2, D147) done. Next: wait for owner confirmation, then Stop 3 (legal, auth, and error pages). Open owner items from v1.0.0 remain (Belibayar IP whitelist + sandbox check, PostGIS 3.7 upgrade of the dev server, first go-live run).
 
 M12 history:
 

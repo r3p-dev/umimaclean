@@ -311,3 +311,75 @@ exit 0
 - **Kata pelanggan**: desktop shows 3 real reviews from `GOOGLE_REVIEWS` (including emoji in Totoro's review); phone carousel keeps all 6 reviews.
 - **Pertanyaan umum**: keeps the lead line, `"Tanya lewat WhatsApp →"` link, and all 9 questions from the codebase; mockup shows 6 questions without the lead/WhatsApp link.
 - **Footer**: keeps the Wikimedia Commons photo credit line required by `GUEST-1` and the open-now status line below the `Jam buka` box.
+
+---
+
+## Stop 2 fix2
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Stop 2 fix2 screenshots (`/` at 360/1440 px, `/syarat` at 360 px) & axe | PASS | `M13_PHASE=fix2 M13_CAPTURE=1 EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop2-fix2-screenshots -- node ace test browser --files tests/browser/m13_stop2_landing.spec.ts` | see below |
+| Affected unit/functional/browser tests (`opening_hours`, `opening_hours_flow`, `maps_flow`, `guest_journey`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix2-tests -- sh -c '...'` | see below |
+| Look and feel (`look.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix2-look -- node ace test browser --files tests/browser/look.spec.ts` | see below |
+| Accessibility on every page (`every_page_axe.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop2-fix2-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full `npm run check && npm run knip` | PASS | `node scripts/evidence_run.ts M13 stop2-fix2-check -- sh -c 'npm run check && npm run knip'` | see below |
+| D147 recorded for structured `weeklyHours()` rows | decision recorded | `docs/ARCHITECTURE.md` §7 (D147) | — |
+
+Excerpt for `stop2-fix2-screenshots` (`tmp/evidence/M13/logs/stop2-fix2-screenshots.log`):
+
+```text
+[ success ] Truncated tables successfully
+  ✔ landing (/) and /syarat render without overflow at 360 and 1440 (7s)
+❯ Reverted 20 migrations (104 ms)
+
+ PASSED 
+
+Tests  1 passed (1)
+ Time  7s
+
+exit 0
+```
+
+Excerpt for `stop2-fix2-look` (`tmp/evidence/M13/logs/stop2-fix2-look.log`):
+
+```text
+  ✔ authenticated page /admin/layanan does not scroll sideways at 360 px (1s)
+  ✔ the before and after slider moves with the keyboard (534.53ms)
+❯ Reverted 20 migrations (209 ms)
+
+ PASSED 
+
+Tests  52 passed (52)
+ Time  1m
+
+exit 0
+```
+
+Excerpt for `stop2-fix2-axe` (`tmp/evidence/M13/logs/stop2-fix2-axe.log`):
+
+```text
+[ success ] Truncated tables successfully
+  ✔ every page route of start/routes.ts was checked (335.36ms)
+❯ Reverted 20 migrations (99 ms)
+
+ PASSED 
+
+Tests  5 passed (5)
+ Time  3m
+
+exit 0
+```
+
+### Screens (Stop 2 fix2)
+
+- `/` at 360 px (fix2): compact blue area band with white-ring pill input and `sr-only` idle hint, stacked vertical inset panel on mobile item cards, 2-col `Jam buka` box from structured `weeklyHours()` rows, dynamic copyright year (`tmp/evidence/M13/screenshots/m13-stop2-fix2-landing-360.png`)
+- `/` at 1440 px (fix2): compact blue area band (`text-xl sm:text-2xl` heading, white-ring pill input, `sr-only` idle hint), 3-col item cards with side-by-side inset panel, 2-col `Jam buka` box, dynamic copyright year (`tmp/evidence/M13/screenshots/m13-stop2-fix2-landing-1440.png`)
+- `/syarat` at 360 px (fix2): legal page with `Kontak` joining structured `weeklyHours()` rows and updated footer (`tmp/evidence/M13/screenshots/m13-stop2-fix2-syarat-360.png`)
+
+### Code tour & decisions (Stop 2 fix2)
+
+- **D147**: `app/helpers/opening_hours.ts` (`weeklyHours()`) now returns `{ days, hours }[]` with `'Libur'` and spaced en dashes; `site_footer.tsx` renders the rows directly and uses `new Date().getFullYear()` for the copyright year; `inertia/pages/legal/terms.tsx` joins the rows; `tests/unit/opening_hours.spec.ts` and `tests/functional/opening_hours.spec.ts` updated.
+- `inertia/components/organisms/landing/area_band.tsx`, `inertia/components/molecules/area_check_form.tsx`: compact `py-8 sm:py-10` band, white-ring pill input, `sr-only` idle hint until 3+ characters are typed.
+- `inertia/components/organisms/landing/laundry_items.tsx`: mobile (`< sm`) inset panel stacks name, description, and tag vertically.
