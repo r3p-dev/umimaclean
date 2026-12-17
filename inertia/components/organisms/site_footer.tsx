@@ -114,22 +114,15 @@ export default function SiteFooter() {
               <IconClock aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
               Jam buka
             </h2>
-            <ul className="flex flex-col gap-1.5 rounded-xl bg-background p-3.5 text-sm">
+            {/* Hours sit right after the day label instead of stretching to the right edge. */}
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-background px-4 py-3.5 text-sm">
               {openingHours?.weekly.map((row) => (
-                <li key={row.days} className="flex items-baseline justify-between gap-4">
-                  <span className="text-muted-foreground">{row.days}</span>
-                  <span className="shrink-0 font-semibold text-foreground tabular-nums">
-                    {row.hours}
-                  </span>
-                </li>
+                <div key={row.days} className="contents">
+                  <dt className="text-foreground/80">{row.days}</dt>
+                  <dd className="font-semibold text-foreground tabular-nums">{row.hours}</dd>
+                </div>
               ))}
-            </ul>
-            {openingHours && (
-              <p className="text-sm font-medium text-foreground">
-                {openingHours.status.label}
-                {openingHours.status.note && ` (${openingHours.status.note})`}
-              </p>
-            )}
+            </dl>
           </div>
 
           <div className="lg:col-span-2">

@@ -7,12 +7,8 @@ import {
 } from '@tabler/icons-react'
 import type { Registry } from '@generated/registry/schema'
 import { urlFor } from '~/client'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '~/components/ui/input_group'
+import { Button } from '~/components/ui/button'
+import { InputGroup, InputGroupInput } from '~/components/ui/input_group'
 import { Label } from '~/components/ui/label'
 
 type CheckResponse = Registry['area.check']['types']['response']
@@ -113,7 +109,7 @@ export default function AreaCheckForm() {
       <Label htmlFor="area-name" className="sr-only">
         Alamat Anda bisa dijemput?
       </Label>
-      <InputGroup className="border-card ring-2 ring-card">
+      <InputGroup variant="borderless">
         <InputGroupInput
           id="area-name"
           value={name}
@@ -125,11 +121,11 @@ export default function AreaCheckForm() {
           autoComplete="off"
           maxLength={60}
           enterKeyHint="search"
-          className="text-foreground"
+          className="h-11 rounded-full px-3.5 text-base text-foreground"
         />
-        <InputGroupAddon align="inline-end" className="pr-0">
-          <InputGroupButton type="submit">Cek</InputGroupButton>
-        </InputGroupAddon>
+        <Button type="submit" variant="inverse" className="px-5.5 font-semibold">
+          Cek
+        </Button>
       </InputGroup>
       <p
         role="status"
