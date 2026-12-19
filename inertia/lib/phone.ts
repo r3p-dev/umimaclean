@@ -54,3 +54,9 @@ export function formatPhone(phone: string): string {
   }
   return `+62 ${local.slice(0, 3)} ${local.slice(3, 7)} ${local.slice(7, 11)} ${local.slice(11)}`
 }
+
+// The way people write a number here: 0821-1122-3344.
+export function formatPhoneDisplay(e164: string): string {
+  const local = e164.startsWith('62') ? '0' + e164.slice(2) : e164
+  return local.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3')
+}

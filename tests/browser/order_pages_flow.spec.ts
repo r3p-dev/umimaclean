@@ -173,6 +173,7 @@ test.group('Customer order list, detail and cancel (CUST-7, CUST-8, CUST-9)', (g
     await page.getByRole('heading', { name: awaiting.number() }).waitFor()
     await page.getByText('Dijemput dari Rumah').waitFor()
     await page.getByText('Diantar ke Kantor').waitFor()
+    assert.equal(await page.getByText(`${customer.fullName} · 0821-1122-3344`).count(), 2)
     await page.getByText('Nike · Air Force 1').waitFor()
 
     if (recordEvidence) {

@@ -30,6 +30,7 @@ import {
   whatsappOrderLink,
   type OrderStatus,
 } from '~/lib/order_status'
+import { formatPhoneDisplay } from '~/lib/phone'
 import { ItemKindLabel } from '~/lib/service_enums'
 import { useLiveReload } from '~/lib/use_live_reload'
 
@@ -116,7 +117,17 @@ function statusNote(
   }
 }
 
-type TransportRow = { key: string; isStore: boolean; title: string; text: string }
+type TransportRow = {
+  key: string
+  isStore: boolean
+  title: string
+  text: string
+  contact?: string
+}
+
+function contactOf(address: OrderDetail['addresses'][number]) {
+  return `${address.recipientName} · ${formatPhoneDisplay(address.recipientPhone)}`
+}
 
 function transportRows(
   order: OrderDetail,
@@ -149,6 +160,7 @@ function transportRows(
       isStore: false,
       title: `Dijemput dari ${pickup.label}`,
       text: [pickup.addressText, schedule].filter(Boolean).join(' · '),
+      contact: contactOf(pickup),
     })
   }
 
@@ -176,6 +188,12 @@ function transportRows(
       isStore: false,
       title: `Diantar ke ${delivery.label}`,
       text: `${delivery.addressText} · ${progress}`,
+      contact: [
+        contactOf(delivery),
+        completed && order.deliveredToName && `Diterima ${order.deliveredToName}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     })
   }
 
@@ -495,6 +513,11 @@ export default function CustomerOrderShow({
                           <span className="text-sm leading-snug wrap-break-word text-muted-foreground">
                             {row.text}
                           </span>
+                          {row.contact && (
+                            <span className="text-sm leading-snug wrap-break-word text-muted-foreground">
+                              {row.contact}
+                            </span>
+                          )}
                         </span>
                       </li>
                     )

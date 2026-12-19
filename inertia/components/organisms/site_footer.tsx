@@ -3,6 +3,7 @@ import { Link } from '@adonisjs/inertia/react'
 import { usePage } from '@inertiajs/react'
 import { IconBrandInstagram, IconBrandWhatsapp, IconClock, IconMapPin } from '@tabler/icons-react'
 import Logo from '~/components/atoms/logo'
+import { formatPhoneDisplay } from '~/lib/phone'
 
 const LINK =
   'inline-flex min-h-11 items-center text-sm text-foreground/80 hover:text-foreground hover:underline'
@@ -11,11 +12,6 @@ const SOCIAL_LINKS = {
   mapsUrl: 'https://maps.app.goo.gl/uRvrkrqYF3Eu8UXS6',
   instagram: '@umima.clean',
   instagramUrl: 'https://www.instagram.com/umima.clean',
-}
-
-function formatPhoneDisplay(e164: string): string {
-  const local = e164.startsWith('62') ? '0' + e164.slice(2) : e164
-  return local.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3')
 }
 
 function FooterColumn({ id, title, children }: { id: string; title: string; children: ReactNode }) {
