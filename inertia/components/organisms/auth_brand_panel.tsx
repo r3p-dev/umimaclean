@@ -59,8 +59,11 @@ export default function AuthBrandPanel({ isStaff = false }: { isStaff?: boolean 
   return (
     // basis-[48%] matches the approved desktop split; min-h fills the viewport minus lg:p-3.
     <aside className="sticky top-3 hidden min-h-[calc(100dvh-1.5rem)] basis-[48%] shrink-0 flex-col justify-between gap-10 self-start rounded-4xl bg-sidebar px-14 py-12 text-sidebar-foreground lg:flex">
-      <Link route="home" className="self-start rounded-xl bg-card px-3.5 py-2.5">
-        <Logo />
+      <Link
+        route="home"
+        className="self-start rounded-sm text-sidebar-accent-foreground outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring focus-visible:ring-offset-4 focus-visible:ring-offset-sidebar"
+      >
+        <Logo className="h-9" />
       </Link>
       <div className="flex max-w-lg flex-col gap-8">
         <p className="text-4xl leading-none font-bold tracking-tight text-sidebar-accent-foreground xl:text-5xl">
