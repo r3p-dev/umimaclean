@@ -14,7 +14,7 @@ export default function CustomerLayout({
     <div className="flex min-h-screen flex-col bg-background">
       <CustomerHeader active={active} />
       {/* The bottom padding keeps the last content above the phone tab bar. */}
-      <main className="flex-1 pb-24 sm:pb-12">{children}</main>
+      <main className="flex-1 pb-24 sm:pb-16">{children}</main>
       <CustomerTabBar active={active} />
       <FlashToasts />
     </div>

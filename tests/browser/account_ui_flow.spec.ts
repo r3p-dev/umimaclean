@@ -139,35 +139,6 @@ test.group('Signing out and dashboard cards (D107)', (group) => {
     }
   })
 
-  test('a customer opens the account menu in the header for Profil and Keluar', async ({
-    visit,
-    browserContext,
-    assert,
-  }) => {
-    const customer = await User.query().where('role', Role.CUSTOMER).firstOrFail()
-    await browserContext.loginAs(customer)
-    for (const viewport of VIEWPORTS) {
-      const page = await visit('/beranda')
-      await page.setViewportSize({ width: viewport.width, height: viewport.height })
-      await page
-        .getByRole('button', { name: new RegExp(`^${customer.fullName}\\s*,\\s*menu akun$`) })
-        .click()
-      await page.getByRole('menuitem', { name: 'Profil' }).waitFor()
-      // Wait for the opening animation to finish before the screenshot.
-      await page.locator('[data-slot="dropdown-menu-content"]:not([data-entering])').waitFor()
-      assert.equal(await page.getByRole('menuitem', { name: 'Keluar' }).count(), 1)
-      await saveScreenshot(page, `menu-akun-${viewport.name}.png`)
-      await page.keyboard.press('Escape')
-    }
-
-    const page = await visit('/beranda')
-    await page
-      .getByRole('button', { name: new RegExp(`^${customer.fullName}\\s*,\\s*menu akun$`) })
-      .click()
-    await page.getByRole('menuitem', { name: 'Profil' }).click()
-    await page.waitForURL('**/profil')
-  })
-
   test('the staff queue and the owner summary use the same stat card', async ({
     visit,
     browserContext,

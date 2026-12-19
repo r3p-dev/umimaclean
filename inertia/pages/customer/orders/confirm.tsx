@@ -183,7 +183,7 @@ export default function OrderConfirm({
 
       <form
         onSubmit={placeOrder}
-        className="sticky bottom-16 z-20 -mx-5 border-t border-border bg-card px-5 py-4 sm:static sm:mx-0 sm:mt-2 sm:border-0 sm:bg-transparent sm:p-0"
+        className="sticky bottom-18 z-20 -mx-5 border-t border-border bg-card px-5 py-4 sm:static sm:mx-0 sm:mt-2 sm:border-0 sm:bg-transparent sm:p-0"
       >
         <input type="hidden" name="requestKey" value={requestKey} />
         <Button type="submit" isDisabled={isPlacing} className="h-12 w-full text-base">

@@ -555,7 +555,7 @@ export default function OrderCreate({
           Layanan dan harga ditentukan tim kami setelah barang diperiksa.
         </Note>
 
-        <div className="sticky bottom-16 z-20 -mx-5 border-t border-border bg-card px-5 py-4 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+        <div className="sticky bottom-18 z-20 -mx-5 border-t border-border bg-card px-5 py-4 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
           <Button
             type="submit"
             isDisabled={!canProceed || isSubmitting}
