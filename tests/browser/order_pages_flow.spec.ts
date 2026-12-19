@@ -122,7 +122,7 @@ test.group('Customer order list, detail and cancel (CUST-7, CUST-8, CUST-9)', (g
     await browserContext.loginAs(customer)
 
     const page = await visit('/pesanan')
-    await page.getByRole('heading', { name: 'Riwayat' }).waitFor()
+    await page.getByRole('heading', { name: 'Riwayat pesanan' }).waitFor()
     await page
       .getByRole('link', { name: awaiting.number() })
       .and(page.locator(':visible'))
@@ -156,7 +156,7 @@ test.group('Customer order list, detail and cancel (CUST-7, CUST-8, CUST-9)', (g
       .and(page.locator(':visible'))
       .waitFor()
 
-    // Open in_cleaning order: no cancel button, shows WhatsApp link.
+    // Open in_cleaning order: no cancel button, shows the WhatsApp link.
     await page
       .getByRole('link', { name: new RegExp(inCleaning.number()) })
       .and(page.locator(':visible'))
@@ -164,9 +164,7 @@ test.group('Customer order list, detail and cancel (CUST-7, CUST-8, CUST-9)', (g
     await page.waitForURL(`**/pesanan/${inCleaning.id}`)
     await page.getByRole('heading', { name: inCleaning.number() }).waitFor()
     assert.equal(await page.getByRole('button', { name: 'Batalkan Pesanan' }).count(), 0)
-    const waHref = await page
-      .getByRole('link', { name: 'Hubungi kami di WhatsApp' })
-      .getAttribute('href')
+    const waHref = await page.getByRole('link', { name: 'Tanya via WhatsApp' }).getAttribute('href')
     assert.include(waHref ?? '', 'https://wa.me/')
     assert.include(waHref ?? '', inCleaning.number())
 
