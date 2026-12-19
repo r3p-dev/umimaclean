@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { IconEye, IconEyeOff } from '@tabler/icons-react'
 import { Field, FieldDescription, FieldError, FieldLabel } from '~/components/ui/field'
 import {
   InputGroup,
@@ -63,19 +64,20 @@ export default function PasswordInput({
           required={required}
           autoFocus={autoFocus}
         />
-        <InputGroupAddon align="inline-end" className="pr-0">
+        <InputGroupAddon align="inline-end" className="pr-0 has-[>button]:mr-0">
           <InputGroupButton
-            type="button"
-            size="sm"
+            size="icon-sm"
             variant="ghost"
-            aria-label={
-              isVisible ? 'Tutup — sembunyikan kata sandi' : 'Lihat — tampilkan kata sandi'
-            }
+            aria-label={isVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
             aria-pressed={isVisible}
             onPress={toggleVisibility}
-            className="h-9 rounded-full bg-muted px-3 text-xs font-semibold text-foreground/80 hover:bg-muted/80"
+            className="size-9 text-muted-foreground"
           >
-            {isVisible ? 'Tutup' : 'Lihat'}
+            {isVisible ? (
+              <IconEyeOff aria-hidden="true" className="size-5" />
+            ) : (
+              <IconEye aria-hidden="true" className="size-5" />
+            )}
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
