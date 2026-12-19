@@ -12,8 +12,8 @@ export default function OwnerProfileEdit() {
       <OwnerPageHeader title="Ubah profil" />
       <div className="flex max-w-2xl flex-col gap-4">
         <BackLink area="admin" to="show" />
-        <ProfileDetailsCard area="admin" />
-        <PasswordForm />
+        <ProfileDetailsCard area="admin" heading={<h2>Data diri</h2>} />
+        <PasswordForm heading={<h2>Ubah kata sandi</h2>} />
       </div>
     </>
   )

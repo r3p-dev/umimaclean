@@ -1,8 +1,8 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { profileArea, profileRoute } from '#helpers/profile_route'
-import CustomerAddress from '#models/customer_address'
 import AccountService from '#services/account_service'
+import AddressService from '#services/address_service'
 import { updateProfileValidator } from '#validators/profile_validator'
 
 // The Profil pages of every role share these actions; only the page and its layout differ (D108).
@@ -14,25 +14,29 @@ const PAGES = {
 
 @inject()
 export default class ProfileController {
-  constructor(protected accountService: AccountService) {}
+  constructor(
+    protected accountService: AccountService,
+    protected addressService: AddressService
+  ) {}
 
   async show(ctx: HttpContext) {
     const area = profileArea(ctx)
     if (area === 'customer') {
-      const addresses = await CustomerAddress.query()
-        .where('user_id', ctx.auth.getUserOrFail().id)
-        .select('label', 'is_primary')
-      const primary = addresses.find((address) => address.isPrimary)
       return ctx.inertia.render(PAGES.customer.show, {
-        addressCount: addresses.length,
-        primaryLabel: primary?.label ?? null,
+        addressCount: await this.addressService.countAddresses(ctx.auth.getUserOrFail()),
       })
     }
     return ctx.inertia.render(PAGES[area].show, {})
   }
 
   async edit(ctx: HttpContext) {
-    return ctx.inertia.render(PAGES[profileArea(ctx)].edit, {})
+    const area = profileArea(ctx)
+    if (area === 'customer') {
+      return ctx.inertia.render(PAGES.customer.edit, {
+        addressCount: await this.addressService.countAddresses(ctx.auth.getUserOrFail()),
+      })
+    }
+    return ctx.inertia.render(PAGES[area].edit, {})
   }
 
   async update(ctx: HttpContext) {

@@ -31,25 +31,20 @@ export function AccountIdentityCard({ children }: { children?: ReactNode }) {
   )
 }
 
-export function PasswordForm() {
+export function PasswordForm({ heading }: { heading: ReactNode }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <h2>Ubah kata sandi</h2>
-        </CardTitle>
-        <CardDescription className="text-base">
-          Setelah diganti, perangkat lain harus masuk lagi.
-        </CardDescription>
+        <CardTitle className="text-lg">{heading}</CardTitle>
       </CardHeader>
       <Form
         route="account_security.update_password"
         options={{ preserveScroll: true }}
         resetOnSuccess
-        className="flex flex-col gap-5"
+        errorBag="passwordChange"
       >
         {({ errors, processing }) => (
-          <CardContent className="gap-5">
+          <CardContent className="gap-4">
             <CsrfField />
             <PasswordInput
               id="currentPassword"
@@ -73,8 +68,12 @@ export function PasswordForm() {
               error={errors.passwordConfirmation}
               required
             />
-            <Button type="submit" isDisabled={processing} className="h-11 text-base sm:self-start">
-              {processing ? 'Menyimpan…' : 'Ubah Kata Sandi'}
+            <Button
+              type="submit"
+              isDisabled={processing}
+              className="h-12 self-start px-6 font-semibold"
+            >
+              {processing ? 'Menyimpan…' : 'Ubah kata sandi'}
             </Button>
           </CardContent>
         )}

@@ -24,6 +24,7 @@ test.group('Profile pages (CUST-12, OWN-13, STAFF-16, ACC-4)', (group) => {
 
     response.assertStatus(200)
     response.assertInertiaComponent('customer/profile/show')
+    response.assertInertiaPropsContains({ addressCount: 0 })
   })
 
   test('customer opens the edit page (CUST-12)', async ({ client }) => {
@@ -33,6 +34,7 @@ test.group('Profile pages (CUST-12, OWN-13, STAFF-16, ACC-4)', (group) => {
 
     response.assertStatus(200)
     response.assertInertiaComponent('customer/profile/edit')
+    response.assertInertiaPropsContains({ addressCount: 0 })
   })
 
   test('customer changes their name (CUST-12)', async ({ client, assert }) => {

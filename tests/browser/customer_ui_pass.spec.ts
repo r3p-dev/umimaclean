@@ -151,11 +151,11 @@ test.group('Customer UI pass: /beranda states and /profil', (group) => {
       await page.setViewportSize({ width: 1280, height: 720 })
     }
 
-    // /profil: no "Perangkat yang masuk" card, shows addresses & password tiles + Keluar.
+    // /profil: no "Perangkat yang masuk" card, shows the account sections with the number of addresses.
     await page.goto('/profil')
-    await page.getByRole('heading', { name: 'Profil' }).waitFor()
+    await page.getByRole('heading', { name: 'Profil', level: 1 }).waitFor()
     assert.equal(await page.getByText('Perangkat yang masuk').count(), 0)
-    await page.getByText('Atur alamat').waitFor()
+    await page.getByText('3 alamat tersimpan').waitFor()
 
     if (recordEvidence) {
       for (const viewport of VIEWPORTS) {

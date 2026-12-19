@@ -4,6 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import { errors as vineErrors } from '@vinejs/vine'
 import { profileArea, profileRoute } from '#helpers/profile_route'
 import AccountService from '#services/account_service'
+import AddressService from '#services/address_service'
 import OtpService from '#services/otp_service'
 import WhatsAppService from '#services/whatsapp_service'
 import { changePhoneValidator } from '#validators/profile_validator'
@@ -21,11 +22,18 @@ export default class PhoneChangeController {
   constructor(
     protected otpService: OtpService,
     protected accountService: AccountService,
-    protected whatsapp: WhatsAppService
+    protected whatsapp: WhatsAppService,
+    protected addressService: AddressService
   ) {}
 
   async edit(ctx: HttpContext) {
-    return ctx.inertia.render(PAGES[profileArea(ctx)], {})
+    const area = profileArea(ctx)
+    if (area === 'customer') {
+      return ctx.inertia.render(PAGES.customer, {
+        addressCount: await this.addressService.countAddresses(ctx.auth.getUserOrFail()),
+      })
+    }
+    return ctx.inertia.render(PAGES[area], {})
   }
 
   async store(ctx: HttpContext) {

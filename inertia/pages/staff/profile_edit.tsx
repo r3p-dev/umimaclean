@@ -12,8 +12,8 @@ export default function StaffProfileEdit() {
       <StaffTopBar title="Ubah profil" />
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-6">
         <BackLink area="staff" to="show" />
-        <ProfileDetailsCard area="staff" />
-        <PasswordForm />
+        <ProfileDetailsCard area="staff" heading={<h2>Data diri</h2>} />
+        <PasswordForm heading={<h2>Ubah kata sandi</h2>} />
       </div>
     </>
   )

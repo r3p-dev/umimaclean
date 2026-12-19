@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react'
 import { Head } from '@inertiajs/react'
-import { PasswordForm } from '~/components/organisms/account_security'
-import { BackLink, ProfileDetailsCard } from '~/components/organisms/profile_forms'
+import { ProfileDetailsCard } from '~/components/organisms/profile_forms'
+import AccountLayout from '~/components/templates/account_layout'
 import CustomerLayout from '~/components/templates/customer_layout'
+import { customerAccountItems, customerProfileLink } from '~/lib/navigation/customer_links'
 
-export default function ProfileEdit() {
+export default function ProfileEdit({ addressCount }: { addressCount: number }) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 pt-6 lg:pt-10">
-      <Head title="Ubah Profil" />
-      <BackLink area="customer" to="show" />
-      <h1 className="text-3xl font-bold tracking-tight">Ubah profil</h1>
+    <AccountLayout
+      items={customerAccountItems(addressCount)}
+      active="data-diri"
+      back={customerProfileLink()}
+    >
+      <Head title="Data Diri" />
+      <h2 className="text-2xl leading-tight font-bold tracking-tight">Data diri</h2>
       <ProfileDetailsCard area="customer" />
-      <PasswordForm />
-    </div>
+    </AccountLayout>
   )
 }
 
