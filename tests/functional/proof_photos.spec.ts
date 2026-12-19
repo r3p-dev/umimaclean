@@ -7,6 +7,7 @@ import { DateTime } from 'luxon'
 import { OrderStatus } from '#enums/order_status_enum'
 import { PhotoKind } from '#enums/photo_kind_enum'
 import { Role } from '#enums/role_enum'
+import { UNLOCKED_ORDERS_SESSION_KEY } from '#helpers/unlocked_orders'
 import Order from '#models/order'
 import User from '#models/user'
 import ProofPhotoService from '#services/proof_photo_service'
@@ -28,7 +29,7 @@ test.group('Proof photos route (PHOTO-2)', (group) => {
     await rm(new ProofPhotoService().storageRoot(), { recursive: true, force: true })
   })
 
-  test('serves proof photo only to owning customer, staff, and owner', async ({
+  test('serves a proof photo only to staff, owner, the customer and an unlocked session (PHOTO-2, GUEST-4)', async ({
     client,
     assert,
   }) => {
@@ -79,15 +80,36 @@ test.group('Proof photos route (PHOTO-2)', (group) => {
       size: VALID_JPEG.length,
     } as unknown as MultipartFile)
 
-    // Guest is redirected to login.
-    const guestRes = await client.get(`/foto-bukti/${photo.id}`).redirects(0)
-    guestRes.assertStatus(302)
+    const otherOrder = await Order.create({
+      userId: otherCustomer.id,
+      status: OrderStatus.PICKED_UP,
+      requestKey: 'photo-route-2',
+    })
+    const url = `/foto-bukti/${photo.id}`
 
-    // Another customer is refused (403).
-    const otherRes = await client.get(`/foto-bukti/${photo.id}`).loginAs(otherCustomer)
-    otherRes.assertStatus(403)
-    // Bouncer's English "Access denied" never reaches the user (NFR-6, D138).
-    assert.notInclude(otherRes.text(), 'Access denied')
+    // A guest, a guest who unlocked a different order and another customer all get the answer of a
+    // photo that does not exist.
+    const missing = await client.get('/foto-bukti/999999').accept('json')
+    missing.assertStatus(404)
+    const refusals = [
+      await client.get(url).accept('json').redirects(0),
+      await client
+        .get(url)
+        .accept('json')
+        .withSession({ [UNLOCKED_ORDERS_SESSION_KEY]: [otherOrder.id] }),
+      await client.get(url).accept('json').loginAs(otherCustomer),
+    ]
+    for (const refused of refusals) {
+      refused.assertStatus(404)
+      assert.equal(refused.body().message, missing.body().message)
+    }
+
+    const unlocked = await client
+      .get(url)
+      .withSession({ [UNLOCKED_ORDERS_SESSION_KEY]: [order.id] })
+    unlocked.assertStatus(200)
+    unlocked.assertHeader('content-type', 'image/jpeg')
+    unlocked.assertHeader('cache-control', 'private, max-age=3600')
 
     // Owning customer, staff, and owner can view it.
     for (const viewer of [customer, staff, owner]) {

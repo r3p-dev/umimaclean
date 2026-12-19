@@ -380,7 +380,7 @@ test.group(
       refused.assertInertiaComponent('customer/orders/unlock')
       assert.notProperty(refused.inertiaProps, 'order')
 
-      // An unlocked guest gets the bill; photos are for signed-in users only.
+      // An unlocked guest gets the same bill and photos.
       const unlock = await client
         .post(`/pesanan/${order.id}/unlock`)
         .withInertia()
@@ -392,7 +392,7 @@ test.group(
       guest.assertInertiaComponent('customer/orders/show')
       const guestDetail = guest.inertiaProps.order as typeof detail
       assert.equal(guestDetail.billTotal, 70_000)
-      assert.deepEqual(guestDetail.photos, [])
+      assert.deepEqual(guestDetail.photos, detail.photos)
     })
 
     test('POST /pesanan/:id/batal cancels awaiting_pickup with reason and sends no message (CUST-8, ORD-4)', async ({

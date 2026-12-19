@@ -6,8 +6,8 @@ import { PhotoKindLabel } from '#enums/photo_kind_enum'
 import { ServiceType } from '#enums/service_type_enum'
 import type Order from '#models/order'
 
-// For orders loaded by `OrderTrackingController.show`: the current bill with its lines and the paid
-// payment. Photos are loaded for the order's owner only (PHOTO-2).
+// For orders loaded by `OrderTrackingController.show`: the current bill with its lines, the paid
+// payment and the photos that still have a file (PHOTO-3).
 export default class OrderDetailTransformer extends BaseTransformer<Order> {
   toObject() {
     const bill = this.resource.bills[0] ?? null
@@ -47,6 +47,7 @@ export default class OrderDetailTransformer extends BaseTransformer<Order> {
           type: item.type ?? '',
           size: item.size ?? '',
         })),
+      deliveredToName: this.resource.deliveredToName,
       billTotal: bill?.total ?? null,
       paidMethod: payment ? PaymentMethodLabel[payment.method as PaymentMethod] : null,
       billedItems: bill
@@ -67,7 +68,7 @@ export default class OrderDetailTransformer extends BaseTransformer<Order> {
                 })),
             }))
         : [],
-      photos: (this.resource.photos ?? []).map((photo) => ({
+      photos: this.resource.photos.map((photo) => ({
         id: photo.id,
         kindLabel: PhotoKindLabel[photo.kind],
         createdAt: photo.createdAt.toISO()!,

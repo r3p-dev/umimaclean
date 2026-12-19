@@ -148,7 +148,7 @@ Rules for every account, whatever the role.
 ## 9. Photos (`PHOTO`)
 
 - **PHOTO-1** Proof photo kinds: pickup, intake (walk-in), washing, delivery. JPG/PNG/WebP up to 8 MB, taken with the device camera in the app.
-- **PHOTO-2** Photos are stored outside the public folder and shown only to signed-in users allowed to see that order.
+- **PHOTO-2** Photos are stored outside the public folder and shown only to staff, the owner, the order's customer, and a session that unlocked the order with its 4 digits (`guest.md` GUEST-4); nobody else.
 - **PHOTO-3** Photo files older than **90 days** are deleted by a scheduled job; the record stays so the timeline still shows a photo was taken.
 
 ## 10. Scheduled jobs

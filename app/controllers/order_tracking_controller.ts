@@ -27,13 +27,12 @@ export default class OrderTrackingController {
       .preload('payments', (payments) =>
         payments.where('status', PaymentStatus.PAID).orderBy('id', 'desc')
       )
+      .preload('photos', (photos) =>
+        photos.whereNull('pruned_at').orderBy('created_at', 'asc').orderBy('id', 'asc')
+      )
       .first()
 
     if (order && auth.user?.role === Role.CUSTOMER && order.userId === auth.user.id) {
-      // PHOTO-2: the photo route serves signed-in users only, so a guest gets no photo ids.
-      await order.load('photos', (photos) =>
-        photos.whereNull('pruned_at').orderBy('created_at', 'asc').orderBy('id', 'asc')
-      )
       return inertia.render('customer/orders/show', {
         order: OrderDetailTransformer.transform(order),
         isOwner: true,
