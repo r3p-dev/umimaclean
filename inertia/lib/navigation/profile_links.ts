@@ -9,6 +9,7 @@ export const PROFILE_ROUTES = {
     update: 'customer.profile.update',
     phone: 'customer.phone.edit',
     phoneStore: 'customer.phone.store',
+    password: 'customer.password.edit',
   },
   staff: {
     show: 'staff.profile',
@@ -16,6 +17,7 @@ export const PROFILE_ROUTES = {
     update: 'staff.profile.update',
     phone: 'staff.phone.edit',
     phoneStore: 'staff.phone.store',
+    password: 'staff.password.edit',
   },
   admin: {
     show: 'admin.profile',
@@ -23,5 +25,6 @@ export const PROFILE_ROUTES = {
     update: 'admin.profile.update',
     phone: 'admin.phone.edit',
     phoneStore: 'admin.phone.store',
+    password: 'admin.password.edit',
   },
 } as const satisfies Record<ProfileArea, Record<string, string>>

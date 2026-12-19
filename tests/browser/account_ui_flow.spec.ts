@@ -86,6 +86,14 @@ test.group('Signing out and dashboard cards (D107)', (group) => {
           assert.isTrue(isBeside || isBelow, `name and Ubah overlap at ${viewport.name}px`)
         }
         await signOutButton(page, profile.role).waitFor()
+        // On a phone a customer's /profil is only the menu, so no section is the current one (D151).
+        if (profile.role === Role.CUSTOMER) {
+          const current = page.getByRole('navigation', { name: 'Pengaturan akun' })
+          assert.equal(
+            await current.locator('[aria-current="page"]').count(),
+            viewport.width >= 768 ? 1 : 0
+          )
+        }
         // Staff and owner also find it at the bottom of the desktop side nav.
         if (profile.role !== Role.CUSTOMER && viewport.width >= 1024) {
           assert.equal(
@@ -112,7 +120,7 @@ test.group('Signing out and dashboard cards (D107)', (group) => {
     await saveScreenshotLog('profil-screenshots.log', logLines)
   })
 
-  test('the edit and phone pages look the same for every role (D108)', async ({
+  test('the edit, phone and password pages look the same for every role (D108)', async ({
     visit,
     browserContext,
     assert,
@@ -124,13 +132,14 @@ test.group('Signing out and dashboard cards (D107)', (group) => {
       for (const [suffix, shot] of [
         ['/ubah', 'ubah'],
         ['/nomor', 'nomor'],
+        ['/kata-sandi', 'kata-sandi'],
       ] as const) {
         for (const viewport of VIEWPORTS) {
           const page = await visit(`${profile.path}${suffix}`)
           await page.setViewportSize({ width: viewport.width, height: viewport.height })
           await page.waitForLoadState('networkidle')
-          if (suffix === '/nomor') {
-            await page.locator('#phone-current-password').waitFor()
+          if (suffix !== '/ubah') {
+            await page.locator('input[name="currentPassword"]').waitFor()
           } else {
             await page.getByRole('link', { name: 'Ganti nomor WhatsApp' }).waitFor()
           }

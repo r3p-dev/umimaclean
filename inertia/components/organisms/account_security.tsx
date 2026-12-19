@@ -31,17 +31,13 @@ export function AccountIdentityCard({ children }: { children?: ReactNode }) {
   )
 }
 
-export function PasswordForm({ heading }: { heading: ReactNode }) {
+export function PasswordForm() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">{heading}</CardTitle>
-      </CardHeader>
       <Form
         route="account_security.update_password"
         options={{ preserveScroll: true }}
         resetOnSuccess
-        errorBag="passwordChange"
       >
         {({ errors, processing }) => (
           <CardContent className="gap-4">

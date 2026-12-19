@@ -137,12 +137,52 @@ test.group('Profile pages (CUST-12, OWN-13, STAFF-16, ACC-4)', (group) => {
     }
   })
 
+  test('each role opens its own password page; a guest and a wrong role are refused (ACC-4, ACC-6)', async ({
+    client,
+  }) => {
+    const customer = await createUser('6281200000111', Role.CUSTOMER)
+    const staff = await createUser('6281200000112', Role.STAFF)
+    const owner = await createUser('6281200000113', Role.ADMIN)
+
+    for (const { url, page, user, stranger, signIn } of [
+      {
+        url: '/profil/kata-sandi',
+        page: 'customer/profile/password',
+        user: customer,
+        stranger: staff,
+        signIn: '/masuk',
+      },
+      {
+        url: '/staf/profil/kata-sandi',
+        page: 'staff/profile_password',
+        user: staff,
+        stranger: customer,
+        signIn: '/staf/masuk',
+      },
+      {
+        url: '/admin/profil/kata-sandi',
+        page: 'admin/profile_password',
+        user: owner,
+        stranger: staff,
+        signIn: '/staf/masuk',
+      },
+    ] as const) {
+      const response = await client.get(url).loginAs(user).withInertia()
+      response.assertStatus(200)
+      response.assertInertiaComponent(page)
+      const asGuest = await client.get(url)
+      asGuest.assertRedirectsTo(signIn)
+      const asStranger = await client.get(url).loginAs(stranger)
+      asStranger.assertStatus(403)
+    }
+  })
+
   test('every role is refused on the profile pages it does not belong to', async ({ client }) => {
     const customer = await createUser('6281200000107', Role.CUSTOMER)
     const staff = await createUser('6281200000108', Role.STAFF)
     const owner = await createUser('6281200000109', Role.ADMIN)
 
-    for (const url of ['/profil', '/profil/ubah', '/profil/nomor']) {
+    for (const url of ['/profil', '/profil/ubah', '/profil/nomor', '/profil/kata-sandi']) {
       const asGuest = await client.get(url)
       asGuest.assertRedirectsTo('/masuk')
       const asStaff = await client.get(url).loginAs(staff)

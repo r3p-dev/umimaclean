@@ -83,8 +83,10 @@ test.group('Account security in the browser (ACC-4, ACC-5, CUST-13)', (group) =>
       await current.page.getByRole('button', { name: 'Keluar dari perangkat lain' }).count(),
       0
     )
-    // The password form sits on Ubah profil, as for customers (D108).
-    await current.page.goto('/staf/profil/ubah')
+    // The password has its own page, opened from Ubah profil (D151).
+    await current.page.getByRole('link', { name: 'Ubah' }).click()
+    await current.page.getByRole('link', { name: 'Kata sandi' }).click()
+    await current.page.waitForURL('**/staf/profil/kata-sandi')
     await current.page.locator('input[name="currentPassword"]').fill('password123')
     await current.page.locator('input[name="password"]').fill('newpassword456')
     await current.page.locator('input[name="passwordConfirmation"]').fill('newpassword456')
@@ -123,7 +125,7 @@ test.group('Account security in the browser (ACC-4, ACC-5, CUST-13)', (group) =>
     await current.page.waitForLoadState('networkidle')
     await current.page.locator('input[name="phone"]').fill('081200000599')
     // The number is the sign-in identity: the current password comes first (D108).
-    await current.page.locator('#phone-current-password').fill('password123')
+    await current.page.locator('input[name="currentPassword"]').fill('password123')
     await current.page.getByRole('button', { name: 'Kirim kode' }).click()
     await current.page.waitForURL('**/verifikasi')
     await current.page.getByRole('heading', { name: 'Verifikasi Nomor Baru' }).waitFor()
@@ -143,41 +145,6 @@ test.group('Account security in the browser (ACC-4, ACC-5, CUST-13)', (group) =>
 
     await other.context.close()
     await current.context.close()
-  })
-
-  test('on /profil/nomor a wrong password shows only under the form that was sent (D150)', async ({
-    visit,
-    browserContext,
-    assert,
-  }) => {
-    await browserContext.loginAs(
-      await User.create({
-        fullName: 'Rina Wulandari',
-        phone: '6281200000504',
-        password: 'password123',
-        role: Role.CUSTOMER,
-        isActive: true,
-      })
-    )
-    const phoneError = '#phone-current-password-error'
-    const passwordError = '#currentPassword-error'
-
-    const page = await visit('/profil/nomor')
-    await page.waitForLoadState('networkidle')
-    await page.locator('input[name="phone"]').fill('081200000597')
-    await page.locator('#phone-current-password').fill('wrong-password')
-    await page.getByRole('button', { name: 'Kirim kode' }).click()
-    await page.locator(phoneError).waitFor()
-    assert.equal(await page.locator(passwordError).count(), 0)
-
-    await page.goto('/profil/nomor')
-    await page.waitForLoadState('networkidle')
-    await page.locator('#currentPassword').fill('wrong-password')
-    await page.locator('#password').fill('newpassword456')
-    await page.locator('#passwordConfirmation').fill('newpassword456')
-    await page.getByRole('button', { name: 'Ubah kata sandi' }).click()
-    await page.locator(passwordError).waitFor()
-    assert.equal(await page.locator(phoneError).count(), 0)
   })
 
   test('staff change their phone from their own Profil, like customers (STAFF-16, D108)', async ({

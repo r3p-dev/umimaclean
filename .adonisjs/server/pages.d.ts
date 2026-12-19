@@ -18,6 +18,7 @@ declare module '@adonisjs/inertia/types' {
     'admin/orders/index': ExtractProps<(typeof import('../../inertia/pages/admin/orders/index.tsx'))['default']>
     'admin/orders/show': ExtractProps<(typeof import('../../inertia/pages/admin/orders/show.tsx'))['default']>
     'admin/profile_edit': ExtractProps<(typeof import('../../inertia/pages/admin/profile_edit.tsx'))['default']>
+    'admin/profile_password': ExtractProps<(typeof import('../../inertia/pages/admin/profile_password.tsx'))['default']>
     'admin/profile_phone': ExtractProps<(typeof import('../../inertia/pages/admin/profile_phone.tsx'))['default']>
     'admin/profile': ExtractProps<(typeof import('../../inertia/pages/admin/profile.tsx'))['default']>
     'admin/reconciliation': ExtractProps<(typeof import('../../inertia/pages/admin/reconciliation.tsx'))['default']>
@@ -46,6 +47,7 @@ declare module '@adonisjs/inertia/types' {
     'customer/orders/show': ExtractProps<(typeof import('../../inertia/pages/customer/orders/show.tsx'))['default']>
     'customer/orders/unlock': ExtractProps<(typeof import('../../inertia/pages/customer/orders/unlock.tsx'))['default']>
     'customer/profile/edit': ExtractProps<(typeof import('../../inertia/pages/customer/profile/edit.tsx'))['default']>
+    'customer/profile/password': ExtractProps<(typeof import('../../inertia/pages/customer/profile/password.tsx'))['default']>
     'customer/profile/phone': ExtractProps<(typeof import('../../inertia/pages/customer/profile/phone.tsx'))['default']>
     'customer/profile/show': ExtractProps<(typeof import('../../inertia/pages/customer/profile/show.tsx'))['default']>
     'errors/not_found': ExtractProps<(typeof import('../../inertia/pages/errors/not_found.tsx'))['default']>
@@ -63,6 +65,7 @@ declare module '@adonisjs/inertia/types' {
     'staff/process/queue': ExtractProps<(typeof import('../../inertia/pages/staff/process/queue.tsx'))['default']>
     'staff/process/washing': ExtractProps<(typeof import('../../inertia/pages/staff/process/washing.tsx'))['default']>
     'staff/profile_edit': ExtractProps<(typeof import('../../inertia/pages/staff/profile_edit.tsx'))['default']>
+    'staff/profile_password': ExtractProps<(typeof import('../../inertia/pages/staff/profile_password.tsx'))['default']>
     'staff/profile_phone': ExtractProps<(typeof import('../../inertia/pages/staff/profile_phone.tsx'))['default']>
     'staff/profile': ExtractProps<(typeof import('../../inertia/pages/staff/profile.tsx'))['default']>
     'staff/template_preview': ExtractProps<(typeof import('../../inertia/pages/staff/template_preview.tsx'))['default']>

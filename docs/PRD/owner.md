@@ -34,7 +34,7 @@ The business owner (role `admin`). Signs in at `/staf/masuk` (`staff.md` STAFF-1
 
 ## 6. Profile
 
-- **OWN-13** **Profile** (`/admin/profil`, `/admin/profil/ubah`, `/admin/profil/nomor`): name, phone and password on the same pages as customers (ACC-6).
+- **OWN-13** **Profile** (`/admin/profil`, `/admin/profil/ubah`, `/admin/profil/nomor`, `/admin/profil/kata-sandi`): name, phone and password on the same pages as customers (ACC-6).
 
 ## 7. Pages
 

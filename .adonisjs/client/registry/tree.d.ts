@@ -46,6 +46,9 @@ export interface ApiDefinition {
       edit: typeof routes['customer.phone.edit']
       store: typeof routes['customer.phone.store']
     }
+    password: {
+      edit: typeof routes['customer.password.edit']
+    }
     addresses: {
       index: typeof routes['customer.addresses.index']
       create: typeof routes['customer.addresses.create']
@@ -139,6 +142,9 @@ export interface ApiDefinition {
       edit: typeof routes['staff.phone.edit']
       store: typeof routes['staff.phone.store']
     }
+    password: {
+      edit: typeof routes['staff.password.edit']
+    }
   }
   admin: {
     home: typeof routes['admin.home']
@@ -192,6 +198,9 @@ export interface ApiDefinition {
     phone: {
       edit: typeof routes['admin.phone.edit']
       store: typeof routes['admin.phone.store']
+    }
+    password: {
+      edit: typeof routes['admin.password.edit']
     }
     services: {
       index: typeof routes['admin.services.index']

@@ -593,6 +593,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/phone_change_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'customer.password.edit': {
+    methods: ["GET","HEAD"]
+    pattern: '/profil/kata-sandi'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
+    }
+  }
   'customer.addresses.index': {
     methods: ["GET","HEAD"]
     pattern: '/profil/alamat'
@@ -1139,6 +1152,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/phone_change_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'staff.password.edit': {
+    methods: ["GET","HEAD"]
+    pattern: '/staf/profil/kata-sandi'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
+    }
+  }
   'admin.home': {
     methods: ["GET","HEAD"]
     pattern: '/admin'
@@ -1566,6 +1592,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/phone_change_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/phone_change_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/phone_change_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.password.edit': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/profil/kata-sandi'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_security_controller').default['editPassword']>>>
     }
   }
   'admin.services.index': {

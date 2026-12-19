@@ -49,6 +49,7 @@ export type ScannedRoutes = {
     'customer.profile.update': { paramsTuple?: []; params?: {} }
     'customer.phone.edit': { paramsTuple?: []; params?: {} }
     'customer.phone.store': { paramsTuple?: []; params?: {} }
+    'customer.password.edit': { paramsTuple?: []; params?: {} }
     'customer.addresses.index': { paramsTuple?: []; params?: {} }
     'customer.addresses.create': { paramsTuple?: []; params?: {} }
     'customer.addresses.store': { paramsTuple?: []; params?: {} }
@@ -91,6 +92,7 @@ export type ScannedRoutes = {
     'staff.profile.update': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.store': { paramsTuple?: []; params?: {} }
+    'staff.password.edit': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'admin.reports.index': { paramsTuple?: []; params?: {} }
     'admin.reports.costs.store': { paramsTuple?: []; params?: {} }
@@ -124,6 +126,7 @@ export type ScannedRoutes = {
     'admin.profile.update': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.store': { paramsTuple?: []; params?: {} }
+    'admin.password.edit': { paramsTuple?: []; params?: {} }
     'admin.services.index': { paramsTuple?: []; params?: {} }
     'admin.services.store': { paramsTuple?: []; params?: {} }
     'admin.services.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -174,6 +177,7 @@ export type ScannedRoutes = {
     'customer.profile.show': { paramsTuple?: []; params?: {} }
     'customer.profile.edit': { paramsTuple?: []; params?: {} }
     'customer.phone.edit': { paramsTuple?: []; params?: {} }
+    'customer.password.edit': { paramsTuple?: []; params?: {} }
     'customer.addresses.index': { paramsTuple?: []; params?: {} }
     'customer.addresses.create': { paramsTuple?: []; params?: {} }
     'customer.addresses.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -194,6 +198,7 @@ export type ScannedRoutes = {
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
+    'staff.password.edit': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'admin.reports.index': { paramsTuple?: []; params?: {} }
     'admin.exports.orders': { paramsTuple?: []; params?: {} }
@@ -208,6 +213,7 @@ export type ScannedRoutes = {
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
+    'admin.password.edit': { paramsTuple?: []; params?: {} }
     'admin.services.index': { paramsTuple?: []; params?: {} }
     'admin.settings.index': { paramsTuple?: []; params?: {} }
     'admin.settings.store': { paramsTuple?: []; params?: {} }
@@ -241,6 +247,7 @@ export type ScannedRoutes = {
     'customer.profile.show': { paramsTuple?: []; params?: {} }
     'customer.profile.edit': { paramsTuple?: []; params?: {} }
     'customer.phone.edit': { paramsTuple?: []; params?: {} }
+    'customer.password.edit': { paramsTuple?: []; params?: {} }
     'customer.addresses.index': { paramsTuple?: []; params?: {} }
     'customer.addresses.create': { paramsTuple?: []; params?: {} }
     'customer.addresses.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -261,6 +268,7 @@ export type ScannedRoutes = {
     'staff.profile': { paramsTuple?: []; params?: {} }
     'staff.profile.edit': { paramsTuple?: []; params?: {} }
     'staff.phone.edit': { paramsTuple?: []; params?: {} }
+    'staff.password.edit': { paramsTuple?: []; params?: {} }
     'admin.home': { paramsTuple?: []; params?: {} }
     'admin.reports.index': { paramsTuple?: []; params?: {} }
     'admin.exports.orders': { paramsTuple?: []; params?: {} }
@@ -275,6 +283,7 @@ export type ScannedRoutes = {
     'admin.profile': { paramsTuple?: []; params?: {} }
     'admin.profile.edit': { paramsTuple?: []; params?: {} }
     'admin.phone.edit': { paramsTuple?: []; params?: {} }
+    'admin.password.edit': { paramsTuple?: []; params?: {} }
     'admin.services.index': { paramsTuple?: []; params?: {} }
     'admin.settings.index': { paramsTuple?: []; params?: {} }
     'admin.settings.store': { paramsTuple?: []; params?: {} }

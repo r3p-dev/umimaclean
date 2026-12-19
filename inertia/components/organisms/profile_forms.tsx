@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 import { Form, Link } from '@adonisjs/inertia/react'
-import { IconArrowLeft } from '@tabler/icons-react'
+import { IconArrowLeft, IconChevronRight, IconLock } from '@tabler/icons-react'
 import { cn } from 'cn'
 import CsrfField from '~/components/atoms/csrf_field'
 import PasswordInput from '~/components/molecules/password_input'
@@ -103,19 +103,33 @@ export function ProfileDetailsCard({ area, heading }: { area: ProfileArea; headi
   )
 }
 
-export function PhoneChangeCard({ area, heading }: { area: ProfileArea; heading?: ReactNode }) {
+// Staff and the owner reach the password page from "Ubah profil"; customers have it in their menu.
+export function PasswordLink({ area }: { area: ProfileArea }) {
+  const { routes } = useProfileRoutes(area)
+  return (
+    <Link
+      route={routes.password}
+      className="flex min-h-16 items-center gap-3.5 rounded-3xl bg-card px-5 py-3 hover:bg-muted"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-foreground/80">
+        <IconLock aria-hidden="true" className="size-5" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col leading-snug">
+        <span className="font-bold">Kata sandi</span>
+        <span className="text-sm text-muted-foreground">Ganti kata sandi akun</span>
+      </span>
+      <IconChevronRight aria-hidden="true" className="size-4.5 shrink-0 text-muted-foreground" />
+    </Link>
+  )
+}
+
+export function PhoneChangeCard({ area }: { area: ProfileArea }) {
   const { routes } = useProfileRoutes(area)
   const { whatsappEnabled = true } = usePage().props
 
   return (
     <Card>
-      {heading && (
-        <CardHeader>
-          <CardTitle className="text-lg">{heading}</CardTitle>
-        </CardHeader>
-      )}
-      {/* Its own error bag: the password form on the same page also has a "currentPassword". */}
-      <Form route={routes.phoneStore} errorBag="phoneChange">
+      <Form route={routes.phoneStore}>
         {({ errors, processing }) => (
           <CardContent className="gap-4">
             <CsrfField />

@@ -149,6 +149,7 @@ test.group('Accessibility: axe on every page (NFR-2)', (group) => {
       ['/profil', '/profil'],
       ['/profil/ubah', '/profil/ubah'],
       ['/profil/nomor', '/profil/nomor'],
+      ['/profil/kata-sandi', '/profil/kata-sandi'],
       ['/profil/alamat', '/profil/alamat'],
       ['/profil/alamat/baru', '/profil/alamat/baru'],
       ['/profil/alamat/:id/ubah', `/profil/alamat/${address.id}/ubah`],
@@ -196,6 +197,7 @@ test.group('Accessibility: axe on every page (NFR-2)', (group) => {
       ['/staf/profil', '/staf/profil'],
       ['/staf/profil/ubah', '/staf/profil/ubah'],
       ['/staf/profil/nomor', '/staf/profil/nomor'],
+      ['/staf/profil/kata-sandi', '/staf/profil/kata-sandi'],
     ]
     for (const [pattern, url] of pages) {
       assert.deepEqual(await checkPage(page, pattern, url), [], url)
@@ -232,6 +234,7 @@ test.group('Accessibility: axe on every page (NFR-2)', (group) => {
       ['/admin/profil', '/admin/profil'],
       ['/admin/profil/ubah', '/admin/profil/ubah'],
       ['/admin/profil/nomor', '/admin/profil/nomor'],
+      ['/admin/profil/kata-sandi', '/admin/profil/kata-sandi'],
       ['/admin/layanan', '/admin/layanan'],
       ['/admin/pengaturan', '/admin/pengaturan'],
       ['/admin/pengaturan/toko', '/admin/pengaturan/toko'],

@@ -278,6 +278,12 @@ const routes = {
     tokens: [[0,"profil"],[0,"nomor"]],
     types: placeholder as Registry['customer.phone.store']['types'],
   },
+  'customer.password.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/profil/kata-sandi',
+    tokens: [[0,"profil"],[0,"kata-sandi"]],
+    types: placeholder as Registry['customer.password.edit']['types'],
+  },
   'customer.addresses.index': {
     methods: ["GET","HEAD"],
     pattern: '/profil/alamat',
@@ -530,6 +536,12 @@ const routes = {
     tokens: [[0,"staf"],[0,"profil"],[0,"nomor"]],
     types: placeholder as Registry['staff.phone.store']['types'],
   },
+  'staff.password.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/staf/profil/kata-sandi',
+    tokens: [[0,"staf"],[0,"profil"],[0,"kata-sandi"]],
+    types: placeholder as Registry['staff.password.edit']['types'],
+  },
   'admin.home': {
     methods: ["GET","HEAD"],
     pattern: '/admin',
@@ -727,6 +739,12 @@ const routes = {
     pattern: '/admin/profil/nomor',
     tokens: [[0,"admin"],[0,"profil"],[0,"nomor"]],
     types: placeholder as Registry['admin.phone.store']['types'],
+  },
+  'admin.password.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/profil/kata-sandi',
+    tokens: [[0,"admin"],[0,"profil"],[0,"kata-sandi"]],
+    types: placeholder as Registry['admin.password.edit']['types'],
   },
   'admin.services.index': {
     methods: ["GET","HEAD"],

@@ -11,7 +11,7 @@ export const CUSTOMER_NAVIGATION: NavigationItem<CustomerSection>[] = [
   { key: 'profil', label: 'Profil', route: 'customer.profile.show' },
 ]
 
-export type CustomerAccountSection = 'data-diri' | 'alamat' | 'keamanan' | 'bantuan'
+export type CustomerAccountSection = 'data-diri' | 'alamat' | 'kata-sandi' | 'bantuan'
 
 export function customerAccountItems(
   addressCount: number
@@ -33,10 +33,10 @@ export function customerAccountItems(
       icon: IconMapPin,
     },
     {
-      key: 'keamanan',
-      label: 'Kata sandi & nomor',
-      description: 'Ganti kata sandi atau nomor',
-      href: urlFor('customer.phone.edit'),
+      key: 'kata-sandi',
+      label: 'Kata sandi',
+      description: 'Ganti kata sandi akun',
+      href: urlFor('customer.password.edit'),
       icon: IconLock,
     },
     {

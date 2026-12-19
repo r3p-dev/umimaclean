@@ -97,6 +97,9 @@ router
     router.put('/profil', [controllers.Profile, 'update']).as('customer.profile.update')
     router.get('/profil/nomor', [controllers.PhoneChange, 'edit']).as('customer.phone.edit')
     router.post('/profil/nomor', [controllers.PhoneChange, 'store']).as('customer.phone.store')
+    router
+      .get('/profil/kata-sandi', [controllers.AccountSecurity, 'editPassword'])
+      .as('customer.password.edit')
     router.get('/profil/alamat', [controllers.Addresses, 'index']).as('customer.addresses.index')
     router
       .get('/profil/alamat/baru', [controllers.Addresses, 'create'])
@@ -222,6 +225,9 @@ router
     router.put('/staf/profil', [controllers.Profile, 'update']).as('staff.profile.update')
     router.get('/staf/profil/nomor', [controllers.PhoneChange, 'edit']).as('staff.phone.edit')
     router.post('/staf/profil/nomor', [controllers.PhoneChange, 'store']).as('staff.phone.store')
+    router
+      .get('/staf/profil/kata-sandi', [controllers.AccountSecurity, 'editPassword'])
+      .as('staff.password.edit')
   })
   .use(middleware.staff())
 
@@ -330,6 +336,9 @@ router
     router.put('/admin/profil', [controllers.Profile, 'update']).as('admin.profile.update')
     router.get('/admin/profil/nomor', [controllers.PhoneChange, 'edit']).as('admin.phone.edit')
     router.post('/admin/profil/nomor', [controllers.PhoneChange, 'store']).as('admin.phone.store')
+    router
+      .get('/admin/profil/kata-sandi', [controllers.AccountSecurity, 'editPassword'])
+      .as('admin.password.edit')
     router.get('/admin/layanan', [controllers.Services, 'index']).as('admin.services.index')
     router.post('/admin/layanan', [controllers.Services, 'store']).as('admin.services.store')
     router.put('/admin/layanan/:id', [controllers.Services, 'update']).as('admin.services.update')

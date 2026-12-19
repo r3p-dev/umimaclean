@@ -37,7 +37,7 @@
 
 ## 5. History and profile
 
-- **STAFF-16** **History** (`/staf/riwayat`): the staff member's own work of the last 7 days. **Profile** (`/staf/profil`, `/staf/profil/ubah`, `/staf/profil/nomor`): name, phone and password on the same pages as customers (ACC-6). History, profile, the map-app preference and sign-out are reached from the menu sheet (there is no separate More page).
+- **STAFF-16** **History** (`/staf/riwayat`): the staff member's own work of the last 7 days. **Profile** (`/staf/profil`, `/staf/profil/ubah`, `/staf/profil/nomor`, `/staf/profil/kata-sandi`): name, phone and password on the same pages as customers (ACC-6). History, profile, the map-app preference and sign-out are reached from the menu sheet (there is no separate More page).
 
 ## 6. Pages
 
