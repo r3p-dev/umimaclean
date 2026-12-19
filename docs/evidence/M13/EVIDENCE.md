@@ -880,7 +880,7 @@ Date: 2026-12-19. This closes the "Open question" of Stop 5 and its `NOT RUN` ro
 | --- | --- | --- | --- |
 | Photo route: staff, owner, the order's customer and an unlocked session get the photo; a guest, a guest who unlocked another order and another customer get the 404 of a missing photo; `cache-control: private` (PHOTO-2, GUEST-4). Photo ids in the unlocked guest's props (GUEST-6) | PASS | `node scripts/evidence_run.ts M13 stop5-fix1-photos-v2 -- node ace test functional --files tests/functional/order_pages.spec.ts --files tests/functional/proof_photos.spec.ts` | see below |
 | Recipient's name and phone on both rows; order pages and customer journey still work, no sideways scroll, axe (CUST-7) | PASS | `EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop5-fix1-pages -- node ace test browser --files tests/browser/order_pages_flow.spec.ts --files tests/browser/journeys/customer_journey.spec.ts` | see below |
-| Full `npm run check && npm run knip` | NOT RUN | at the end of Stop 6, as agreed; lint and typecheck of the changed code pass | — |
+| Full `npm run check && npm run knip` | PASS | run at the end of Stop 6, as agreed (`stop6-check`) | see Stop 6 |
 
 Excerpt for `stop5-fix1-photos-v2` (`tmp/evidence/M13/logs/stop5-fix1-photos-v2.log`):
 
@@ -898,9 +898,105 @@ Tests  4 passed (4)
 
 - **Earlier answers of the route:** a guest was redirected to sign-in and another customer got 403. Both now get 404, so nobody learns that a photo exists.
 - **`phone_input.tsx`:** the diff is one class (the `+62` prefix no longer has `text-sm`). On the Auth board the prefix and the number have the same size, so the change stays, in its own commit.
-- **Not looked at:** the "Foto bukti" card and "Diterima <name>" in a guest's browser. The card is the same component as for the customer, and its data is tested.
+- **Seen during Stop 6:** the "Foto bukti" card with a real stored photo and "Diterima Budi Satpam" in an unlocked guest's browser; see the Stop 6 screens.
 
 Screens, all in `tmp/evidence/M13/screenshots/`:
 
 - `/pesanan/:id` for the customer, 360 and 1440 px: "Rina Wulandari · 0821-1122-3344" under both addresses (`m13-stop5-fix1-pesanan-detail-{360,1440}.png`)
 - `/pesanan/:id` for an unlocked guest, 360 and 1440 px: the same rows, no cancel button (`m13-stop5-fix1-pesanan-unlocked-{360,1440}.png`)
+
+## Stop 6: Profil (`/profil` and its sub-pages)
+
+Date: 2026-12-19. Decision: D150.
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Profile, phone, password, address and sign-in flows; a wrong password on `/profil/nomor` shows only under the form that was sent (CUST-12, CUST-13, ACC-4, ACC-5) | FAIL, then fixed | `node scripts/evidence_run.ts M13 stop6-pages -- node ace test --files …` (the four browser and four functional specs) | 63 passed, 1 failed: see below |
+| Addresses: list, delete from the list, add, edit, pin (CUST-2, CUST-3, CUST-14); account pages of every role at 360, 390 and 1440 px without sideways scroll or axe violations; guest photo card and "Diterima" (GUEST-6, CUST-7) | PASS | `EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop6-captures -- node ace test browser --files …` | see below |
+| axe on every page at 360 and 1440 px | PASS | `node scripts/evidence_run.ts M13 stop6-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full check and knip, also for Stop 5 fix1 | PASS | `node scripts/evidence_run.ts M13 stop6-check -- sh -c 'npm run check && npm run knip'` | see below |
+
+`stop6-pages` (`tmp/evidence/M13/logs/stop6-pages.log`) found a real mistake: the delete dialog stayed open after an address was deleted, because Inertia keeps the page state. The dialog now closes on success, and the address spec passed in `stop6-captures` and `stop6-check`.
+
+```text
+Tests  63 passed, 1 failed (64)
+```
+
+`stop6-captures`:
+
+```text
+Tests  11 passed (11)
+```
+
+`stop6-axe`:
+
+```text
+Tests  5 passed (5)
+```
+
+`stop6-check`:
+
+```text
+ok   lint (45s)
+ok   typecheck (16s)
+ok   test (785s)
+```
+
+### Run & view
+
+`npm run dev`, sign in at `/masuk` with a demo customer that the seeder prints, then open Profil. Use the menu on the left at desktop width. At phone width each menu item opens its own screen with a back link.
+
+### Screens (Stop 6)
+
+All in `tmp/evidence/M13/screenshots/`; "before" files are `m13-stop6-before-*`. Each line covers 360 and 1440 px unless it says otherwise.
+
+- `/profil`, customer with a long name: 360 shows the panel only; 1440 shows the panel and "Data diri" (`m13-stop6-profil-pelanggan-{360,1440}.png`)
+- `/profil/ubah`: name, read-only number with "Ganti", "Simpan data diri" (`m13-stop6-profil-ubah-pelanggan-{360,1440}.png`)
+- `/profil/nomor`: the phone card above the password card (`m13-stop6-profil-nomor-pelanggan-{360,1440}.png`)
+- `/profil?bagian=bantuan`: WhatsApp and terms rows (`m13-stop6-bantuan-{360,1440}.png`)
+- `/profil/alamat`: three addresses, "Utama" tag, "Di luar area layanan", row actions (`m13-stop6-alamat-daftar-{360,1440}.png`)
+- `/profil/alamat` without addresses: empty state and "Tambah alamat" (`m13-stop6-alamat-kosong-{360,1440}.png`)
+- `/profil/alamat/baru`: three white cards, label pills, "Simpan alamat" and "Batal" (`m13-stop6-alamat-baru-{360,1440}.png`)
+- `/profil/alamat/baru`: place suggestions open (`m13-stop6-alamat-cari-{360,1440}.png`)
+- `/profil/alamat/:id/ubah`: the same form, filled in (`m13-stop6-alamat-ubah-{360,1440}.png`)
+- "Ubah lokasi" sheet, 360: unchanged (`m13-stop6-alamat-peta-360.png`)
+- `/staf/profil`, 360: unchanged from before (`m13-stop6-profil-staf-360.png`)
+- `/staf/profil/ubah` and `/staf/profil/nomor`, 360: the shared cards with the new field and button look, everything still in place (`m13-stop6-profil-{ubah,nomor}-staf-360.png`)
+- `/pesanan/:id`, unlocked guest, completed order: a photo under "Foto bukti" and "Diterima Budi Satpam" under the delivery address (`m13-stop6-tamu-foto-{360,1440}.png`; the sticky bar covers part of the photo in the full-page 360 capture)
+
+The guest, help, edit and empty-list captures came from a temporary spec that was deleted after the run.
+
+### How it works
+
+- **Open a section:** `GET /profil/nomor` → `auth` → `PhoneChangeController.edit` → `AddressService.countAddresses` (one query) → `customer/profile/phone` → `AccountLayout` with `customerAccountItems(addressCount)`.
+- **Wrong password:** the form sends its error bag name in the `X-Inertia-Error-Bag` header → the validation error is flashed and the browser returns to the page → the Inertia middleware puts the errors under that name → only that form reads them.
+- **Delete an address:** "Hapus" → dialog → `DELETE /profil/alamat/:id` → `AddressService.deleteAddress` → back to the list with a toast.
+
+### Code tour
+
+1. `inertia/components/templates/account_layout.tsx`: panel and section, and which of the two a phone shows
+2. `inertia/lib/navigation/links.ts`, `customer_links.ts`: the item type and the customer's four items
+3. `inertia/pages/customer/profile/{show,edit,phone}.tsx`: the sections
+4. `inertia/components/organisms/{profile_forms,account_security}.tsx`: shared forms with an optional heading and their error bags
+5. `inertia/pages/{staff,admin}/profile_edit.tsx`: pass the card headings that were inside the forms
+6. `inertia/pages/customer/addresses/{index,form}.tsx`: list with delete; form in three cards
+7. `app/controllers/{profile,phone_change,addresses}_controller.ts`: the `addressCount` prop
+8. `tests/browser/account_security_flow.spec.ts`: the new two-form test; the other specs follow moved elements
+
+### Remaining differences vs design files
+
+- "Jadikan utama", the three-address limit and the "Di luar area layanan" warning are not on the board; they are needed for CUST-2 and D82.
+- "Jadikan alamat utama" stays a checkbox in the form (CUST-2).
+- The address search is the two-line address field itself and the detail field has one line; the board has a separate search field and a two-line detail (D110).
+- The map keeps its note, location button and "Atur pin" sheet (D109).
+- Inputs are pills, not 14 px corners (§9.3). "Keluar" and "Hapus" use the darker red of the design system for contrast.
+- "Ganti" and the row actions are 44 px high, not 40 px.
+- No notification bell.
+
+### Known limitations (Stop 6)
+
+- Staff and the owner keep the password form on `/ubah` until their own redesign. The shared cards already have the new look there. The sentences "Nomor saat ini …" and "Setelah diganti, perangkat lain harus masuk lagi." are not on the board and are gone for every role.
+- On a phone, `/profil` marks "Data diri" with `aria-current` for screen readers although only the menu is shown; it has no visible highlight there.
+- **Tests delete the development upload folder (existing problem, not changed here).** `.env` sets `UPLOAD_DIR=storage/uploads`, `.env.test` does not override it, and several specs remove `ProofPhotoService.storageRoot()` after each test. `storage/uploads` is gone on this machine. The development database has one photo row, from the seeder, which never had a file. `stop6-captures`, `stop6-axe` and `stop6-check` ran with `UPLOAD_DIR=tmp/test-uploads`. Proposed fix: that line in `.env.test`.

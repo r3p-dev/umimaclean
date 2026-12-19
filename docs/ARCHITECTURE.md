@@ -971,3 +971,11 @@ Every decision not covered by §1, and **every workaround**, gets an entry: numb
   - **Declared items after the bill:** the board lists only the inspected items; one line "Saat dipesan: 2 sepatu, 1 tas." keeps what the customer declared (CUST-7)
   - **Why:** the boards show the bill, the payment and the delivery on one page, and the data already existed
   - **Alternatives:** keep photos for signed-in users only (GUEST-6 promises a guest the same detail as CUST-7); a separate guest route for photos (two places to check one rule)
+- **D150** (2026-12-19): Customer Profil from the approved board (CUST-2, CUST-12, CUST-13, CUST-14, ACC-4, ACC-5), M13 stop 6:
+  - **`templates/account_layout.tsx`** holds the account panel (profile card, section menu, "Keluar") beside the open section. The menu items, the active key and the back link are props, so staff pages can use it later; the customer's items are `customerAccountItems` in `lib/navigation/customer_links.ts`. On phones a page without `back` (`/profil`) shows only the panel, and every page with it shows only its section
+  - **No new route:** "Bantuan" is `/profil?bagian=bantuan`, read by the page; the server ignores it
+  - **`addressCount`** (read-only prop, owner-authorized) comes from the existing `AddressService.countAddresses`, one count query, only on the customer pages that show the panel. The address list counts its own rows
+  - **Password form on `/profil/nomor`** for customers; staff and the owner keep it on `/ubah` until their own redesign. Both forms send `currentPassword`, so each has its own Inertia error bag (`phoneChange`, `passwordChange`) and a wrong password shows only under the form that was sent. Field names and validators did not change
+  - **"Hapus"** moved from the address form to the list, with the same confirmation dialog. It closes on success, because Inertia keeps the page state after a delete
+  - **Customer sign-out** is in the panel, which replaces the "Akun" card of D107 for customers
+  - **Alternatives:** an Inertia shared prop for the count (a query on every request); renaming one password field (a validator change)
