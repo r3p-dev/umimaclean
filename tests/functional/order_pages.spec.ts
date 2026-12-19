@@ -3,14 +3,24 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { DateTime } from 'luxon'
 import { ItemKind } from '#enums/item_kind_enum'
 import { OrderAddressKind } from '#enums/order_address_kind_enum'
+import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PaymentMethod } from '#enums/payment_method_enum'
+import { PaymentStatus } from '#enums/payment_status_enum'
+import { PhotoKind } from '#enums/photo_kind_enum'
 import { Role } from '#enums/role_enum'
+import { ServiceType } from '#enums/service_type_enum'
 import { ZONE } from '#helpers/opening_hours'
+import Bill from '#models/bill'
+import BillLine from '#models/bill_line'
 import Order from '#models/order'
 import OrderAddress from '#models/order_address'
 import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
+import OrderPhoto from '#models/order_photo'
+import Payment from '#models/payment'
 import PickupSlot from '#models/pickup_slot'
+import Service from '#models/service'
 import User from '#models/user'
 import { fakeWhatsApp } from '../helpers/fake_whatsapp_service.js'
 import { visitRedirect } from '../helpers/inertia.js'
@@ -287,6 +297,102 @@ test.group(
       // A separate session without the unlock still sees the unlock form.
       const freshSession = await client.get(`/pesanan/${order.id}`).withInertia()
       freshSession.assertInertiaComponent('customer/orders/unlock')
+    })
+
+    test('GET /pesanan/:id shows the itemized bill, payment and proof photos (CUST-7, GUEST-6, PHOTO-2)', async ({
+      client,
+      assert,
+    }) => {
+      const owner = await createUser('6281200008392')
+      const other = await createUser('6281200000709')
+      const order = await createSampleOrder(owner, OrderStatus.IN_CLEANING, 'detail-billed')
+      const inspected = await OrderItem.create({
+        orderId: order.id,
+        phase: OrderItemPhase.INSPECTED,
+        itemKind: ItemKind.SHOE,
+        name: 'Nike Air Force 1',
+        size: '42',
+      })
+      const service = await Service.query().where('type', ServiceType.MAIN).firstOrFail()
+      const line = {
+        orderItemId: inspected.id,
+        serviceId: service.id,
+        serviceName: 'Hard',
+        serviceType: ServiceType.MAIN,
+        listedPrice: 70_000,
+        chargedPrice: 70_000,
+      }
+      const replaced = await Bill.create({
+        orderId: order.id,
+        total: 50_000,
+        replacedAt: DateTime.now(),
+      })
+      await BillLine.create({ ...line, billId: replaced.id, chargedPrice: 50_000 })
+      const bill = await Bill.create({ orderId: order.id, total: 70_000 })
+      const billLine = await BillLine.create({ ...line, billId: bill.id })
+      await Payment.create({
+        orderId: order.id,
+        billId: bill.id,
+        method: PaymentMethod.QRIS,
+        status: PaymentStatus.PAID,
+        amount: 70_000,
+        reference: 'BYR-TEST-DETAIL',
+      })
+      const photo = {
+        orderId: order.id,
+        uploadedById: owner.id,
+        kind: PhotoKind.PICKUP,
+        mimeType: 'image/jpeg',
+        sizeBytes: 1024,
+      }
+      const kept = await OrderPhoto.create({ ...photo, diskPath: `orders/${order.id}/kept.jpg` })
+      await OrderPhoto.create({
+        ...photo,
+        diskPath: `orders/${order.id}/pruned.jpg`,
+        prunedAt: DateTime.now(),
+      })
+
+      const own = await client.get(`/pesanan/${order.id}`).withInertia().loginAs(owner)
+      const detail = own.inertiaProps.order as {
+        billTotal: number
+        paidMethod: string
+        billedItems: unknown[]
+        photos: { id: number; kindLabel: string }[]
+      }
+      assert.equal(detail.billTotal, 70_000)
+      assert.equal(detail.paidMethod, 'QRIS')
+      assert.deepEqual(detail.billedItems, [
+        {
+          id: inspected.id,
+          itemKind: 'shoe',
+          name: 'Nike Air Force 1',
+          size: '42',
+          lines: [{ id: billLine.id, serviceName: 'Hard', isAddon: false, price: 70_000 }],
+        },
+      ])
+      // A pruned photo has no file to show (PHOTO-3).
+      assert.deepEqual(
+        detail.photos.map((row) => [row.id, row.kindLabel]),
+        [[kept.id, 'Penjemputan']]
+      )
+
+      const refused = await client.get(`/pesanan/${order.id}`).withInertia().loginAs(other)
+      refused.assertInertiaComponent('customer/orders/unlock')
+      assert.notProperty(refused.inertiaProps, 'order')
+
+      // An unlocked guest gets the bill; photos are for signed-in users only.
+      const unlock = await client
+        .post(`/pesanan/${order.id}/unlock`)
+        .withInertia()
+        .header('X-Forwarded-For', '10.30.0.4')
+        .json({ digits: '8392' })
+        .withCsrfToken()
+        .redirects(0)
+      const guest = await visitRedirect(client, unlock)
+      guest.assertInertiaComponent('customer/orders/show')
+      const guestDetail = guest.inertiaProps.order as typeof detail
+      assert.equal(guestDetail.billTotal, 70_000)
+      assert.deepEqual(guestDetail.photos, [])
     })
 
     test('POST /pesanan/:id/batal cancels awaiting_pickup with reason and sends no message (CUST-8, ORD-4)', async ({

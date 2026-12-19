@@ -112,6 +112,13 @@ const CREATED_DATE = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'Asia/Jakarta',
 })
 
+const WEEKDAY_DATE = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Asia/Jakarta',
+})
+
 export function formatDateTimeId(iso: string) {
   return SHORT_DATE_TIME.format(new Date(iso))
 }
@@ -122,6 +129,11 @@ export function formatCreatedDateId(iso: string) {
 
 export function formatDayMonthId(iso: string) {
   return DAY_MONTH.format(new Date(iso))
+}
+
+// "Senin, 14 Des"; also takes a plain ISO date, whose UTC midnight is the same day in Jakarta.
+export function formatWeekdayDateId(iso: string) {
+  return WEEKDAY_DATE.format(new Date(iso))
 }
 
 export function whatsappOrderLink(whatsapp: string, storeName: string, orderNumber: string) {

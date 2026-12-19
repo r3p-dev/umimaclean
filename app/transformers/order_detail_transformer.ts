@@ -1,10 +1,18 @@
 import { BaseTransformer } from '@adonisjs/core/transformers'
 import { OrderItemPhase } from '#enums/order_item_phase_enum'
 import { OrderStatus } from '#enums/order_status_enum'
+import { PaymentMethodLabel, type PaymentMethod } from '#enums/payment_method_enum'
+import { PhotoKindLabel } from '#enums/photo_kind_enum'
+import { ServiceType } from '#enums/service_type_enum'
 import type Order from '#models/order'
 
+// For orders loaded by `OrderTrackingController.show`: the current bill with its lines and the paid
+// payment. Photos are loaded for the order's owner only (PHOTO-2).
 export default class OrderDetailTransformer extends BaseTransformer<Order> {
   toObject() {
+    const bill = this.resource.bills[0] ?? null
+    const payment = this.resource.payments[0] ?? null
+
     return {
       id: this.resource.id,
       number: this.resource.number(),
@@ -39,6 +47,31 @@ export default class OrderDetailTransformer extends BaseTransformer<Order> {
           type: item.type ?? '',
           size: item.size ?? '',
         })),
+      billTotal: bill?.total ?? null,
+      paidMethod: payment ? PaymentMethodLabel[payment.method as PaymentMethod] : null,
+      billedItems: bill
+        ? this.resource.items
+            .filter((item) => item.phase === OrderItemPhase.INSPECTED)
+            .map((item) => ({
+              id: item.id,
+              itemKind: item.itemKind,
+              name: item.displayName(),
+              size: item.size ?? '',
+              lines: bill.lines
+                .filter((line) => line.orderItemId === item.id)
+                .map((line) => ({
+                  id: line.id,
+                  serviceName: line.serviceName,
+                  isAddon: line.serviceType === ServiceType.ADDON,
+                  price: line.chargedPrice,
+                })),
+            }))
+        : [],
+      photos: (this.resource.photos ?? []).map((photo) => ({
+        id: photo.id,
+        kindLabel: PhotoKindLabel[photo.kind],
+        createdAt: photo.createdAt.toISO()!,
+      })),
       events: (this.resource.events ?? []).map((event) => ({
         id: event.id,
         status: event.status,

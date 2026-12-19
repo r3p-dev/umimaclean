@@ -137,6 +137,9 @@ test.group(
         await page.waitForURL(/\/pesanan\/\d+$/)
         const order = await Order.query().where('user_id', customer.id).firstOrFail()
         assert.equal(order.status, OrderStatus.AWAITING_PICKUP)
+        // Axe would measure the toast's text half-transparent while it fades in (400 ms).
+        await page.locator('[data-sonner-toast][data-mounted=true]').waitFor()
+        await page.waitForTimeout(500)
         assert.deepEqual(await axeViolations(page), [], 'order page')
 
         // 4. Pickup, inspection and bill happen in the staff journey; here the order gets its bill.
@@ -147,7 +150,7 @@ test.group(
         // PAY-1, PAY-2).
         globalThis.fetch = fakeBelibayar(bill.total)
         await page.reload()
-        await page.getByRole('link', { name: 'Bayar Sekarang' }).click()
+        await page.getByRole('link', { name: 'Bayar dengan QRIS' }).click()
         await page.getByRole('button', { name: 'Bayar' }).click()
         await page.getByAltText(`Kode QRIS untuk pesanan ${order.number()}`).waitFor()
         assert.deepEqual(await axeViolations(page), [], 'pay page with QR')
@@ -175,7 +178,7 @@ test.group(
         // (CUST-11).
         await moveOrder(order, OrderStatus.COMPLETED, staff)
         await page.goto(`/pesanan/${order.id}`)
-        await page.getByRole('link', { name: 'Lihat Struk' }).click()
+        await page.getByRole('link', { name: 'Lihat struk' }).click()
         await page.getByRole('heading', { name: new RegExp(`Struk ${order.number()}`) }).waitFor()
         assert.deepEqual(await axeViolations(page), [], 'receipt')
       })
