@@ -29,29 +29,25 @@ import User from '#models/user'
 
 const S = OrderStatus
 
-// One demo order in every ORD-2 status, each with the timeline that led there along ORD-3 (status
+// One demo order of Rina's in every ORD-2 status, each with the timeline that led there along ORD-3 (status
 // and timeline only: no trips, bills or payments yet). The rows are written directly, as a
 // development fixture, without `OrderService` and its message.
 const DEMO_ORDERS = [
-  { phone: '082111223344', label: 'Rumah', path: [S.AWAITING_PICKUP] },
-  { phone: '085299887766', label: 'Rumah', path: [S.AWAITING_PICKUP, S.COURIER_EN_ROUTE] },
+  { label: 'Rumah', path: [S.AWAITING_PICKUP] },
+  { label: 'Rumah', path: [S.AWAITING_PICKUP, S.COURIER_EN_ROUTE] },
   {
-    phone: '082111223344',
     label: 'Kantor',
     path: [S.AWAITING_PICKUP, S.COURIER_EN_ROUTE, S.PICKED_UP],
   },
   {
-    phone: '085299887766',
     label: 'Rumah',
     path: [S.AWAITING_PICKUP, S.COURIER_EN_ROUTE, S.PICKED_UP, S.IN_INSPECTION],
   },
   {
-    phone: '082111223344',
     label: 'Rumah',
     path: [S.AWAITING_PICKUP, S.COURIER_EN_ROUTE, S.PICKED_UP, S.IN_INSPECTION, S.AWAITING_PAYMENT],
   },
   {
-    phone: '085299887766',
     label: 'Rumah',
     path: [
       S.AWAITING_PICKUP,
@@ -63,7 +59,6 @@ const DEMO_ORDERS = [
     ],
   },
   {
-    phone: '082111223344',
     label: 'Kantor',
     path: [
       S.AWAITING_PICKUP,
@@ -76,7 +71,6 @@ const DEMO_ORDERS = [
     ],
   },
   {
-    phone: '085299887766',
     label: 'Rumah',
     path: [
       S.AWAITING_PICKUP,
@@ -90,7 +84,6 @@ const DEMO_ORDERS = [
     ],
   },
   {
-    phone: '082111223344',
     label: 'Rumah',
     path: [
       S.AWAITING_PICKUP,
@@ -103,7 +96,6 @@ const DEMO_ORDERS = [
     ],
   },
   {
-    phone: '082111223344',
     label: 'Rumah',
     path: [
       S.AWAITING_PICKUP,
@@ -117,7 +109,7 @@ const DEMO_ORDERS = [
       S.COMPLETED,
     ],
   },
-  { phone: '085299887766', label: 'Rumah', path: [S.AWAITING_PICKUP, S.CANCELLED] },
+  { label: 'Rumah', path: [S.AWAITING_PICKUP, S.CANCELLED] },
 ]
 
 const DEMO_ITEMS = [
@@ -158,6 +150,7 @@ export default class OrderSeeder extends BaseSeeder {
       return
     }
     const staff = await User.findByOrFail('phone', normalizePhone('081312345678'))
+    const customer = await User.findByOrFail('phone', normalizePhone('082111223344'))
     const mainServices = await Service.query()
       .whereNull('deleted_at')
       .where('is_active', true)
@@ -180,7 +173,6 @@ export default class OrderSeeder extends BaseSeeder {
     ]
 
     for (const [index, demo] of DEMO_ORDERS.entries()) {
-      const customer = await User.findByOrFail('phone', normalizePhone(demo.phone))
       const address = await CustomerAddress.query()
         .where('user_id', customer.id)
         .where('label', demo.label)
@@ -430,15 +422,14 @@ export default class OrderSeeder extends BaseSeeder {
       ]
 
       const firstShoeService = mainServices.find((s) => s.itemKinds.includes(ItemKind.SHOE))
-      const reconCustomer = await User.query().where('role', 'customer').first()
-      if (firstShoeService && reconCustomer) {
+      if (firstShoeService) {
         for (const fixture of reconFixtures) {
           const existing = await Order.findBy('requestKey', fixture.requestKey)
           if (existing) {
             continue
           }
           const reconOrder = await Order.create({
-            userId: reconCustomer.id,
+            userId: customer.id,
             source: OrderSource.ONLINE,
             status: fixture.orderStatus,
             returnMethod: ReturnMethod.DELIVERY,

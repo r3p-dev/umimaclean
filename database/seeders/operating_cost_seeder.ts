@@ -47,7 +47,7 @@ export default class extends BaseSeeder {
       ])
     }
 
-    const remindedCustomer = await User.findBy('phone', normalizePhone('085299887766'))
+    const remindedCustomer = await User.findBy('phone', normalizePhone('082111223344'))
     if (remindedCustomer && !remindedCustomer.lastRemindedAt) {
       remindedCustomer.lastRemindedAt = DateTime.now().setZone(ZONE).minus({ days: 3 })
       await remindedCustomer.save()

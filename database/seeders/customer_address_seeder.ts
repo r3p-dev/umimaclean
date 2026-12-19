@@ -3,7 +3,7 @@ import CustomerAddress from '#models/customer_address'
 import User from '#models/user'
 import { normalizePhone } from '#helpers/phone'
 
-// Demo addresses for the demo customers (user_seeder), only for a customer who has none yet.
+// Demo addresses for Rina (user_seeder), only while that account has none yet. Dimas, the new customer, gets none.
 // "Kos Adik" lies in Cileunyi, a district the seeded areas leave off, so the address list shows
 // "Di luar area layanan" (D82); the seeder writes rows directly, skipping the coverage check. The
 // street and kelurahan are what our OSM data names at each pin (null where it names none).
@@ -52,25 +52,6 @@ const DEMO_ADDRESSES = [
         kecamatan: 'Cileunyi',
         city: 'Kabupaten Bandung',
         isPrimary: false,
-      },
-    ],
-  },
-  {
-    phone: '085299887766',
-    addresses: [
-      {
-        label: 'Rumah',
-        recipientName: 'Dimas Prasetyo',
-        recipientPhone: '085299887766',
-        addressText: 'Komplek Bumi Asri Blok C2 No. 7',
-        details: 'Rumah cat putih di ujung gang',
-        lat: -6.987928,
-        lng: 107.663122,
-        street: null,
-        kelurahan: null,
-        kecamatan: 'Bojongsoang',
-        city: 'Kabupaten Bandung',
-        isPrimary: true,
       },
     ],
   },

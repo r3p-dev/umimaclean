@@ -32,14 +32,14 @@ export function demoAccounts() {
       isActive: true,
     },
     {
-      label: 'Pelanggan 1',
+      label: 'Pelanggan (semua status)',
       fullName: 'Rina Wulandari',
       phone: normalizePhone('082111223344'),
       role: Role.CUSTOMER,
       isActive: true,
     },
     {
-      label: 'Pelanggan 2',
+      label: 'Pelanggan baru',
       fullName: 'Dimas Prasetyo',
       phone: normalizePhone('085299887766'),
       role: Role.CUSTOMER,
@@ -66,11 +66,11 @@ export function demoAccounts() {
 export function demoAccountsBanner() {
   const lines = demoAccounts().map((account) => {
     if ('isUnregisteredWalkIn' in account && account.isUnregisteredWalkIn) {
-      return `${account.label.padEnd(16)}: ${formatPhone(account.phone)} (belum daftar)`
+      return `${account.label.padEnd(24)}: ${formatPhone(account.phone)} (belum daftar)`
     }
     const signInPage = account.role === Role.CUSTOMER ? '/masuk' : '/staf/masuk'
     const access = account.isActive ? `-> ${signInPage}` : '(dinonaktifkan)'
-    return `${account.label.padEnd(16)}: ${formatPhone(account.phone)} / ${DEMO_PASSWORD} ${access}`
+    return `${account.label.padEnd(24)}: ${formatPhone(account.phone)} / ${DEMO_PASSWORD} ${access}`
   })
 
   return [

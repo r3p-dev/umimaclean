@@ -167,10 +167,10 @@ test.group('Accessibility: axe on every page (NFR-2)', (group) => {
   })
 
   test('staff pages', async ({ visit, assert }) => {
-    const { staff, awaitingPickup, awaitingPayment, completed } = await staffCustomerAndOrders()
+    const { staff, customer, awaitingPickup, awaitingPayment, completed } =
+      await staffCustomerAndOrders()
     await moveOrder(awaitingPickup, OrderStatus.IN_INSPECTION, staff)
     await moveOrder(awaitingPayment, OrderStatus.IN_CLEANING, staff)
-    const customer = await User.findByOrFail('phone', normalizePhone('085299887766'))
     const pickup = await placeOrderFor(customer, 'axe-trip-pickup')
     const walkIn = await placeOrderFor(customer, 'axe-walk-in')
     walkIn.source = OrderSource.WALK_IN
