@@ -75,7 +75,7 @@ export default function PhoneInput({
       <InputGroup className="h-12 px-1.5 py-0">
         <InputGroupAddon
           align="inline-start"
-          className="border-r border-border pr-3 pl-3 text-sm font-semibold text-foreground/80"
+          className="border-r border-border pr-3 pl-3 font-semibold text-foreground/80"
         >
           +62
         </InputGroupAddon>
