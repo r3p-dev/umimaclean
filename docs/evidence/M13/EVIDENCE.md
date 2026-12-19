@@ -871,3 +871,36 @@ After:
 - The statuses other than waiting for pickup were looked at in screenshots, not checked one by one with axe.
 - `inertia/components/molecules/phone_input.tsx` was changed outside this stop while `stop5-check` was running, so that run does not prove that one-class change.
 - Real photos in the new card were not tried; the route that serves them has its own tests.
+
+## Stop 5 fix1: photos for an unlocked guest, recipient on the rows
+
+Date: 2026-12-19. This closes the "Open question" of Stop 5 and its `NOT RUN` row.
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Photo route: staff, owner, the order's customer and an unlocked session get the photo; a guest, a guest who unlocked another order and another customer get the 404 of a missing photo; `cache-control: private` (PHOTO-2, GUEST-4). Photo ids in the unlocked guest's props (GUEST-6) | PASS | `node scripts/evidence_run.ts M13 stop5-fix1-photos-v2 -- node ace test functional --files tests/functional/order_pages.spec.ts --files tests/functional/proof_photos.spec.ts` | see below |
+| Recipient's name and phone on both rows; order pages and customer journey still work, no sideways scroll, axe (CUST-7) | PASS | `EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop5-fix1-pages -- node ace test browser --files tests/browser/order_pages_flow.spec.ts --files tests/browser/journeys/customer_journey.spec.ts` | see below |
+| Full `npm run check && npm run knip` | NOT RUN | at the end of Stop 6, as agreed; lint and typecheck of the changed code pass | — |
+
+Excerpt for `stop5-fix1-photos-v2` (`tmp/evidence/M13/logs/stop5-fix1-photos-v2.log`):
+
+```text
+Tests  8 passed (8)
+```
+
+Excerpt for `stop5-fix1-pages` (`tmp/evidence/M13/logs/stop5-fix1-pages.log`):
+
+```text
+Tests  4 passed (4)
+```
+
+`stop5-fix1-photos` was stopped by hand: a typing error in the new test's title made the run hang.
+
+- **Earlier answers of the route:** a guest was redirected to sign-in and another customer got 403. Both now get 404, so nobody learns that a photo exists.
+- **`phone_input.tsx`:** the diff is one class (the `+62` prefix no longer has `text-sm`). On the Auth board the prefix and the number have the same size, so the change stays, in its own commit.
+- **Not looked at:** the "Foto bukti" card and "Diterima <name>" in a guest's browser. The card is the same component as for the customer, and its data is tested.
+
+Screens, all in `tmp/evidence/M13/screenshots/`:
+
+- `/pesanan/:id` for the customer, 360 and 1440 px: "Rina Wulandari · 0821-1122-3344" under both addresses (`m13-stop5-fix1-pesanan-detail-{360,1440}.png`)
+- `/pesanan/:id` for an unlocked guest, 360 and 1440 px: the same rows, no cancel button (`m13-stop5-fix1-pesanan-unlocked-{360,1440}.png`)
