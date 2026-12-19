@@ -16,6 +16,7 @@ import { Button, buttonVariants } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { bagSizeLabel, formatPickupDate, formatSlotTime } from '~/lib/order_format'
 import { ItemKind } from '~/lib/service_enums'
+import { PAGE_CONTAINER } from '~/lib/ui/page_container'
 
 type ConfirmDraft = {
   items: { itemKind: string; brand?: string; type: string; size: string }[]
@@ -79,7 +80,7 @@ export default function OrderConfirm({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-6 lg:pt-10">
+    <div className={PAGE_CONTAINER}>
       <Head title="Konfirmasi Pesanan" />
       <Link
         route="customer.orders.create"

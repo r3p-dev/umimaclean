@@ -25,6 +25,7 @@ import { NativeSelect } from '~/components/ui/native_select'
 import { Textarea } from '~/components/ui/textarea'
 import { BAG_SIZE_OPTIONS, SHOE_SIZES, formatPickupDate, formatSlotTime } from '~/lib/order_format'
 import { ItemKind } from '~/lib/service_enums'
+import { PAGE_CONTAINER } from '~/lib/ui/page_container'
 
 type OrderableKind = typeof ItemKind.SHOE | typeof ItemKind.BAG
 
@@ -206,7 +207,7 @@ export default function OrderCreate({
     pickupSlotId !== null
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-6 lg:pt-10">
+    <div className={PAGE_CONTAINER}>
       <Head title="Pesan Penjemputan" />
 
       <div>

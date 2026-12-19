@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { IconInfoCircle } from '@tabler/icons-react'
 import type { Data } from '@generated/data'
 import Note from '~/components/atoms/note'
@@ -10,15 +10,7 @@ import { Button } from '~/components/ui/button'
 import { FieldError } from '~/components/ui/field'
 import type { MapPoint } from '~/lib/map/area_map'
 import { usePinCheck } from '~/lib/map/pin_check'
-
-// Tailwind's `md` breakpoint: from here the form has room for a map that moves inside the page.
-const DESKTOP_QUERY = '(min-width: 48rem)'
-
-function subscribeToWidth(onChange: () => void) {
-  const query = window.matchMedia(DESKTOP_QUERY)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
+import { useIsDesktop } from '~/lib/ui/use_is_desktop'
 
 // The map of the address form (CUST-3, AREA-4, D109). The pin stays in the centre and the map moves
 // under it; the server checks every stop, and only the coverage line shows under the map (the street
@@ -48,10 +40,8 @@ export default function PinPicker({
   devWarning: string | null
   error?: string
 }) {
-  const isDesktop = useSyncExternalStore(
-    subscribeToWidth,
-    () => window.matchMedia(DESKTOP_QUERY).matches
-  )
+  // From `md` the form has room for a map that moves inside the page.
+  const isDesktop = useIsDesktop()
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const check = usePinCheck(point)
 

@@ -7,6 +7,8 @@ import LogoutButton from '~/components/molecules/logout_button'
 import { buttonVariants } from '~/components/ui/button'
 import type { AccountNavigationItem } from '~/lib/navigation/links'
 import { formatPhoneDisplay } from '~/lib/phone'
+import { PAGE_CONTAINER } from '~/lib/ui/page_container'
+import { useIsDesktop } from '~/lib/ui/use_is_desktop'
 
 const MONTH_YEAR = new Intl.DateTimeFormat('id-ID', {
   month: 'short',
@@ -28,9 +30,10 @@ export default function AccountLayout<Key extends string>({
   children: ReactNode
 }) {
   const { user } = usePage().props
+  const isDesktop = useIsDesktop()
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-5 pt-5">
+    <div className={cn(PAGE_CONTAINER, 'flex flex-col gap-5')}>
       <h1
         className={cn(
           'text-3xl leading-tight font-bold tracking-tight lg:text-5xl',
@@ -71,7 +74,8 @@ export default function AccountLayout<Key extends string>({
                 <Link
                   key={item.key}
                   href={item.href}
-                  aria-current={isActive ? 'page' : undefined}
+                  // Without `back` a phone shows only this menu, so no section is open there.
+                  aria-current={isActive && (back || isDesktop) ? 'page' : undefined}
                   className={cn(
                     'flex min-h-16 items-center gap-3.5 rounded-2xl px-3 py-2 hover:bg-muted',
                     isActive && 'md:bg-accent md:hover:bg-accent'

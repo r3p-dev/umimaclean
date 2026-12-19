@@ -19,6 +19,7 @@ import { Input } from '~/components/ui/input'
 import { toggleVariants } from '~/components/ui/toggle'
 import { formatRupiah } from '~/lib/format'
 import { formatDayMonthId, itemsSummaryText } from '~/lib/order_status'
+import { PAGE_CONTAINER } from '~/lib/ui/page_container'
 
 type OrderFilter = 'semua' | 'aktif' | 'selesai' | 'dibatalkan'
 
@@ -158,7 +159,7 @@ export default function CustomerOrdersIndex({
   }, [query, filter])
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 pt-5">
+    <div className={cn(PAGE_CONTAINER, 'flex flex-col gap-5')}>
       <Head title="Riwayat" />
       <h1 className="text-3xl leading-tight font-bold tracking-tight lg:text-5xl">
         Riwayat pesanan

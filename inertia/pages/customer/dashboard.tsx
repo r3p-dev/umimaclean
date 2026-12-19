@@ -32,6 +32,7 @@ import {
   STAGE_TONES,
   type OrderStage,
 } from '~/lib/order_status'
+import { PAGE_CONTAINER } from '~/lib/ui/page_container'
 
 const STAGE_ICONS: Record<OrderStage, Icon> = {
   jemput: IconTruck,
@@ -252,7 +253,7 @@ function SavedAddresses({ addresses }: { addresses: Data.Address[] }) {
   )
 }
 
-const PAGE = 'mx-auto flex max-w-6xl flex-col gap-5 px-5 pt-5 lg:gap-7 lg:pt-10'
+const PAGE = cn(PAGE_CONTAINER, 'flex flex-col gap-5 lg:gap-7')
 const PAGE_TITLE = 'text-3xl leading-tight font-bold tracking-tight wrap-break-word lg:text-5xl'
 // Two thirds and one third from `lg` up, one column below.
 const COLUMNS = 'flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6'

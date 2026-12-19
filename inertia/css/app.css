@@ -105,5 +105,7 @@
   }
   html {
     @apply font-sans;
+    /* A short page has no scrollbar; without the reserved space it sits further right than a long one (D151). */
+    scrollbar-gutter: stable;
   }
 }

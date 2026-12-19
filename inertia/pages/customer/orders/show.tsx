@@ -33,6 +33,7 @@ import {
 import { formatPhoneDisplay } from '~/lib/phone'
 import { ItemKindLabel } from '~/lib/service_enums'
 import { useLiveReload } from '~/lib/use_live_reload'
+import { PAGE_CONTAINER } from '~/lib/ui/page_container'
 
 type OrderDetail = Data.OrderDetail
 
@@ -444,7 +445,7 @@ export default function CustomerOrderShow({
 
   const content = (
     <div className="bg-background">
-      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 pt-3 pb-5">
+      <div className={cn(PAGE_CONTAINER, 'flex flex-col gap-5 pb-5')}>
         <Head title={order.number} />
 
         <div className="flex flex-col gap-1">
