@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { OrderStageOf, STAGE_TONES, stageProgressSteps, type OrderStatus } from '~/lib/order_status'
+import { OrderStageOf, stageProgressSteps, type OrderStatus } from '~/lib/order_status'
 
 export default function OrderStageProgress({ status }: { status: OrderStatus }) {
   const stage = OrderStageOf[status]
@@ -16,25 +16,20 @@ export default function OrderStageProgress({ status }: { status: OrderStatus }) 
             ? 'Kemajuan pesanan: selesai'
             : 'Kemajuan pesanan: dibatalkan'
       }
-      className="grid grid-cols-5 gap-2"
+      className="grid grid-cols-5 gap-1"
     >
       {steps.map((step) => (
-        <div key={step.key} className="flex flex-col gap-1.5">
+        <div key={step.key} className="flex flex-col gap-2">
           <span
             className={cn(
               'h-1.5 rounded-full',
-              step.state === 'done'
-                ? 'bg-primary'
-                : step.state === 'current'
-                  ? STAGE_TONES[stage].dot
-                  : 'bg-border'
+              step.state === 'upcoming' ? 'bg-border' : 'bg-primary'
             )}
           />
           <span
             className={cn(
-              'text-xs leading-tight',
-              step.state === 'current' ? 'font-bold text-foreground' : 'font-medium',
-              step.state === 'upcoming' ? 'text-muted-foreground' : 'text-foreground'
+              'text-xs',
+              step.state === 'current' ? 'font-bold text-foreground' : 'text-muted-foreground'
             )}
           >
             {step.label}

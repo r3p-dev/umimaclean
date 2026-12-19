@@ -8,18 +8,15 @@ export default function OrderStatusBadge({
   status: OrderStatus
   className?: string
 }) {
-  const stage = OrderStageOf[status]
-  const tone = STAGE_TONES[stage]
-
   return (
     <span
       className={cn(
-        'inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
-        tone.badge,
+        'inline-flex h-6.5 w-fit shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap',
+        STAGE_TONES[OrderStageOf[status]],
         className
       )}
     >
-      <span aria-hidden="true" className={cn('size-2 rounded-full', tone.dot)} />
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
       {OrderStatusLabel[status]}
     </span>
   )

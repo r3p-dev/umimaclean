@@ -33,14 +33,14 @@ export const OrderStageOf: Record<OrderStatus, OrderStage> = {
 }
 
 // One map of order stages to Tailwind's palette (CONVENTIONS §9.1).
-export const STAGE_TONES: Record<OrderStage, { badge: string; dot: string }> = {
-  jemput: { badge: 'border-sky-200 bg-sky-50 text-sky-900', dot: 'bg-sky-600' },
-  periksa: { badge: 'border-indigo-200 bg-indigo-50 text-indigo-900', dot: 'bg-indigo-600' },
-  bayar: { badge: 'border-amber-200 bg-amber-50 text-amber-900', dot: 'bg-amber-600' },
-  cuci: { badge: 'border-cyan-200 bg-cyan-50 text-cyan-900', dot: 'bg-cyan-600' },
-  antar: { badge: 'border-violet-200 bg-violet-50 text-violet-900', dot: 'bg-violet-600' },
-  selesai: { badge: 'border-emerald-200 bg-emerald-50 text-emerald-900', dot: 'bg-emerald-600' },
-  batal: { badge: 'border-red-200 bg-red-50 text-red-900', dot: 'bg-red-600' },
+export const STAGE_TONES: Record<OrderStage, string> = {
+  jemput: 'bg-sky-50 text-sky-900',
+  periksa: 'bg-indigo-50 text-indigo-900',
+  bayar: 'bg-amber-50 text-amber-900',
+  cuci: 'bg-cyan-50 text-cyan-900',
+  antar: 'bg-violet-50 text-violet-900',
+  selesai: 'bg-emerald-50 text-emerald-900',
+  batal: 'bg-red-50 text-red-900',
 }
 
 const PROGRESS_STAGES: readonly { key: OrderStage; label: string }[] = [
@@ -72,7 +72,7 @@ export function stageProgressSteps(status: OrderStatus): {
   }))
 }
 
-export function itemsSummaryText(items: { itemKind: string }[]) {
+export function itemsSummaryText(items: { itemKind: string }[], separator = ', ') {
   const shoes = items.filter((item) => item.itemKind === 'shoe').length
   const bags = items.filter((item) => item.itemKind === 'bag').length
   const helmets = items.filter((item) => item.itemKind === 'helmet').length
@@ -86,7 +86,7 @@ export function itemsSummaryText(items: { itemKind: string }[]) {
   if (helmets > 0) {
     parts.push(`${helmets} helm`)
   }
-  return parts.join(', ') || `${items.length} barang`
+  return parts.join(separator) || `${items.length} barang`
 }
 
 const SHORT_DATE_TIME = new Intl.DateTimeFormat('id-ID', {
@@ -96,6 +96,12 @@ const SHORT_DATE_TIME = new Intl.DateTimeFormat('id-ID', {
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
+  timeZone: 'Asia/Jakarta',
+})
+
+const DAY_MONTH = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
   timeZone: 'Asia/Jakarta',
 })
 
@@ -112,6 +118,10 @@ export function formatDateTimeId(iso: string) {
 
 export function formatCreatedDateId(iso: string) {
   return CREATED_DATE.format(new Date(iso))
+}
+
+export function formatDayMonthId(iso: string) {
+  return DAY_MONTH.format(new Date(iso))
 }
 
 export function whatsappOrderLink(whatsapp: string, storeName: string, orderNumber: string) {
