@@ -1,24 +1,28 @@
 import { useState, type ReactNode } from 'react'
 import { Head, router } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
-import { IconAlertTriangle, IconMapPin, IconMapPinPlus, IconPencil } from '@tabler/icons-react'
+import { IconAlertTriangle, IconMapPin, IconPlus } from '@tabler/icons-react'
 import { cn } from 'cn'
 import type { Data } from '@generated/data'
 import { urlFor } from '~/client'
 import Note from '~/components/atoms/note'
-import { BackLink } from '~/components/organisms/profile_forms'
+import AccountLayout from '~/components/templates/account_layout'
 import CustomerLayout from '~/components/templates/customer_layout'
 import { Badge } from '~/components/ui/badge'
 import { Button, buttonVariants } from '~/components/ui/button'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card'
-import { formatPhone } from '~/lib/phone'
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/components/ui/dialog'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '~/components/ui/empty'
+import { customerAccountItems, customerProfileLink } from '~/lib/navigation/customer_links'
+import { formatPhoneDisplay } from '~/lib/phone'
+
+const ROW_ACTION = 'px-0 font-semibold'
 
 // CUST-14: the saved addresses, primary first; at most `maxAddresses` (CUST-2).
 export default function AddressIndex({
@@ -29,6 +33,9 @@ export default function AddressIndex({
   maxAddresses: number
 }) {
   const [pendingId, setPendingId] = useState<number | null>(null)
+  // Kept after the dialog closes, so its text does not empty during the closing animation.
+  const [deleteTarget, setDeleteTarget] = useState<Data.Address | null>(null)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const isFull = addresses.length >= maxAddresses
 
   function makePrimary(address: Data.Address) {
@@ -43,65 +50,72 @@ export default function AddressIndex({
     )
   }
 
+  function deleteAddress() {
+    if (!deleteTarget) {
+      return
+    }
+    router.delete(urlFor('customer.addresses.destroy', { id: deleteTarget.id }), {
+      onStart: () => setPendingId(deleteTarget.id),
+      onSuccess: () => setIsDeleteOpen(false),
+      onFinish: () => setPendingId(null),
+    })
+  }
+
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 pt-6 lg:pt-10">
+    <AccountLayout
+      items={customerAccountItems(addresses.length)}
+      active="alamat"
+      back={customerProfileLink()}
+    >
       <Head title="Alamat" />
-      <BackLink area="customer" to="show" />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-bold tracking-tight">Alamat</h1>
-          <p className="text-base text-muted-foreground">
-            Alamat utama otomatis dipilih saat Anda memesan.
-            {isFull && ` Maksimal ${maxAddresses} alamat tersimpan.`}
-          </p>
-        </div>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2 className="text-2xl leading-tight font-bold tracking-tight">Alamat</h2>
         {!isFull && (
           <Link
             route="customer.addresses.create"
-            className={cn(buttonVariants({ className: 'h-11 gap-2 px-4 max-sm:w-full' }))}
+            className={cn(
+              buttonVariants({ variant: 'inverse', className: 'gap-1.5 font-semibold' })
+            )}
           >
-            <IconMapPinPlus aria-hidden="true" className="size-5" />
+            <IconPlus aria-hidden="true" className="size-4.5" />
             Tambah alamat
           </Link>
         )}
       </div>
 
       {addresses.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-8 text-center">
-            <IconMapPin aria-hidden="true" className="size-8 text-muted-foreground" />
-            <h2 className="text-lg font-semibold">Belum ada alamat</h2>
-            <p className="text-base text-muted-foreground">
+        <Empty className="bg-card">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <IconMapPin aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Belum ada alamat</EmptyTitle>
+            <EmptyDescription>
               Simpan alamat jemput sekali, dipakai otomatis setiap pesan.
-            </p>
-          </CardContent>
-        </Card>
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
-        <ul className="grid items-start gap-3 sm:grid-cols-2 sm:gap-4">
+        <ul className="divide-y divide-border rounded-3xl bg-card px-5">
           {addresses.map((address) => (
-            <li key={address.id}>
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    <h2 className="flex flex-wrap items-center gap-2">
-                      <IconMapPin aria-hidden="true" className="size-5 text-primary" />
-                      {address.label}
-                      {address.isPrimary && <Badge>Utama</Badge>}
-                    </h2>
-                  </CardTitle>
-                  <CardDescription className="flex flex-col gap-1 text-sm">
-                    <span className="text-foreground">{address.addressText}</span>
-                    {address.details && <span>{address.details}</span>}
-                    <span>
-                      Kec. {address.kecamatan}, {address.city}
-                    </span>
-                    <span>
-                      Penerima: {address.recipientName} · {formatPhone(address.recipientPhone)}
-                    </span>
-                  </CardDescription>
-                </CardHeader>
+            <li key={address.id} className="flex gap-3.5 pt-4 pb-2">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-foreground/80">
+                <IconMapPin aria-hidden="true" className="size-5" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-snug">
+                <h3 className="flex flex-wrap items-center gap-2 text-base font-bold">
+                  {address.label}
+                  {address.isPrimary && <Badge variant="accent">Utama</Badge>}
+                </h3>
+                <span className="text-foreground/80">
+                  {address.recipientName} · {formatPhoneDisplay(address.recipientPhone)}
+                </span>
+                <span className="text-muted-foreground">
+                  {address.addressText}, Kec. {address.kecamatan}, {address.city}
+                  {address.details && ` · ${address.details}`}
+                </span>
                 {address.isCovered === false && (
-                  <CardContent>
+                  <div className="mt-2">
                     {/* D82: the district was turned off after saving; ordering refuses it (M5a). */}
                     <Note
                       tone="danger"
@@ -111,24 +125,32 @@ export default function AddressIndex({
                     >
                       Di luar area layanan
                     </Note>
-                  </CardContent>
+                  </div>
                 )}
-                <CardFooter className="gap-2 border-t">
+                <div className="flex flex-wrap gap-x-4">
                   <Link
                     route="customer.addresses.edit"
                     routeParams={{ id: address.id }}
                     aria-label={`Ubah ${address.label}`}
-                    className={cn(
-                      buttonVariants({ variant: 'outline', className: 'h-11 flex-1 gap-1.5' })
-                    )}
+                    className={cn(buttonVariants({ variant: 'link', className: ROW_ACTION }))}
                   >
-                    <IconPencil aria-hidden="true" className="size-4.5" />
                     Ubah
                   </Link>
+                  <Button
+                    variant="link"
+                    className={cn(ROW_ACTION, 'text-red-700')}
+                    onPress={() => {
+                      setDeleteTarget(address)
+                      setIsDeleteOpen(true)
+                    }}
+                    aria-label={`Hapus ${address.label}`}
+                  >
+                    Hapus
+                  </Button>
                   {!address.isPrimary && (
                     <Button
-                      variant="outline"
-                      className="h-11 flex-1"
+                      variant="link"
+                      className={ROW_ACTION}
                       isDisabled={pendingId === address.id}
                       onPress={() => makePrimary(address)}
                       aria-label={`Jadikan utama: ${address.label}`}
@@ -136,13 +158,40 @@ export default function AddressIndex({
                       Jadikan utama
                     </Button>
                   )}
-                </CardFooter>
-              </Card>
+                </div>
+              </div>
             </li>
           ))}
         </ul>
       )}
-    </div>
+      {isFull && (
+        <p className="text-sm text-muted-foreground">Maksimal {maxAddresses} alamat tersimpan.</p>
+      )}
+
+      <Dialog isOpen={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <DialogHeader>
+          <DialogTitle>Hapus alamat {deleteTarget?.label}?</DialogTitle>
+          <DialogDescription>
+            {deleteTarget?.isPrimary
+              ? 'Alamat terbaru yang tersisa akan jadi alamat utama. Tindakan ini tidak bisa dibatalkan.'
+              : 'Tindakan ini tidak bisa dibatalkan.'}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose variant="outline" className="h-11">
+            Batal
+          </DialogClose>
+          <Button
+            variant="destructive"
+            isDisabled={pendingId !== null}
+            onPress={deleteAddress}
+            className="h-11"
+          >
+            Hapus alamat
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    </AccountLayout>
   )
 }
 

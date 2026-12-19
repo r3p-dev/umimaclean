@@ -32,6 +32,7 @@ export default class AddressesController {
     }
     return inertia.render('customer/addresses/form', {
       address: null,
+      addressCount: count,
       isFirstAddress: count === 0,
       returnTo: request.qs().dari === 'pesan' ? 'pesan' : null,
       ...(await this.#mapProps()),
@@ -50,9 +51,11 @@ export default class AddressesController {
   }
 
   async edit({ auth, inertia, params }: HttpContext) {
-    const address = await this.addressService.findAddressOf(auth.getUserOrFail(), params.id)
+    const user = auth.getUserOrFail()
+    const address = await this.addressService.findAddressOf(user, params.id)
     return inertia.render('customer/addresses/form', {
       address: AddressTransformer.transform(address),
+      addressCount: await this.addressService.countAddresses(user),
       isFirstAddress: false,
       returnTo: null,
       ...(await this.#mapProps()),

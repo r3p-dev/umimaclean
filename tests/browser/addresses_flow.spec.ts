@@ -70,9 +70,9 @@ test.group('Addresses (CUST-2, CUST-3, CUST-14, AREA-4, D82)', (group) => {
     for (const viewport of VIEWPORTS) {
       const page = await visit('/profil/alamat')
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
-      await page.getByRole('heading', { name: 'Alamat', level: 1 }).waitFor()
+      await page.getByRole('heading', { name: 'Alamat', level: 2 }).waitFor()
 
-      const titles = await page.getByRole('heading', { level: 2 }).allInnerTexts()
+      const titles = await page.getByRole('heading', { level: 3 }).allInnerTexts()
       assert.deepEqual(
         titles.map((title) => title.replace(/\s+/g, ' ').trim()),
         ['Rumah Utama', 'Kos Adik', 'Kantor']
@@ -101,9 +101,7 @@ test.group('Addresses (CUST-2, CUST-3, CUST-14, AREA-4, D82)', (group) => {
     const logLines: string[] = []
 
     const page = await visit('/profil/alamat')
-    await page.getByRole('link', { name: 'Ubah Kos Adik' }).click()
-    assert.deepEqual(await axeViolations(page), [], 'Address edit page axe')
-    await page.getByRole('button', { name: 'Hapus alamat' }).click()
+    await page.getByRole('button', { name: 'Hapus Kos Adik' }).click()
     await page.locator('[data-slot="dialog-content"]:not([data-entering])').waitFor()
     assert.deepEqual(await axeViolations(page), [], 'Delete dialog axe')
     await page.getByRole('dialog').getByRole('button', { name: 'Hapus alamat' }).click()

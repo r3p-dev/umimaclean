@@ -1,32 +1,28 @@
 import { useState, type ReactNode } from 'react'
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, usePage } from '@inertiajs/react'
 import { Form, Link } from '@adonisjs/inertia/react'
-import { IconArrowLeft, IconTrash } from '@tabler/icons-react'
+import { cn } from 'cn'
 import type { Data } from '@generated/data'
 import { urlFor } from '~/client'
 import CsrfField from '~/components/atoms/csrf_field'
 import PhoneInput from '~/components/molecules/phone_input'
 import PlaceSearch from '~/components/molecules/place_search'
 import PinPicker from '~/components/organisms/pin_picker'
+import AccountLayout from '~/components/templates/account_layout'
 import CustomerLayout from '~/components/templates/customer_layout'
-import { Button } from '~/components/ui/button'
+import { Button, buttonVariants } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
-import {
-  Dialog,
-  DialogClose,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '~/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle_group'
 import type { MapPoint } from '~/lib/map/area_map'
+import { customerAccountItems } from '~/lib/navigation/customer_links'
 
 // CUST-3: "Rumah", "Kantor" or a label the customer types.
 const LABELS = ['Rumah', 'Kantor'] as const
 const CUSTOM_LABEL = 'Lainnya'
+const SECTION = 'flex flex-col gap-4 rounded-3xl bg-card p-5 sm:p-6'
+const SECTION_TITLE = 'text-lg leading-snug font-bold'
 // Alun-alun Bandung: where a new address's pin starts.
 const NEW_PIN_START: MapPoint = { lat: -6.9218, lng: 107.6098 }
 
@@ -35,6 +31,7 @@ const NEW_PIN_START: MapPoint = { lat: -6.9218, lng: 107.6098 }
 // reads the area under it again on save (AREA-4).
 export default function AddressForm({
   address,
+  addressCount,
   isFirstAddress,
   returnTo = null,
   shapes,
@@ -42,6 +39,7 @@ export default function AddressForm({
   devWarning,
 }: {
   address: Data.Address | null
+  addressCount: number
   isFirstAddress: boolean
   returnTo?: 'pesan' | null
   shapes: Data.ServiceAreaShape[]
@@ -54,8 +52,6 @@ export default function AddressForm({
     address ? (isPreset ? address.label : CUSTOM_LABEL) : 'Rumah'
   )
   const [customLabel, setCustomLabel] = useState(address && !isPreset ? address.label : '')
-  const [isDeleting, setIsDeleting] = useState(false)
-  const [isDeletePending, setIsDeletePending] = useState(false)
   // The point under the pin, which ranks the place search, and where a search or the device's
   // location moves the pin to.
   // Only the point: the pin is sent as the coverage check's query string.
@@ -67,15 +63,10 @@ export default function AddressForm({
   const isPrimaryLocked = isFirstAddress || (address?.isPrimary ?? false)
   const title = address ? 'Ubah alamat' : 'Tambah alamat'
 
-  function deleteAddress() {
-    if (!address) {
-      return
-    }
-    router.delete(urlFor('customer.addresses.destroy', { id: address.id }), {
-      onStart: () => setIsDeletePending(true),
-      onFinish: () => setIsDeletePending(false),
-    })
-  }
+  const back =
+    returnTo === 'pesan'
+      ? { label: 'Pesan penjemputan', href: urlFor('customer.orders.create') }
+      : { label: 'Alamat', href: urlFor('customer.addresses.index') }
 
   function renderFields({
     errors,
@@ -99,11 +90,11 @@ export default function AddressForm({
       <>
         <CsrfField />
         {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
-        <div className="flex flex-col gap-8">
-          <section aria-labelledby="contact-title" className="flex flex-col gap-5">
-            <h2 id="contact-title" className="text-lg font-semibold">
+        <div className="flex flex-col gap-4">
+          <section aria-labelledby="contact-title" className={SECTION}>
+            <h3 id="contact-title" className={SECTION_TITLE}>
               Kontak
-            </h2>
+            </h3>
             <Field data-invalid={errors.recipientName ? true : undefined}>
               <FieldLabel htmlFor="recipientName">Nama penerima</FieldLabel>
               <Input
@@ -129,10 +120,10 @@ export default function AddressForm({
             />
           </section>
 
-          <section aria-labelledby="address-title" className="flex flex-col gap-5">
-            <h2 id="address-title" className="text-lg font-semibold">
+          <section aria-labelledby="address-title" className={SECTION}>
+            <h3 id="address-title" className={SECTION_TITLE}>
               Alamat
-            </h2>
+            </h3>
             <PlaceSearch
               text={addressText}
               onTextChange={setAddressText}
@@ -173,15 +164,15 @@ export default function AddressForm({
             />
           </section>
 
-          <section aria-labelledby="settings-title" className="flex flex-col gap-5">
-            <h2 id="settings-title" className="text-lg font-semibold">
+          <section aria-labelledby="settings-title" className={SECTION}>
+            <h3 id="settings-title" className={SECTION_TITLE}>
               Pengaturan
-            </h2>
+            </h3>
             <Field data-invalid={errors.label ? true : undefined}>
               <FieldLabel id="label-title">Tandai sebagai</FieldLabel>
               <ToggleGroup
                 aria-labelledby="label-title"
-                variant="outline"
+                variant="pill"
                 selectionMode="single"
                 disallowEmptySelection
                 selectedKeys={[labelChoice]}
@@ -189,7 +180,7 @@ export default function AddressForm({
                 className="flex-wrap"
               >
                 {[...LABELS, CUSTOM_LABEL].map((label) => (
-                  <ToggleGroupItem key={label} id={label} className="h-11 px-4 text-base">
+                  <ToggleGroupItem key={label} id={label} className="h-11 px-4">
                     {label}
                   </ToggleGroupItem>
                 ))}
@@ -233,40 +224,25 @@ export default function AddressForm({
           </section>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3 sm:flex-nowrap">
-          {address && (
-            <Button
-              variant="outline"
-              onPress={() => setIsDeleting(true)}
-              className="h-12 gap-2 px-4 sm:mr-auto"
-            >
-              <IconTrash aria-hidden="true" className="size-5" />
-              Hapus alamat
-            </Button>
-          )}
-          <Button
-            type="submit"
-            isDisabled={processing}
-            className="h-12 flex-1 px-6 text-base sm:ml-auto sm:flex-none"
-          >
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <Button type="submit" isDisabled={processing} className="h-12 px-6 font-semibold">
             {processing ? 'Menyimpan…' : 'Simpan alamat'}
           </Button>
+          <Link
+            href={back.href}
+            className={cn(buttonVariants({ variant: 'outline', className: 'h-12 font-semibold' }))}
+          >
+            Batal
+          </Link>
         </div>
       </>
     )
   }
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 pt-6 lg:pt-10">
+    <AccountLayout items={customerAccountItems(addressCount)} active="alamat" back={back}>
       <Head title={address ? 'Ubah Alamat' : 'Tambah Alamat'} />
-      <Link
-        route={returnTo === 'pesan' ? 'customer.orders.create' : 'customer.addresses.index'}
-        className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-medium text-foreground/80 hover:text-foreground"
-      >
-        <IconArrowLeft aria-hidden="true" className="size-4.5" />
-        {returnTo === 'pesan' ? 'Pesan penjemputan' : 'Alamat'}
-      </Link>
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <h2 className="text-2xl leading-tight font-bold tracking-tight">{title}</h2>
 
       {address ? (
         <Form
@@ -281,31 +257,7 @@ export default function AddressForm({
           {renderFields}
         </Form>
       )}
-
-      <Dialog isOpen={isDeleting} onOpenChange={setIsDeleting}>
-        <DialogHeader>
-          <DialogTitle>Hapus alamat {address?.label}?</DialogTitle>
-          <DialogDescription>
-            {address?.isPrimary
-              ? 'Alamat terbaru yang tersisa akan jadi alamat utama. Tindakan ini tidak bisa dibatalkan.'
-              : 'Tindakan ini tidak bisa dibatalkan.'}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose variant="outline" className="h-11">
-            Batal
-          </DialogClose>
-          <Button
-            variant="destructive"
-            isDisabled={isDeletePending}
-            onPress={deleteAddress}
-            className="h-11"
-          >
-            Hapus alamat
-          </Button>
-        </DialogFooter>
-      </Dialog>
-    </div>
+    </AccountLayout>
   )
 }
 
