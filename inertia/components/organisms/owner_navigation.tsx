@@ -48,7 +48,13 @@ function itemClass(isActive: boolean, isCompact: boolean) {
   )
 }
 
-function OwnerNavigationItems({ active, isCompact }: { active: OwnerSection; isCompact: boolean }) {
+function OwnerNavigationItems({
+  active,
+  isCompact,
+}: {
+  active?: OwnerSection
+  isCompact: boolean
+}) {
   const labelClass = isCompact ? 'sr-only lg:not-sr-only' : undefined
 
   return (
@@ -90,7 +96,7 @@ function OwnerNavigationItems({ active, isCompact }: { active: OwnerSection; isC
   )
 }
 
-export function OwnerSidebar({ active }: { active: OwnerSection }) {
+export function OwnerSidebar({ active }: { active?: OwnerSection }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-18 shrink-0 flex-col gap-1 self-start bg-sidebar px-3 py-5 text-sidebar-foreground sm:flex lg:w-58">
       <div className="hidden flex-col items-start gap-2 px-2.5 pt-1 pb-5 text-sidebar-accent-foreground lg:flex">
@@ -107,7 +113,7 @@ export function OwnerSidebar({ active }: { active: OwnerSection }) {
   )
 }
 
-export function OwnerTopBar({ active, title }: { active: OwnerSection; title: string }) {
+export function OwnerTopBar({ active, title }: { active?: OwnerSection; title: string }) {
   const [isOpen, setOpen] = useState(false)
 
   return (

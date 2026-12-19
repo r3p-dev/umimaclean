@@ -34,7 +34,7 @@ const ICONS: Record<StaffSection, [Icon, Icon]> = {
   profil: [IconUser, IconUserFilled],
 }
 
-export function StaffSidebar({ active }: { active: StaffSection }) {
+export function StaffSidebar({ active }: { active?: StaffSection }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-18 shrink-0 flex-col gap-1 self-start border-r border-border bg-card px-3 py-5 sm:flex lg:w-58">
       <div className="flex items-center gap-2 pb-5 max-lg:justify-center lg:px-2.5 lg:pt-1">
@@ -79,7 +79,7 @@ export function StaffSidebar({ active }: { active: StaffSection }) {
   )
 }
 
-export function StaffMenuSheet({ active }: { active: StaffSection }) {
+export function StaffMenuSheet({ active }: { active?: StaffSection }) {
   const [isOpen, setIsOpen] = useState(false)
   const [navApp, setNavApp] = usePreferredNavApp()
   const currentItem = STAFF_NAVIGATION.find((item) => item.key === active)
@@ -98,7 +98,7 @@ export function StaffMenuSheet({ active }: { active: StaffSection }) {
           <span className="flex w-full items-center justify-between text-sm">
             <span className="font-semibold text-foreground">Menu</span>
             <span className="flex items-center gap-1 text-muted-foreground">
-              <span>{currentItem?.label ?? 'Menu'}</span>
+              <span>{currentItem?.label}</span>
               <IconChevronUp aria-hidden="true" className="size-4" />
             </span>
           </span>

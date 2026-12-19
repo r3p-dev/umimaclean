@@ -182,6 +182,46 @@ test.group('Look and feel', (group) => {
       assert.isAtMost(Number(await page.evaluate('document.documentElement.scrollWidth')), 360)
     })
 
+  test('the legal pages keep the navigation of who is signed in, with no item current (D151)', async ({
+    visit,
+    browserContext,
+    assert,
+  }) => {
+    const guestPage = await visit('/syarat')
+    await guestPage.getByRole('contentinfo').waitFor()
+
+    for (const [role, phone, navigation] of [
+      [Role.CUSTOMER, '6281200000021', 'Navigasi akun'],
+      [Role.STAFF, '6281200000022', 'Navigasi staf'],
+      [Role.ADMIN, '6281200000023', 'Navigasi owner'],
+    ] as const) {
+      await browserContext.clearCookies()
+      await browserContext.loginAs(
+        await User.create({
+          fullName: `User ${role}`,
+          phone,
+          password: 'password123',
+          role,
+          isActive: true,
+        })
+      )
+      for (const path of ['/syarat', '/privasi']) {
+        const page = await visit(path)
+        const nav = page.getByRole('navigation', { name: navigation })
+        await nav.waitFor()
+        assert.equal(await nav.locator('[aria-current]').count(), 0)
+        assert.equal(await page.getByRole('contentinfo').count(), 0)
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze()
+        assert.deepEqual(
+          results.violations.map((violation) => violation.id),
+          []
+        )
+      }
+    }
+  })
+
   test('the before and after slider moves with the keyboard', async ({ visit, assert }) => {
     const page = await visit('/')
     const slider = page.getByRole('slider', { name: /membandingkan sebelum dan sesudah/ })

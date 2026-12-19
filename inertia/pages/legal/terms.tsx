@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react'
 import LegalPage, { LegalList, LegalSection } from '~/components/organisms/legal_page'
-import PublicLayout from '~/components/templates/public_layout'
+import LegalLayout from '~/components/templates/legal_layout'
 import { usePage } from '@inertiajs/react'
 
 export default function Terms() {
@@ -81,4 +82,4 @@ export default function Terms() {
   )
 }
 
-Terms.layout = [PublicLayout]
+Terms.layout = (page: ReactNode) => <LegalLayout title="Syarat layanan">{page}</LegalLayout>

@@ -12,7 +12,7 @@ const ICONS: Record<CustomerSection, Icon> = {
   profil: IconUser,
 }
 
-export function CustomerHeader({ active }: { active: CustomerSection }) {
+export function CustomerHeader({ active }: { active?: CustomerSection }) {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card sm:static">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5 sm:h-16">
@@ -44,7 +44,7 @@ export function CustomerHeader({ active }: { active: CustomerSection }) {
   )
 }
 
-export function CustomerTabBar({ active }: { active: CustomerSection }) {
+export function CustomerTabBar({ active }: { active?: CustomerSection }) {
   return (
     <nav
       aria-label="Navigasi akun"

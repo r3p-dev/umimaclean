@@ -9,7 +9,8 @@ export default function CustomerLayout({
   hasTabBar = true,
   children,
 }: {
-  active: CustomerSection
+  // Left out on a page outside this navigation (the legal pages).
+  active?: CustomerSection
   // False on a page whose own action bar takes the tab bar's place on phones.
   hasTabBar?: boolean
   children: ReactNode

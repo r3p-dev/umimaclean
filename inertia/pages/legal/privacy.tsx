@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react'
 import LegalPage, { LegalList, LegalSection } from '~/components/organisms/legal_page'
-import PublicLayout from '~/components/templates/public_layout'
+import LegalLayout from '~/components/templates/legal_layout'
 import { usePage } from '@inertiajs/react'
 
 // PHOTO-3: proof photo files are deleted after this many days.
@@ -86,4 +87,4 @@ export default function Privacy() {
   )
 }
 
-Privacy.layout = [PublicLayout]
+Privacy.layout = (page: ReactNode) => <LegalLayout title="Kebijakan privasi">{page}</LegalLayout>

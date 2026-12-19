@@ -8,7 +8,8 @@ export default function OwnerLayout({
   title,
   children,
 }: {
-  active: OwnerSection
+  // Left out on a page outside this navigation (the legal pages).
+  active?: OwnerSection
   title: string
   children: ReactNode
 }) {

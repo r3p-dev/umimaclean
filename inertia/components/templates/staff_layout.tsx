@@ -7,7 +7,8 @@ export default function StaffLayout({
   active,
   children,
 }: {
-  active: StaffSection
+  // Left out on a page outside this navigation (the legal pages).
+  active?: StaffSection
   children: ReactNode
 }) {
   return (
