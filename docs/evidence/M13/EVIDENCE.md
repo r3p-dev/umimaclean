@@ -739,3 +739,135 @@ All in `tmp/evidence/M13/screenshots/`. The full-page capture draws the fixed ph
 - Not captured: the full card of an order that is not waiting for payment, "hari ini" for a pickup today, `/pesan` and `/pesan/konfirmasi` with the higher tab bar, and the staff and owner pages that use the new chip (owner's choice).
 - "Terakhir selesai" keeps its order: newest order date first, not newest completion date.
 - `buttonVariants()` on a `Link` without `cn()` loses its outline border; `/beranda` is fixed, other pages such as `/pesanan/:id` still have it.
+
+## Stop 5: Riwayat (`/pesanan`) and Detail pesanan (`/pesanan/:id`)
+
+Date: 2026-12-19. Boards opened at 360 and 1440 px: Riwayat and Detail pesanan, HP and desktop, with every status of the "Pratinjau" strip.
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Detail props: current bill only, payment method, photos for the owner, unlock form for another customer (CUST-7, GUEST-6, PHOTO-2, PHOTO-3) | PASS | `node scripts/evidence_run.ts M13 stop5-props-v2 -- node ace test functional --files tests/functional/order_pages.spec.ts` | see below |
+| An unlocked guest sees the proof photos (GUEST-6) | NOT RUN | not built: conflicts with PHOTO-2, see "Open question" | — |
+| List, filter, search, detail, cancel and guest unlock at 360/1440 px: no sideways scroll, axe (CUST-7, CUST-8, CUST-9, GUEST-4, GUEST-6) | PASS | `EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop5-pages-v3 -- node ace test browser --files tests/browser/order_pages_flow.spec.ts` | see below |
+| Customer from sign-up to receipt, with the new buttons (CUST-10, CUST-11) | PASS | `node scripts/evidence_run.ts M13 stop5-journey-v2 -- node ace test browser --files tests/browser/journeys/customer_journey.spec.ts` | see below |
+| Every demo order past the payment step has a paid payment | PASS | `node ace db:seed` in a temporary database, then a query (not through the runner) | see "Demo data" |
+| Full `npm run check && npm run knip`, with axe on every page at 360/1440 px | PASS | `node scripts/evidence_run.ts M13 stop5-check -- sh -c 'npm run check && npm run knip'` | see below |
+| Stop 4 fix1: one demo order per status for Rina, none for Dimas | PASS | log `stop4-fix1-seeder` | see below |
+| Props, photo gap, replaced texts, actions | decision recorded | `docs/ARCHITECTURE.md` §7 (D149) | — |
+
+Excerpt for `stop5-props-v2` (`tmp/evidence/M13/logs/stop5-props-v2.log`):
+
+```text
+Tests  7 passed (7)
+```
+
+Excerpt for `stop5-pages-v3` (`tmp/evidence/M13/logs/stop5-pages-v3.log`):
+
+```text
+Tests  2 passed (2)
+```
+
+Excerpt for `stop5-journey-v2` (`tmp/evidence/M13/logs/stop5-journey-v2.log`):
+
+```text
+Tests  2 passed (2)
+```
+
+Excerpt for `stop5-check` (`tmp/evidence/M13/logs/stop5-check.log`):
+
+```text
+ok   lint (45s)
+ok   typecheck (16s)
+ok   test (787s)
+```
+
+Excerpt for `stop4-fix1-seeder` (`tmp/evidence/M13/logs/stop4-fix1-seeder.log`):
+
+```text
+Tests  2 passed (2)
+Tests  5 passed (5)
+```
+
+Failed or empty runs, kept in the logs:
+
+- `stop5-props`: the new test's photo had no uploader; fixed in the test.
+- `stop5-pages`: the two order page tests passed and wrote the screenshots; the customer journey failed because axe measured the "order placed" toast while it was still fading in. Measured opacity: 0, 0.58, 0.96, then 1, at about 150 ms steps. The journey now waits for the toast.
+- `stop5-journey`: the first way of waiting used `eval`, which the CSP blocks; replaced.
+- `stop5-pages-v2`: stopped because an earlier axe log with the same name existed in the evidence folder; repeated as `stop5-pages-v3`.
+- `stop5-axe`: a wrong path, so **no test ran**, although the runner printed PASS. It proves nothing; axe on every page is covered by `stop5-check`.
+
+### Open question: proof photos for an unlocked guest
+
+`/foto-bukti/:id` sits behind the sign-in middleware, so a guest is sent to `/masuk`, and `proof_photos.spec.ts` asserts that. PHOTO-2 says "shown only to signed-in users"; GUEST-6 says an unlocked order shows the same detail as CUST-7. Until the owner decides, a guest gets an empty photo list and no card.
+
+### Run & view
+
+`docs/SETUP.md` §2, then `node ace migration:fresh --seed` (deletes the development data) for the new demo payments. Sign in at `/masuk` as Rina (the seeder prints the accounts), open `/pesanan` and click an order of each status. In a private window open `/pesanan/:id` and type the last four digits of Rina's number for the guest version.
+
+### Demo data
+
+- Stop 4 fix1: Rina has one order in every ORD-2 status; Dimas is the new customer without orders or addresses.
+- Stop 5: Rina's orders in `in_cleaning`, `ready_for_delivery`, `in_delivery`, `ready_for_collection` and `completed` each have a paid QRIS payment (`BYR-SEED-DEMO-5` … `-9`), dated when the order moved to `in_cleaning`. **The totals in the owner's demo reports change**: these five payments add Rp560.000.
+- The completed demo order has one 95-day-old photo record without a file, for `node ace photos:prune`. Until that command runs, its thumbnail shows only the alt text.
+
+### Screens (Stop 5)
+
+All in `tmp/evidence/M13/screenshots/`. A full-page capture draws the phone's bottom bar at the bottom of the first screen, over the page. The dates are the tests' fixed clock. The "bulan", "kosong" and "detail-…" files come from a throwaway test that was deleted afterwards; its photos are drawn placeholders.
+
+Before:
+
+- `/pesanan`, 360 px: "Riwayat", filters with counts, bordered cards (`m13-stop5-before-pesanan-daftar-360.png`)
+- `/pesanan`, 1440 px: table with a Penjemputan column (`m13-stop5-before-pesanan-daftar-1440.png`)
+- `/pesanan/:id`, 360 px: status card first, buttons in the page, tab bar (`m13-stop5-before-pesanan-detail-360.png`)
+- `/pesanan/:id`, 1440 px: two columns of bordered cards (`m13-stop5-before-pesanan-detail-1440.png`)
+
+After:
+
+- `/pesanan`, 360 and 1440 px: search, pill filters, one month with two orders (`m13-stop5-pesanan-daftar-{360,1440}.png`)
+- `/pesanan`, 360 and 1440 px: four months, totals, "–" for unpriced and cancelled orders, "Halaman 1 dari 2" between round buttons (`m13-stop5-riwayat-bulan-{360,1440}.png`)
+- `/pesanan?q=zzz`, 360 and 1440 px: "Nomor tidak ditemukan" with "Tampilkan semua" (`m13-stop5-riwayat-kosong-{360,1440}.png`)
+- `/pesanan/:id` waiting for pickup, 360 and 1440 px: stepper, note with the pickup time, items, order note, dark timeline, "Batalkan pesanan" in the bottom bar or the summary card (`m13-stop5-pesanan-detail-{360,1440}.png`); hovered button (`m13-stop5-pesanan-detail-hover-1440.png`)
+- Waiting for payment, 360 and 1440 px: prices, "Belum dibayar", "Bayar dengan QRIS" and "Tanya via WhatsApp" (`m13-stop5-detail-awaiting_payment-{360,1440}.png`)
+- Completed, 360 and 1440 px: "Lunas · QRIS", photos in three groups, "Pesan lagi" and "Lihat struk" (`m13-stop5-detail-completed-{360,1440}.png`)
+- Cancelled, 360 and 1440 px: no stepper, date and reason, "Pesan lagi" (`m13-stop5-detail-cancelled-{360,1440}.png`)
+- Walk-in to collect, 360 and 1440 px: "Dibawa ke toko", "Ambil di toko" with address and hours (`m13-stop5-detail-walk_in-{360,1440}.png`)
+- Eight statuses side by side, 360 px (`m13-stop5-detail-semua-status-360.png`)
+- Cancel dialog, 360 and 1440 px: unchanged, over the new page (`m13-stop5-pesanan-batal-dialog-{360,1440}.png`)
+- Guest unlock form, 360 and 1440 px: unchanged (`m13-stop5-pesanan-unlock-{360,1440}.png`)
+- Unlocked guest, 360 and 1440 px: no back link, no cancel button, "Tanya via WhatsApp", site footer below (`m13-stop5-pesanan-unlocked-{360,1440}.png`)
+
+### How it works
+
+- `GET /pesanan` → customer auth → `OrdersController.index` → `Order.forCustomerList` → `customer/orders/index`, which groups the page's orders by month. Nothing changed on the server.
+- `GET /pesanan/:id` → `OrderTrackingController.show` → one query each for addresses, items, events, the current bill with its lines, and paid payments. For the customer who owns the order it also loads the photos → `OrderDetailTransformer` → `customer/orders/show`. Anyone else gets that page only after unlocking, else the unlock form.
+
+### Code tour
+
+- `app/controllers/order_tracking_controller.ts`, `app/transformers/order_detail_transformer.ts`: the read-only props.
+- `inertia/lib/order_status.ts`: the date with the weekday.
+- `inertia/components/templates/customer_layout.tsx`: `hasTabBar`.
+- `inertia/components/organisms/order_timeline.tsx`: the dark timeline, newest first.
+- `inertia/pages/customer/orders/show.tsx`: note per status, pickup and delivery rows, items, photos, actions, then the page.
+- `inertia/pages/customer/orders/index.tsx`: month groups, row, empty state, page.
+- `database/seeders/order_seeder.ts`: paid demo payments.
+- Tests: one new CUST-7 test in `order_pages.spec.ts`; new labels in `order_pages_flow.spec.ts` and `customer_journey.spec.ts`.
+
+### Remaining differences vs design files
+
+- **No bell** (owner decision), and **order numbers** in the system monospace font, as in Stop 4.
+- **Texts the app cannot promise** are replaced as approved: estimated finish, delivery schedule, "Anda membatalkan", "Tidak ada tagihan".
+- **Type sizes** on Tailwind steps (§9.1): 15 px → 16 px, 13 px → 14 px, desktop h1 44 px → 48 px. Note corners 14 px → 12 px (`rounded-xl`). The status chip keeps its shared size instead of a larger one here.
+- **Page width** 1112 px, as in Stop 4; list columns use the nearest scale widths, and the columns start at `lg`.
+- **Item name after inspection**: "Nike Air Force 1 · 42", because staff type one name; bag sizes read "Medium (< 35 cm)" as in the order form.
+- **Delivery row** also shows the address, because it can differ from the pickup address.
+- **Added, not on the boards:** "Foto bukti", "Saat dipesan: …", the customer's "Catatan: …", event notes in the timeline, and "Tanya via WhatsApp" under "Bayar dengan QRIS".
+- **Removed, not on the boards:** "Pesan penjemputan" on Riwayat (kept for a customer without orders), counts on the filters, the Penjemputan column, "Pesan lagi" while an order runs, and the recipient's name and number on the detail page.
+
+### Known limitations (Stop 5)
+
+- Months are grouped per page of 15 orders, so a month can continue on the next page under the same heading.
+- The statuses other than waiting for pickup were looked at in screenshots, not checked one by one with axe.
+- `inertia/components/molecules/phone_input.tsx` was changed outside this stop while `stop5-check` was running, so that run does not prove that one-class change.
+- Real photos in the new card were not tried; the route that serves them has its own tests.
