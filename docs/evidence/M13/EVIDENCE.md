@@ -534,3 +534,98 @@ Before (`m13-stop3-before-*.png`) and after (`m13-stop3-after-*.png`) at 360 and
 - **Legal**: `/syarat` keeps unnumbered `h2` headings from existing copy (prompt: "The text stays as it is"); `Kontak` card uses real store WhatsApp/hours formatting.
 - **Auth**: dashed `Pratinjau` strip omitted (design-only tool). `Nama lengkap` uses `rounded-xl` `Input` per Stop 1 (`input` primitive) while `+62` and password `InputGroup` use `rounded-full` per Stop 1 (`input_group` primitive). Password toggle `aria-label` is `"Lihat — tampilkan kata sandi"` / `"Tutup — sembunyikan kata sandi"` for WCAG `label-content-name-mismatch`. OTP page keeps the `Alert` info note and `ttlMinutes` from server props.
 - **Footer**: bottom row includes centered `"Dibuat oleh r3p.dev"` per owner instruction.
+
+---
+
+## Stop 3 fix1 (one input shape, password icon, panel logo, screenshot specs removed)
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Sign-in, register and password toggle (`auth_flow.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop3-fix1-auth -- node ace test browser --files tests/browser/auth_flow.spec.ts` | see below |
+| `/masuk`, `/daftar` at 360/1440 px; staff inspection and owner settings at 360 px | PASS | `stop3-fix1-screenshots` (a temporary edit of `m13_stop1_ui.spec.ts`, deleted afterwards) | Screens below |
+| Customer address form at 360 px | PASS | `stop3-fix1-address-screenshot` (same temporary spec) | Screens below |
+| Accessibility on every page at 360/1440 px (`every_page_axe.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop3-fix1-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full `npm run check && npm run knip` (includes all of `look.spec.ts`) | PASS | `node scripts/evidence_run.ts M13 stop3-fix1-check -- sh -c 'npm run check && npm run knip'` | see below |
+| One input shape | decision recorded | `docs/ARCHITECTURE.md` §7 (D146), `docs/CONVENTIONS.md` §9.3 | — |
+
+`look.spec.ts` filtered to the auth URLs is **NOT RUN**: log `stop3-fix1-look-auth` exited 0 but says `NO TESTS EXECUTED` (the `--tests` filter did not match the expanded dataset titles), so it proves nothing. The whole file ran in `stop3-fix1-check` instead.
+
+Excerpt for `stop3-fix1-auth` (`tmp/evidence/M13/logs/stop3-fix1-auth.log`):
+
+```text
+ PASSED 
+
+Tests  9 passed (9)
+ Time  44s
+
+exit 0
+```
+
+Excerpt for `stop3-fix1-axe` (`tmp/evidence/M13/logs/stop3-fix1-axe.log`):
+
+```text
+ PASSED 
+
+Tests  5 passed (5)
+ Time  3m
+
+exit 0
+```
+
+Excerpt for `stop3-fix1-check` (`tmp/evidence/M13/logs/stop3-fix1-check.log`):
+
+```text
+> umimaclean@1.0.0 check
+> node scripts/check.ts
+
+ok   lint (44s)
+ok   typecheck (15s)
+ok   test (781s)
+
+> umimaclean@1.0.0 knip
+> knip
+
+Configuration hints (2)
+database/schema.ts  Remove from knip.json → ignore (no issues)                               
+.css                Compiled extension excluded by knip.json → project (imports not followed)
+
+exit 0
+```
+
+### Screens (Stop 3 fix1)
+
+- `/masuk` at 360 px: pill phone and password inputs, eye icon inside the pill on the right (`tmp/evidence/M13/screenshots/m13-stop3-fix1-masuk-360.png`)
+- `/masuk` at 1440 px: white logo directly on the dark panel, no box; same pill inputs (`tmp/evidence/M13/screenshots/m13-stop3-fix1-masuk-1440.png`)
+- `/daftar` at 360 px: name, phone and both password fields share one pill shape (`tmp/evidence/M13/screenshots/m13-stop3-fix1-daftar-360.png`)
+- `/daftar` at 1440 px: same form next to the dark panel with the white logo (`tmp/evidence/M13/screenshots/m13-stop3-fix1-daftar-1440.png`)
+- `/profil/alamat/:id/ubah` at 360 px: pill inputs, street textarea `rounded-3xl`; the map is grey because map tiles are not loaded in tests (`tmp/evidence/M13/screenshots/m13-stop3-fix1-form-customer-address-edit-360.png`)
+- `/profil/alamat/baru` at 360 px: redirected to the address list with the "Maksimal 3 alamat" toast, because the demo customer already has three; replaced by the edit form above (`tmp/evidence/M13/screenshots/m13-stop3-fix1-form-customer-address-360.png`)
+- `/staf/proses/:id/periksa` at 360 px: item name, size and condition note as pill inputs (`tmp/evidence/M13/screenshots/m13-stop3-fix1-form-staff-inspection-360.png`)
+- `/admin/pengaturan/toko` at 360 px: store profile, opening hours and closure date fields as pills, address textarea `rounded-3xl`, no overflow (`tmp/evidence/M13/screenshots/m13-stop3-fix1-form-owner-settings-360.png`)
+
+### Code tour & decisions (Stop 3 fix1)
+
+- `inertia/components/ui/{input,input_group,combobox,textarea}.tsx`: `h-12 rounded-full`, text 18 px from the left; `Textarea` is the exception (`rounded-3xl px-4.5 py-3`).
+- `inertia/components/ui/native_select.tsx` (new, from shadcn's native select, no new package): replaces three `<select>` elements with three different styles in `customer/orders/create.tsx`, `admin/services.tsx`, `admin/reports.tsx`.
+- `inertia/components/molecules/time_fields.tsx`: date and time fields in the same shape.
+- Pages and `form_field.tsx`, `profile_forms.tsx`, `closure_card.tsx`: height overrides on inputs removed; search icons moved to 18 px with the text after them; buttons next to a search or date input are `h-12` to line up; the walk-in quantity input is `w-20` so the pill padding leaves room for two digits.
+- `inertia/components/molecules/password_input.tsx`: `IconEye` / `IconEyeOff` button, `Tampilkan kata sandi` / `Sembunyikan kata sandi`, `aria-pressed`. This replaces the text toggle described in Stop 3.
+- `inertia/components/organisms/auth_brand_panel.tsx`: white `h-9` logo linking home, `focus-visible:ring-sidebar-ring`.
+
+### Tests removed
+
+All three existed to take screenshots and check overflow; none was kept.
+
+- `m13_stop1_ui.spec.ts`: its only behavior check, the staff menu sheet (D130), is already in `m10b_stop1_flow.spec.ts`.
+- `m13_stop2_landing.spec.ts`: overflow and axe on `/` and `/syarat` are in `look.spec.ts`.
+- `m13_stop3_guest.spec.ts`: axe on these pages, including `/verifikasi` and `/kata-sandi-baru`, is in `every_page_axe.spec.ts`; overflow on the directly reachable ones is in `look.spec.ts`.
+
+The commands in the earlier sections that name these files no longer run from this commit on.
+
+### Known limitations (Stop 3 fix1)
+
+- No test checks horizontal overflow at 360 px on `/verifikasi`, `/kata-sandi-baru`, the `/pesanan/:id` unlock page or `/admin/pesanan` any more.
+- Left as they are: the six OTP boxes (`rounded-xl`), `number_stepper.tsx` (a stepper, not a text field) and the borderless area-check pill on the landing page (56 px, approved in Stop 2 fix3).
+- The select, reports, services and walk-in screens were changed but not captured in this stop.

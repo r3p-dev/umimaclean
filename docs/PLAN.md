@@ -70,7 +70,7 @@ Guest part in three stops (stop and wait for confirmation after each):
 - **Stop 2 (landing `/`, `GUEST-1`):** restyle `site_header`, `site_footer` and `organisms/landing/` top to bottom.
 - **Stop 3 (legal, auth and error pages):** restyle `/syarat`, `/privasi`, `/masuk`, `/daftar`, `/verifikasi`, `/lupa-kata-sandi`, `/kata-sandi-baru`, `/staf/masuk`, `/pesanan/:id` unlock, and 404/500 error pages.
 
-**Handoff** (2026-12-17): M13 guest part (Stop 1, Stop 2 + fixes, Stop 3) done (`m13_stop3_guest.spec.ts`, `look.spec.ts`, `every_page_axe.spec.ts`, `check`, `knip` passed). Next: wait for owner confirmation, then customer/staff/owner redesign stops in later prompts (version bump 1.1.0 at the final stop). Open owner items from v1.0.0 remain (Belibayar IP whitelist + sandbox check, PostGIS 3.7 upgrade of the dev server, first go-live run).
+**Handoff** (2026-12-19): M13 guest part done: Stop 1, Stop 2 + fixes, Stop 3, Stop 3 fix1 (one input shape for every field with `native_select.tsx`, password eye icon, white logo on the auth panel, the three `m13_stop*` screenshot specs deleted; D146 updated). `auth_flow.spec.ts`, `every_page_axe.spec.ts`, `check` and `knip` passed. Next: wait for owner confirmation, then customer/staff/owner redesign stops in later prompts (version bump 1.1.0 at the final stop). Open owner items from v1.0.0 remain (Belibayar IP whitelist + sandbox check, PostGIS 3.7 upgrade of the dev server, first go-live run).
 
 M12 history:
 
@@ -79,7 +79,7 @@ M12 history:
 - Done, stop 2 (2026-12-12): enforced CSP with nonce (D140, Cloudflare zone settings in `docs/SETUP.md` §5); one browser journey per role in `tests/browser/journeys/`; axe on every page at 360/1440 px; keyboard pass; browser tests fail on CSP violations and React hydration errors; OSRM faked in tests; suite no longer hangs (Transmit streams closed, 60 s per browser test); queries in turn (D141); `Note` as `<div>`. Reviewed and committed by the owner.
 - Done, stop 3 (2026-12-12): liveness and readiness probes before the session middleware (D143); production `Containerfile` on Node 24.24.0 by digest (D142); one Quadlet pod in `deploy/` with app, PostgreSQL 18.7 + PostGIS 3.7, OSRM and `cloudflared` on loopback, job timers by `podman exec` (D144); production seed of the owner and reference data only, once (D145); `docs/SETUP.md` §5 (zero to running, secrets, checks, backup and restore, updates, PostGIS upgrade, teardown); PostGIS `18-3.7` in `compose.yaml` (D3); `scripts/belibayar_sandbox_check.ts`; CHANGELOG and version `1.0.0`. Production steps ran in a throwaway pod; the live Belibayar sandbox check is NOT RUN (this machine's IP is not whitelisted).
 - After 1.0.0: schema changes are new migration files; the `create_*` migrations stay as they are.
-- Next decision number: D146.
+- Next decision number: D148.
 
 ## M0: Spikes and plan
 
