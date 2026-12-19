@@ -166,7 +166,7 @@ function ItemStepper({
             const parsed = Number.parseInt(e.target.value, 10)
             onChange(Number.isNaN(parsed) ? 0 : Math.min(20, Math.max(0, parsed)))
           }}
-          className="h-11 w-16 text-center font-mono"
+          className="w-20 text-center font-mono"
         />
         <Button
           type="button"
@@ -419,7 +419,6 @@ export default function StaffWalkIn({ shapes, tilesUrl, devWarning, shopCenter }
                   maxLength={80}
                   aria-invalid={errors.name ? true : undefined}
                   aria-describedby={errors.name ? 'name-error' : undefined}
-                  className="h-11"
                   required={!lookup?.found}
                 />
                 {lookup?.found && (
@@ -544,7 +543,6 @@ export default function StaffWalkIn({ shapes, tilesUrl, devWarning, shopCenter }
                       onChange={(e) => patchDraft({ deliveryDetails: e.target.value })}
                       placeholder="Patokan, blok, atau warna pagar"
                       maxLength={160}
-                      className="h-11"
                     />
                   </Field>
                   <PinPicker

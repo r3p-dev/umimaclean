@@ -118,7 +118,6 @@ export default function ClosureCard({ hours }: { hours: Data.OpeningHours }) {
                 }
                 maxLength={100}
                 placeholder="mis. Libur Lebaran"
-                className="h-11"
               />
               <FieldDescription>Ditampilkan ke pelanggan.</FieldDescription>
               {errors['closure.note'] && <FieldError>{errors['closure.note']}</FieldError>}

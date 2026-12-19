@@ -223,10 +223,9 @@ export default function AdminOrdersIndex({ orders, stages, sources, filters }: P
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Cari nomor UMC-…, nama, atau nomor HP"
                 aria-label="Cari pesanan"
-                className="h-11 pr-10"
               />
             </div>
-            <Button type="submit" className="h-11 gap-1.5">
+            <Button type="submit" className="h-12 gap-1.5">
               <IconSearch className="size-4" />
               Cari
             </Button>
@@ -234,7 +233,7 @@ export default function AdminOrdersIndex({ orders, stages, sources, filters }: P
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 gap-1.5"
+                className="h-12 gap-1.5"
                 onPress={() => {
                   setSearchInput('')
                   navigateWithFilters({ search: '' })

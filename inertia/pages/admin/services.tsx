@@ -28,6 +28,7 @@ import {
 import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '~/components/ui/dropdown_menu'
 import { Field, FieldDescription, FieldError, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
+import { NativeSelect } from '~/components/ui/native_select'
 import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
 import { ItemKind, ItemKindLabel, ServiceType, ServiceTypeLabel } from '~/lib/service_enums'
@@ -243,13 +244,13 @@ export default function AdminServices({ services }: { services: ServiceItem[] })
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative flex items-center">
-            <IconSearch className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
+            <IconSearch className="pointer-events-none absolute left-4.5 size-4 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Cari layanan..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              className="pl-11"
               aria-label="Cari layanan"
             />
           </div>
@@ -548,17 +549,16 @@ export default function AdminServices({ services }: { services: ServiceItem[] })
           <div className="grid gap-4 sm:grid-cols-2">
             <Field className="gap-1.5">
               <FieldLabel htmlFor="field-type">Jenis Layanan</FieldLabel>
-              <select
+              <NativeSelect
                 id="field-type"
                 value={formState.type}
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, type: e.target.value as ServiceType }))
                 }
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value={ServiceType.MAIN}>Layanan Utama (satu per barang)</option>
                 <option value={ServiceType.ADDON}>Layanan Tambahan (opsional)</option>
-              </select>
+              </NativeSelect>
             </Field>
 
             <Field className="gap-1.5">

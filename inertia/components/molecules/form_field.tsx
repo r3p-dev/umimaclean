@@ -29,7 +29,6 @@ export default function FormField({
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="h-12 text-base"
       />
       {description && !error && <FieldDescription>{description}</FieldDescription>}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}

@@ -10,7 +10,7 @@ function Segments() {
   return (
     <DateInput
       data-slot="input"
-      className="flex h-11 w-full min-w-0 items-center rounded-md border border-input bg-transparent px-2.5 text-base shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
+      className="flex h-12 w-full min-w-0 items-center rounded-full border border-input bg-card px-4.5 text-base transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20"
     >
       {(segment) => (
         <DateSegment

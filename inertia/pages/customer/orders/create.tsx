@@ -21,6 +21,7 @@ import { Button, buttonVariants } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Field, FieldError, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
+import { NativeSelect } from '~/components/ui/native_select'
 import { Textarea } from '~/components/ui/textarea'
 import { BAG_SIZE_OPTIONS, SHOE_SIZES, formatPickupDate, formatSlotTime } from '~/lib/order_format'
 import { ItemKind } from '~/lib/service_enums'
@@ -55,9 +56,6 @@ type OrderDraftProp = {
 
 const MAX_PER_KIND = 20
 const MAX_NOTE_LENGTH = 300
-
-const SELECT_CLASS =
-  'flex h-12 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20'
 
 function emptyItem(itemKind: OrderableKind): DraftItem {
   return { itemKind, brand: '', type: '', size: '' }
@@ -300,7 +298,6 @@ export default function OrderCreate({
                         required
                         aria-invalid={typeError ? true : undefined}
                         aria-describedby={typeError ? `item-type-${index}-error` : undefined}
-                        className="h-12"
                       />
                       {typeError && (
                         <FieldError id={`item-type-${index}-error`}>{typeError}</FieldError>
@@ -320,7 +317,6 @@ export default function OrderCreate({
                         placeholder={isShoe ? 'mis. Nike' : 'mis. Fjallraven'}
                         maxLength={60}
                         aria-invalid={brandError ? true : undefined}
-                        className="h-12"
                       />
                       {brandError && <FieldError>{brandError}</FieldError>}
                     </Field>
@@ -330,14 +326,13 @@ export default function OrderCreate({
                     <FieldLabel htmlFor={`item-size-${index}`}>
                       {isShoe ? 'Ukuran (EU)' : 'Ukuran tas'}
                     </FieldLabel>
-                    <select
+                    <NativeSelect
                       id={`item-size-${index}`}
                       value={item.size}
                       onChange={(event) => updateItem(index, { size: event.target.value })}
                       required
                       aria-invalid={sizeError ? true : undefined}
                       aria-describedby={sizeError ? `item-size-${index}-error` : undefined}
-                      className={SELECT_CLASS}
                     >
                       <option value="">Pilih ukuran</option>
                       {isShoe
@@ -351,7 +346,7 @@ export default function OrderCreate({
                               {option.label}
                             </option>
                           ))}
-                    </select>
+                    </NativeSelect>
                     {sizeError && (
                       <FieldError id={`item-size-${index}-error`}>{sizeError}</FieldError>
                     )}

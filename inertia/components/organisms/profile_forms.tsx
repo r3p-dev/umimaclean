@@ -66,7 +66,6 @@ export function ProfileDetailsCard({ area }: { area: ProfileArea }) {
                 required
                 aria-invalid={errors.name ? true : undefined}
                 aria-describedby={errors.name ? 'name-error' : undefined}
-                className="h-12"
               />
               {errors.name && <FieldError id="name-error">{errors.name}</FieldError>}
             </Field>

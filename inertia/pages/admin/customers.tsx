@@ -242,24 +242,24 @@ export default function AdminCustomers({ customers, filters }: Props) {
                 <div className="relative flex-1">
                   <IconSearch
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted-foreground"
                   />
                   <Input
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Cari nama atau nomor HP..."
                     aria-label="Cari pelanggan"
-                    className="h-11 pl-9"
+                    className="pl-11"
                   />
                 </div>
-                <Button type="submit" variant="outline" className="h-11">
+                <Button type="submit" variant="outline" className="h-12">
                   Cari
                 </Button>
                 {filters.search && (
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-11"
+                    className="h-12"
                     onPress={() => {
                       setSearchInput('')
                       visitWithFilters({ search: '', page: 1 })

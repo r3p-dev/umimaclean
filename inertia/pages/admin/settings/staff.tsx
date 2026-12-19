@@ -381,7 +381,6 @@ export default function AdminStaffSettings({
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
               required
-              className="h-11"
             />
             {errors.fullName && <FieldError>{errors.fullName}</FieldError>}
           </Field>
@@ -425,7 +424,6 @@ export default function AdminStaffSettings({
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
               required
-              className="h-11"
             />
             {errors.fullName && <FieldError>{errors.fullName}</FieldError>}
           </Field>

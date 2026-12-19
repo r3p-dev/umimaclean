@@ -122,7 +122,6 @@ export default function AdminStoreSettings({
                           setStoreForm((prev) => ({ ...prev, name: e.target.value }))
                         }
                         placeholder="Contoh: Umima Clean"
-                        className="h-11"
                         required
                       />
                       {activeStoreErrors.name && <FieldError>{activeStoreErrors.name}</FieldError>}

@@ -115,7 +115,6 @@ export default function AddressForm({
                 required
                 aria-invalid={errors.recipientName ? true : undefined}
                 aria-describedby={errors.recipientName ? 'recipientName-error' : undefined}
-                className="h-12"
               />
               {errors.recipientName && (
                 <FieldError id="recipientName-error">{errors.recipientName}</FieldError>
@@ -158,7 +157,6 @@ export default function AddressForm({
                 maxLength={160}
                 aria-invalid={errors.details ? true : undefined}
                 aria-describedby={errors.details ? 'details-error' : undefined}
-                className="h-12"
               />
               {errors.details && <FieldError id="details-error">{errors.details}</FieldError>}
             </Field>
@@ -205,7 +203,6 @@ export default function AddressForm({
                   onChange={(event) => setCustomLabel(event.target.value)}
                   aria-invalid={errors.label ? true : undefined}
                   aria-describedby={errors.label ? 'label-error' : undefined}
-                  className="h-12"
                 />
               )}
               <input

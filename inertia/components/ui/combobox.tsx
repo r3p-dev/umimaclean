@@ -28,7 +28,7 @@ function ComboboxInput({
   showTrigger?: boolean
 }) {
   return (
-    <InputGroup className={cn('h-12 w-auto rounded-xl px-2 py-0', className)}>
+    <InputGroup className={cn('h-12 w-auto px-1.5 py-0', className)}>
       <InputGroupInput disabled={disabled} {...props} />
       <InputGroupAddon align="inline-end">
         {showTrigger && (

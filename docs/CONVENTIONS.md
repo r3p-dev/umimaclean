@@ -216,7 +216,7 @@ Colors (token → use): `bg-background` page; `bg-card` navbar, footer, cards, r
 
 Type: hero h1 `text-4xl sm:text-6xl lg:text-7xl font-bold leading-none tracking-tighter text-balance`; page h1 `text-4xl lg:text-5xl font-bold leading-tight tracking-tight`; section h2 `text-3xl sm:text-4xl font-bold leading-tight tracking-tight`; h3 `text-lg font-semibold`; lead `text-lg text-foreground/80`; body `text-base`; meta `text-sm text-muted-foreground`; small print `text-xs text-muted-foreground`. One h1 style per kind of page, no others.
 
-Shapes and space: pills (`rounded-full`) for buttons, inputs with a button, tabs, tags; `rounded-xl` notes, small photos, form inputs; `rounded-3xl` white cards, lists, reviews, item photos; `rounded-4xl` dark and blue blocks. Content width `mx-auto max-w-6xl px-5`, long text `max-w-prose`. Sections `py-14`, heading to content `gap-6`.
+Shapes and space: pills (`rounded-full`) for buttons, single-line inputs and selects (`Input`, `InputGroup`, `Combobox`, `NativeSelect`: `h-12`, text 18px from the left; no height or shape overrides in pages), tabs, tags; `rounded-xl` notes, small photos; `rounded-3xl` white cards, lists, reviews, item photos, multi-line textareas; `rounded-4xl` dark and blue blocks. Content width `mx-auto max-w-6xl px-5`, long text `max-w-prose`. Sections `py-14`, heading to content `gap-6`.
 
 Rules:
 

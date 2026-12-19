@@ -29,6 +29,7 @@ import {
 } from '~/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
+import { NativeSelect } from '~/components/ui/native_select'
 import { formatRupiah } from '~/lib/format'
 
 type CategoryOption = {
@@ -176,7 +177,6 @@ export default function AdminReports({ report, categories }: Props) {
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="h-11"
                 />
               </Field>
               <Field className="flex-1">
@@ -186,10 +186,9 @@ export default function AdminReports({ report, categories }: Props) {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="h-11"
                 />
               </Field>
-              <Button type="submit" className="h-11 shrink-0">
+              <Button type="submit" className="h-12 shrink-0">
                 Terapkan periode
               </Button>
             </form>
@@ -444,18 +443,17 @@ export default function AdminReports({ report, categories }: Props) {
         <form onSubmit={handleSaveCost} className="flex flex-col gap-4">
           <Field>
             <FieldLabel htmlFor="cost-category">Kategori</FieldLabel>
-            <select
+            <NativeSelect
               id="cost-category"
               value={costCategory}
               onChange={(e) => setCostCategory(e.target.value as CostCategory)}
-              className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
               {categories.map((cat) => (
                 <option key={cat.value} value={cat.value}>
                   {cat.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             {errors.category && <FieldError>{errors.category}</FieldError>}
           </Field>
 
@@ -467,7 +465,6 @@ export default function AdminReports({ report, categories }: Props) {
               value={costDate}
               onChange={(e) => setCostDate(e.target.value)}
               required
-              className="h-11"
             />
             {errors.costDate && <FieldError>{errors.costDate}</FieldError>}
           </Field>
@@ -482,7 +479,6 @@ export default function AdminReports({ report, categories }: Props) {
               value={costAmount}
               onChange={(e) => setCostAmount(e.target.value)}
               required
-              className="h-11"
             />
             {errors.amount && <FieldError>{errors.amount}</FieldError>}
           </Field>
@@ -495,7 +491,6 @@ export default function AdminReports({ report, categories }: Props) {
               onChange={(e) => setCostNote(e.target.value)}
               placeholder="Contoh: Beli sabun sepatu 5 liter"
               required
-              className="h-11"
             />
             {errors.note && <FieldError>{errors.note}</FieldError>}
           </Field>
