@@ -629,3 +629,113 @@ The commands in the earlier sections that name these files no longer run from th
 - No test checks horizontal overflow at 360 px on `/verifikasi`, `/kata-sandi-baru`, the `/pesanan/:id` unlock page or `/admin/pesanan` any more.
 - Left as they are: the six OTP boxes (`rounded-xl`), `number_stepper.tsx` (a stepper, not a text field) and the borderless area-check pill on the landing page (56 px, approved in Stop 2 fix3).
 - The select, reports, services and walk-in screens were changed but not captured in this stop.
+
+---
+
+## Stop 4: customer shell and Beranda (`/beranda`, CUST-1)
+
+Date: 2026-12-19. Boards opened at 360 and 1440 px: Beranda HP and Beranda desktop.
+
+### Checklist
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| Home props: every active order with its current bill, completion date, full addresses, never another customer's (CUST-1) | PASS | `node scripts/evidence_run.ts M13 stop4-props -- node ace test functional --files tests/functional/orders.spec.ts` | see below |
+| Beranda for a returning and a new customer at 360/1440 px: no sideways scroll, axe (CUST-1) | PASS | `EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop4-beranda-v2 -- node ace test browser --files tests/browser/customer_ui_pass.spec.ts` | see below |
+| Sign-out from Profil, account pages, ordering flow with the new tab bar | PASS | `node scripts/evidence_run.ts M13 stop4-auth-account -- node ace test browser --files tests/browser/auth_flow.spec.ts --files tests/browser/account_ui_flow.spec.ts --files tests/browser/orders_flow.spec.ts` | see below |
+| Accessibility on every page at 360/1440 px | PASS | `node scripts/evidence_run.ts M13 stop4-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full `npm run check && npm run knip` | PASS | `node scripts/evidence_run.ts M13 stop4-check -- sh -c 'npm run check && npm run knip'` | see below |
+| Account menu, props, chip and stepper | decision recorded | `docs/ARCHITECTURE.md` §7 (D148) | — |
+
+Excerpt for `stop4-props` (`tmp/evidence/M13/logs/stop4-props.log`):
+
+```text
+Tests  6 passed (6)
+ Time  2s
+
+exit 0
+```
+
+Excerpt for `stop4-beranda-v2` (`tmp/evidence/M13/logs/stop4-beranda-v2.log`):
+
+```text
+Tests  1 passed (1)
+ Time  7s
+
+exit 0
+```
+
+Excerpt for `stop4-auth-account` (`tmp/evidence/M13/logs/stop4-auth-account.log`):
+
+```text
+Tests  14 passed (14)
+ Time  2m
+
+exit 0
+```
+
+Excerpt for `stop4-axe` (`tmp/evidence/M13/logs/stop4-axe.log`):
+
+```text
+Tests  5 passed (5)
+ Time  3m
+
+exit 0
+```
+
+Excerpt for `stop4-check` (`tmp/evidence/M13/logs/stop4-check.log`):
+
+```text
+ok   lint (45s)
+ok   typecheck (15s)
+ok   test (780s)
+```
+
+The first capture (`stop4-beranda`) passed too, but its screenshots showed buttons without their outline and bold text; that was fixed and captured again in `stop4-beranda-v2`.
+
+### Run & view
+
+`docs/SETUP.md` §2, then sign in at `/masuk` as a demo customer (the seeder prints the accounts) and open `/beranda`. Register a new number at `/daftar` for the state without orders.
+
+### Screens (Stop 4)
+
+All in `tmp/evidence/M13/screenshots/`. The full-page capture draws the fixed phone tab bar at the bottom of the first screen, over the page.
+
+- `/beranda` returning customer, 360 px, before: one active order in a card, account menu in the header, "Pesan lagi" (`m13-stop4-before-beranda-aktif-360.png`)
+- `/beranda` returning customer, 1440 px, before: underlined nav, account menu, address labels only (`m13-stop4-before-beranda-aktif-1440.png`)
+- `/beranda` new customer, 360 px, before: white first-order card, narrow step texts (`m13-stop4-before-beranda-baru-360.png`)
+- `/beranda` new customer, 1440 px, before: the same cards in two columns (`m13-stop4-before-beranda-baru-1440.png`)
+- `/beranda` returning customer, 360 px, after: greeting and name, billed order with "Tagihan Rp200.000" and "Bayar", compact second order, blue block, last finished order with "Struk", three addresses (`m13-stop4-beranda-aktif-360.png`)
+- `/beranda` returning customer, 1440 px, after: pill nav, orders on the left, blue block and addresses on the right (`m13-stop4-beranda-aktif-1440.png`)
+- `/beranda` new customer, 360 px, after: blue first-order block, three steps, "Belum ada pesanan", "Belum ada alamat tersimpan." (`m13-stop4-beranda-baru-360.png`)
+- `/beranda` new customer, 1440 px, after: the same blocks in two columns (`m13-stop4-beranda-baru-1440.png`)
+
+### How it works
+
+`GET /beranda` → customer auth → `OrdersController.home` → `Order.forCustomerList` (filtered on the signed-in customer; preloads items, the current bill and the `completed` event) and `AddressService.listAddresses` → `OrderSummaryTransformer`, `AddressTransformer` → `customer/dashboard`. Nothing is written.
+
+### Code tour
+
+- `app/models/order.ts`, `app/transformers/order_summary_transformer.ts`, `app/controllers/orders_controller.ts`: the read-only props.
+- `inertia/lib/order_status.ts`: one class string per stage, the day-and-month date, a separator for the item summary.
+- `inertia/components/atoms/order_status_badge.tsx`, `inertia/components/molecules/order_stage_progress.tsx`: chip and stepper.
+- `inertia/components/organisms/customer_navigation.tsx`, `inertia/components/templates/customer_layout.tsx`: the shell.
+- `inertia/pages/customer/dashboard.tsx`: the page, blocks first, then the new-customer and the normal version.
+- `inertia/pages/customer/orders/{create,confirm}.tsx`: only `bottom-16` → `bottom-18`.
+- Tests: new CUST-1 test in `orders.spec.ts`; `auth_flow.spec.ts` signs out from Profil; the account menu test in `account_ui_flow.spec.ts` is removed with the menu.
+
+### Remaining differences vs design files
+
+- **No bell** (owner decision).
+- **Type sizes between two Tailwind steps** (§9.1, no arbitrary values): 15 px → 16 px (`text-base`); title of the blue block 22 px → 20 px (`text-xl`, the same as the other h2); desktop h1 44 px → 48 px (`lg:text-5xl`, §9.3); h1 line height 1.1 → 1.25 (§9.3).
+- **Tap targets**: desktop nav pills 40 px → 44 px (§9.2).
+- **Page width** at 1440 px: content 1112 px instead of 1152 px (`max-w-6xl px-5`, §9.3), so it lines up with the logo.
+- **Order numbers**: the existing `font-mono` is the system monospace font, not JetBrains Mono (no new font, per the prompt).
+- **"Alamat tersimpan"** shows at most three addresses (CUST-2), not two.
+- **Not on the boards, kept or chosen:** "Lihat detail" on the full card when the order has nothing to pay; the pickup time on that card; icons for the other stages in compact rows; the whole new-customer version.
+
+### Known limitations (Stop 4)
+
+- Not captured: the full card of an order that is not waiting for payment, "hari ini" for a pickup today, `/pesan` and `/pesan/konfirmasi` with the higher tab bar, and the staff and owner pages that use the new chip (owner's choice).
+- "Terakhir selesai" keeps its order: newest order date first, not newest completion date.
+- `buttonVariants()` on a `Link` without `cn()` loses its outline border; `/beranda` is fixed, other pages such as `/pesanan/:id` still have it.
