@@ -29,9 +29,9 @@ import User from '#models/user'
 
 const S = OrderStatus
 
-// One demo order of Rina's in every ORD-2 status, each with the timeline that led there along ORD-3 (status
-// and timeline only: no trips, bills or payments yet). The rows are written directly, as a
-// development fixture, without `OrderService` and its message.
+// One demo order of Rina's in every ORD-2 status, each with the timeline that led there along ORD-3:
+// no trips, a bill from `awaiting_payment` on and a paid QRIS payment after it. The rows are written
+// directly, as a development fixture, without `OrderService` and its message.
 const DEMO_ORDERS = [
   { label: 'Rumah', path: [S.AWAITING_PICKUP] },
   { label: 'Rumah', path: [S.AWAITING_PICKUP, S.COURIER_EN_ROUTE] },
@@ -259,6 +259,21 @@ export default class OrderSeeder extends BaseSeeder {
           replacedAt: null,
         })
         await BillLine.createMany(linesPayload.map((line) => ({ ...line, billId: bill.id })))
+        // The payment is what moves an order to `in_cleaning` (PAY-2).
+        const paidStep = demo.path.findIndex((step) => step === S.IN_CLEANING)
+        if (paidStep !== -1) {
+          await Payment.create({
+            orderId: order.id,
+            billId: bill.id,
+            method: PaymentMethod.QRIS,
+            channel: 'QRIS',
+            status: PaymentStatus.PAID,
+            amount: total,
+            settledAmount: total,
+            reference: `BYR-SEED-DEMO-${index}`,
+            paidAt: eventTimeFor(pickupDate, paidStep),
+          })
+        }
       }
 
       await OrderEvent.createMany(
