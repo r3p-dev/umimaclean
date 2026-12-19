@@ -3,12 +3,16 @@ import { Head, usePage } from '@inertiajs/react'
 import { Link } from '@adonisjs/inertia/react'
 import {
   IconArchive,
+  IconArrowRight,
   IconCheck,
   IconChevronRight,
-  IconCirclePlus,
   IconMapPin,
-  IconRefresh,
-  IconTruckDelivery,
+  IconPackage,
+  IconReceipt,
+  IconSearch,
+  IconTruck,
+  IconWashMachine,
+  type Icon,
 } from '@tabler/icons-react'
 import type { Data } from '@generated/data'
 import { cn } from 'cn'
@@ -17,19 +21,40 @@ import OrderStatusBadge from '~/components/atoms/order_status_badge'
 import OrderStageProgress from '~/components/molecules/order_stage_progress'
 import CustomerLayout from '~/components/templates/customer_layout'
 import { buttonVariants } from '~/components/ui/button'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '~/components/ui/empty'
+import { formatRupiah } from '~/lib/format'
+import { formatPickupDate, formatSlotTime } from '~/lib/order_format'
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card'
-import { formatPickupDate } from '~/lib/order_format'
-import { formatCreatedDateId, itemsSummaryText } from '~/lib/order_status'
+  formatDayMonthId,
+  itemsSummaryText,
+  OrderStageOf,
+  OrderStatusLabel,
+  STAGE_TONES,
+  type OrderStage,
+} from '~/lib/order_status'
+
+const STAGE_ICONS: Record<OrderStage, Icon> = {
+  jemput: IconTruck,
+  periksa: IconSearch,
+  bayar: IconReceipt,
+  cuci: IconWashMachine,
+  antar: IconPackage,
+  selesai: IconCheck,
+  batal: IconArchive,
+}
+
+// The device's clock read in Jakarta time, so the server (UTC) renders the same greeting.
+const JAKARTA_HOUR = new Intl.DateTimeFormat('en-GB', {
+  hour: 'numeric',
+  hourCycle: 'h23',
+  timeZone: 'Asia/Jakarta',
+})
+
+// Formats as the ISO date the props use (2026-12-19).
+const JAKARTA_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' })
 
 function greetingForNow() {
-  const hour = new Date().getHours()
+  const hour = Number(JAKARTA_HOUR.format(new Date()))
   if (hour < 11) {
     return 'Selamat pagi'
   }
@@ -42,62 +67,210 @@ function greetingForNow() {
   return 'Selamat malam'
 }
 
-function QuickOrderPanel({ primaryAddress }: { primaryAddress: Data.Address | null }) {
-  const where = primaryAddress
-    ? `Dijemput di ${primaryAddress.label} · ${primaryAddress.addressText}`
-    : 'Tambahkan alamat jemput saat memesan.'
+// "hari ini 13.00–15.00" while the pickup is still ahead, otherwise null.
+function pickupText(order: Data.OrderSummary) {
+  if (
+    OrderStageOf[order.status] !== 'jemput' ||
+    !order.pickupDate ||
+    !order.pickupStartsAt ||
+    !order.pickupEndsAt
+  ) {
+    return null
+  }
+  const isToday = order.pickupDate === JAKARTA_DATE.format(new Date())
+  const day = isToday ? 'hari ini' : formatPickupDate(order.pickupDate)
+  return `${day} ${formatSlotTime(order.pickupStartsAt, order.pickupEndsAt)}`
+}
+
+function activeOrderText(order: Data.OrderSummary) {
+  const label = OrderStatusLabel[order.status]
+  const status = label.charAt(0) + label.slice(1).toLowerCase()
+  return `${status} · ${pickupText(order) ?? itemsSummaryText(order.items)}`
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="text-xl leading-tight font-bold tracking-tight">{children}</h2>
+}
+
+function ActiveOrderCard({ order }: { order: Data.OrderSummary }) {
+  const pickup = pickupText(order)
 
   return (
-    <>
-      <Link
-        route="customer.orders.create"
-        className="flex items-center gap-3.5 rounded-xl border border-border bg-card p-5 text-foreground transition-colors hover:bg-muted/50 lg:hidden"
-      >
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
-          <IconTruckDelivery aria-hidden="true" className="size-6" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-base font-semibold">Pesan penjemputan</span>
-          <span className="truncate text-sm text-muted-foreground">{where}</span>
-        </span>
-        <IconChevronRight aria-hidden="true" className="size-5 text-muted-foreground" />
-      </Link>
-      <Card role="region" aria-labelledby="quick-order-title" className="hidden lg:flex">
-        <CardHeader>
-          <span className="mb-2 flex size-12 items-center justify-center rounded-lg bg-accent text-primary">
-            <IconTruckDelivery aria-hidden="true" className="size-6" />
-          </span>
-          <CardTitle id="quick-order-title">
-            <h2>Ada yang mau dicuci lagi?</h2>
-          </CardTitle>
-          <CardDescription className="line-clamp-2">{where}</CardDescription>
-        </CardHeader>
-        <CardFooter>
+    <article className="flex flex-col gap-4 rounded-3xl bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        {/* The link covers the number and the items, so the tap target is at least 44 px. */}
+        <div className="relative flex min-w-0 flex-col gap-0.5">
           <Link
-            route="customer.orders.create"
-            className={buttonVariants({ className: 'min-h-11 w-full gap-2 text-base' })}
+            route="customer.orders.show"
+            routeParams={{ id: order.id }}
+            className="font-mono text-base font-semibold after:absolute after:inset-0"
           >
-            <IconCirclePlus aria-hidden="true" className="size-5" />
-            Pesan penjemputan
+            {order.number}
           </Link>
-        </CardFooter>
-      </Card>
-    </>
+          <span className="text-sm text-muted-foreground">
+            {itemsSummaryText(order.items, ' · ')}
+            {pickup && ` · dijemput ${pickup}`}
+          </span>
+        </div>
+        <OrderStatusBadge status={order.status} />
+      </div>
+      <OrderStageProgress status={order.status} />
+      {order.status === 'awaiting_payment' && order.billTotal !== null ? (
+        <div className="flex items-center justify-between gap-3 rounded-full bg-background py-3 pr-3 pl-4">
+          <span className="flex flex-col leading-tight">
+            <span className="text-xs text-muted-foreground">Tagihan</span>
+            <strong className="text-lg leading-tight tabular-nums">
+              {formatRupiah(order.billTotal)}
+            </strong>
+          </span>
+          <Link
+            route="customer.orders.pay"
+            routeParams={{ id: order.id }}
+            className={cn(buttonVariants({ className: 'font-semibold' }))}
+          >
+            Bayar
+            <IconArrowRight aria-hidden="true" className="size-4.5" />
+          </Link>
+        </div>
+      ) : (
+        <Link
+          route="customer.orders.show"
+          routeParams={{ id: order.id }}
+          className={cn(
+            buttonVariants({
+              variant: 'outline',
+              className: 'font-semibold sm:self-start',
+            })
+          )}
+        >
+          Lihat detail
+        </Link>
+      )}
+    </article>
   )
 }
 
+function ActiveOrderRow({ order }: { order: Data.OrderSummary }) {
+  const stage = OrderStageOf[order.status]
+  const StageIcon = STAGE_ICONS[stage]
+
+  return (
+    <Link
+      route="customer.orders.show"
+      routeParams={{ id: order.id }}
+      className="flex items-center gap-3.5 rounded-3xl bg-card px-5 py-4"
+    >
+      <span
+        className={cn(
+          'flex size-11 shrink-0 items-center justify-center rounded-full',
+          STAGE_TONES[stage]
+        )}
+      >
+        <StageIcon aria-hidden="true" className="size-5.5" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col leading-snug">
+        <span className="font-mono text-sm leading-snug font-semibold">{order.number}</span>
+        <span className="text-sm leading-snug text-muted-foreground">{activeOrderText(order)}</span>
+      </span>
+      <IconChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+    </Link>
+  )
+}
+
+function OrderBand({
+  title,
+  text,
+  className,
+}: {
+  title: string
+  text: string
+  className?: string
+}) {
+  return (
+    <section
+      className={cn(
+        'flex flex-col gap-3.5 rounded-4xl bg-primary p-6 text-primary-foreground',
+        className
+      )}
+    >
+      <div className="flex flex-col gap-1">
+        <SectionTitle>{title}</SectionTitle>
+        <p className="text-base text-primary-foreground/80">{text}</p>
+      </div>
+      <Link
+        route="customer.orders.create"
+        className={cn(
+          buttonVariants({
+            variant: 'outline',
+            className:
+              'h-12 self-start border-transparent px-5.5 font-bold text-primary hover:bg-card/90',
+          })
+        )}
+      >
+        Pesan penjemputan
+        <IconArrowRight aria-hidden="true" className="size-4.5" />
+      </Link>
+    </section>
+  )
+}
+
+function SavedAddresses({ addresses }: { addresses: Data.Address[] }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <SectionTitle>Alamat tersimpan</SectionTitle>
+        <Link
+          route="customer.addresses.index"
+          aria-label="Atur alamat tersimpan"
+          className="inline-flex min-h-11 min-w-11 items-center justify-end text-base font-semibold text-primary hover:underline"
+        >
+          Atur
+        </Link>
+      </div>
+      {addresses.length === 0 ? (
+        <p className="rounded-3xl bg-card p-5 text-sm text-muted-foreground">
+          Belum ada alamat tersimpan.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border rounded-3xl bg-card px-5">
+          {addresses.map((address) => (
+            <li key={address.id} className="flex items-center gap-3.5 py-3.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-foreground/80">
+                <IconMapPin aria-hidden="true" className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <strong className="text-base leading-snug wrap-break-word">{address.label}</strong>
+                <span className="text-sm leading-snug wrap-break-word text-muted-foreground">
+                  {address.addressText}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+const PAGE = 'mx-auto flex max-w-6xl flex-col gap-5 px-5 pt-5 lg:gap-7 lg:pt-10'
+const PAGE_TITLE = 'text-3xl leading-tight font-bold tracking-tight wrap-break-word lg:text-5xl'
+// Two thirds and one third from `lg` up, one column below.
+const COLUMNS = 'flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6'
+const MAIN_COLUMN = 'flex min-w-0 flex-col gap-5 lg:grow-2 lg:basis-140'
+const SIDE_COLUMN = 'flex min-w-0 flex-col gap-5 lg:grow lg:basis-80'
+
 function WelcomeDashboard({
   firstName,
-  primaryAddress,
+  addresses,
 }: {
   firstName: string
-  primaryAddress: Data.Address | null
+  addresses: Data.Address[]
 }) {
   const steps = [
     {
       title: 'Simpan alamat jemput',
       text: 'Isi sekali, dipakai otomatis setiap pesan.',
-      done: Boolean(primaryAddress),
+      done: addresses.length > 0,
       action: { label: 'Tambah alamat', href: urlFor('customer.addresses.create') },
     },
     {
@@ -115,118 +288,78 @@ function WelcomeDashboard({
   ]
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-6 lg:pt-10">
+    <div className={PAGE}>
       <Head title="Beranda" />
-      <p className="text-sm font-semibold text-emerald-700 lg:hidden">Akun Anda siap</p>
-      <h1 className="mt-2 text-2xl font-bold tracking-tight lg:mt-0 lg:text-3xl">
-        Selamat datang, {firstName}
-      </h1>
-      <p className="mt-2 text-base text-muted-foreground max-lg:hidden">
-        Akun Anda siap. Berikut cara memulai.
-      </p>
+      <div className="flex flex-col gap-0.5">
+        <h1 className={PAGE_TITLE}>Selamat datang, {firstName}</h1>
+        <p className="text-base text-muted-foreground">Akun Anda siap. Berikut cara memulai.</p>
+      </div>
 
-      <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
-        <div className="flex flex-col gap-4 lg:gap-6">
-          <Card
-            role="region"
-            aria-labelledby="first-order-title"
-            className="sm:flex-row sm:items-center sm:justify-between"
-          >
-            <CardHeader className="sm:flex-1">
-              <div className="flex items-start gap-4">
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-accent text-primary sm:size-16">
-                  <IconTruckDelivery aria-hidden="true" className="size-7" />
-                </span>
-                <div className="flex flex-col gap-1">
-                  <CardTitle id="first-order-title" className="text-xl font-bold">
-                    <h2>Pesan penjemputan pertama Anda</h2>
-                  </CardTitle>
-                  <CardDescription className="text-base">
-                    Kurir menjemput sepatu atau tas Anda. Bayar setelah tahu harganya.
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardFooter className="sm:shrink-0">
-              <Link
-                route="customer.orders.create"
-                className={buttonVariants({
-                  className: 'min-h-11 w-full px-6 text-base sm:w-auto',
-                })}
-              >
-                Pesan penjemputan
-              </Link>
-            </CardFooter>
-          </Card>
+      <div className={COLUMNS}>
+        <div className={MAIN_COLUMN}>
+          <OrderBand
+            title="Pesan penjemputan pertama Anda"
+            text="Kurir menjemput sepatu atau tas Anda. Bayar setelah tahu harganya."
+          />
 
-          <Card role="region" aria-labelledby="start-steps-title">
-            <CardHeader>
-              <CardTitle id="start-steps-title" className="text-lg">
-                <h2>Mulai dalam 3 langkah</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ol className="divide-y divide-border">
-                {steps.map((step, index) => (
-                  <li
-                    key={step.title}
-                    className="flex items-center gap-3.5 py-3 first:pt-0 last:pb-0"
+          <section className="flex flex-col gap-3">
+            <SectionTitle>Mulai dalam 3 langkah</SectionTitle>
+            <ol className="divide-y divide-border rounded-3xl bg-card px-5">
+              {steps.map((step, index) => (
+                <li
+                  key={step.title}
+                  className="flex flex-wrap items-center gap-x-3.5 gap-y-3 py-3.5"
+                >
+                  <span
+                    className={cn(
+                      'flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+                      step.done
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-background text-foreground/80'
+                    )}
                   >
-                    <span
+                    {step.done ? <IconCheck aria-hidden="true" className="size-5" /> : index + 1}
+                    <span className="sr-only">{step.done ? ' (selesai)' : ''}</span>
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <strong className="text-base leading-snug">{step.title}</strong>
+                    <span className="text-sm leading-snug text-muted-foreground">{step.text}</span>
+                  </span>
+                  {step.action && !step.done && (
+                    <Link
+                      href={step.action.href}
                       className={cn(
-                        'flex size-10 shrink-0 items-center justify-center rounded-full border text-sm font-semibold',
-                        step.done
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-border text-muted-foreground'
+                        buttonVariants({
+                          variant: 'outline',
+                          className: 'max-sm:ml-13.5 max-sm:basis-full max-sm:shrink',
+                        })
                       )}
                     >
-                      {step.done ? <IconCheck aria-hidden="true" className="size-5" /> : index + 1}
-                      <span className="sr-only">{step.done ? ' (selesai)' : ''}</span>
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-base font-semibold">{step.title}</span>
-                      <span className="text-sm text-muted-foreground">{step.text}</span>
-                    </span>
-                    {step.action && !step.done && (
-                      <Link
-                        href={step.action.href}
-                        className={buttonVariants({
-                          variant: 'outline',
-                          size: 'sm',
-                          className: 'min-h-11 shrink-0 px-3',
-                        })}
-                      >
-                        {step.action.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
+                      {step.action.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
 
-        <aside className="flex flex-col gap-4">
-          <Card>
-            <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-              <div className="flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <IconArchive aria-hidden="true" className="size-7" />
-              </div>
-              <h2 className="text-lg font-semibold">Belum ada pesanan</h2>
-              <p className="text-sm text-muted-foreground">
+        <div className={SIDE_COLUMN}>
+          <Empty className="bg-card">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconArchive aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>
+                <h2>Belum ada pesanan</h2>
+              </EmptyTitle>
+              <EmptyDescription>
                 Pesanan aktif dan riwayat akan muncul di sini setelah Anda memesan.
-              </p>
-            </CardContent>
-          </Card>
-          <Link
-            route="customer.addresses.index"
-            className="flex min-h-14 items-center gap-3 rounded-xl bg-muted px-5 text-base font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            <IconMapPin aria-hidden="true" className="size-5 text-muted-foreground" />
-            <span className="flex-1">Atur alamat penjemputan</span>
-            <IconChevronRight aria-hidden="true" className="size-5 text-muted-foreground" />
-          </Link>
-        </aside>
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+          <SavedAddresses addresses={addresses} />
+        </div>
       </div>
     </div>
   )
@@ -234,166 +367,93 @@ function WelcomeDashboard({
 
 export default function CustomerDashboard({
   totalOrders,
-  activeOrder,
-  activeOrderCount,
+  activeOrders,
   recentOrders,
-  primaryAddress,
-  addressLabels,
+  addresses,
 }: {
   totalOrders: number
-  activeOrder: Data.OrderSummary | null
-  activeOrderCount: number
+  activeOrders: Data.OrderSummary[]
   recentOrders: Data.OrderSummary[]
-  primaryAddress: Data.Address | null
-  addressLabels: string[]
+  addresses: Data.Address[]
 }) {
   const user = usePage().props.user
-  const firstName = user?.fullName.split(' ')[0] ?? 'Pelanggan'
 
   if (totalOrders === 0) {
-    return <WelcomeDashboard firstName={firstName} primaryAddress={primaryAddress} />
+    const firstName = user?.fullName.split(' ')[0] ?? 'Pelanggan'
+    return <WelcomeDashboard firstName={firstName} addresses={addresses} />
+  }
+
+  // The order that waits for the customer gets the full card; the others are compact rows.
+  const featuredOrder =
+    activeOrders.find((order) => order.status === 'awaiting_payment') ?? activeOrders[0]
+
+  const band = {
+    title: 'Ada yang mau dicuci lagi?',
+    text: 'Pilih barang dan jadwal, kurir datang ke alamat Anda.',
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-6 lg:pt-10">
+    <div className={PAGE}>
       <Head title="Beranda" />
-      <h1 className="text-2xl font-bold tracking-tight lg:text-3xl">
-        <span className="mb-1 block text-base font-medium tracking-normal text-muted-foreground lg:hidden">
-          {greetingForNow()},
-        </span>
-        <span className="lg:hidden">{user?.fullName}</span>
-        <span className="max-lg:hidden">
-          {greetingForNow()}, {firstName}
-        </span>
-      </h1>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-base text-muted-foreground">{greetingForNow()},</span>
+        <h1 className={PAGE_TITLE}>{user?.fullName}</h1>
+      </div>
 
-      <div className="mt-5 grid grid-cols-1 items-start gap-4 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
-        <div className="flex flex-col gap-4 lg:gap-6">
-          {activeOrder && (
-            <Card role="region" aria-labelledby="active-order-title">
-              <CardHeader className="flex flex-row items-center justify-between gap-3">
-                <CardTitle id="active-order-title" className="text-lg">
-                  <h2>Pesanan aktif</h2>
-                </CardTitle>
-                <OrderStatusBadge status={activeOrder.status} />
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1">
-                  <span className="font-mono text-base font-semibold">{activeOrder.number}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {itemsSummaryText(activeOrder.items)}
-                    <span className="max-sm:hidden">
-                      {activeOrder.pickupDate
-                        ? ` · dijemput ${formatPickupDate(activeOrder.pickupDate)}`
-                        : ' · walk-in'}
-                    </span>
-                  </span>
-                </div>
-                <OrderStageProgress status={activeOrder.status} />
-              </CardContent>
-              <CardFooter className="flex flex-wrap items-center gap-3">
-                <Link
-                  route="customer.orders.show"
-                  routeParams={{ id: activeOrder.id }}
-                  className={buttonVariants({
-                    variant: 'outline',
-                    className: 'min-h-11 w-full px-4 sm:w-auto',
-                  })}
-                >
-                  Lihat detail
-                </Link>
-                {activeOrderCount > 1 && (
-                  <Link
-                    route="customer.orders.index"
-                    className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
-                  >
-                    Lihat semua pesanan ({activeOrderCount})
-                  </Link>
-                )}
-              </CardFooter>
-            </Card>
+      <div className={COLUMNS}>
+        <div className={MAIN_COLUMN}>
+          {featuredOrder && (
+            <section className="flex flex-col gap-3">
+              <SectionTitle>
+                Pesanan aktif{' '}
+                <span className="font-medium text-muted-foreground">· {activeOrders.length}</span>
+              </SectionTitle>
+              <ActiveOrderCard order={featuredOrder} />
+              {activeOrders
+                .filter((order) => order.id !== featuredOrder.id)
+                .map((order) => (
+                  <ActiveOrderRow key={order.id} order={order} />
+                ))}
+            </section>
           )}
 
-          <div className="lg:hidden">
-            <QuickOrderPanel primaryAddress={primaryAddress} />
-          </div>
+          {/* On phones the band sits between the orders, on desktop in the side column. */}
+          <OrderBand {...band} className="lg:hidden" />
 
           {recentOrders.length > 0 && (
-            <Card role="region" aria-labelledby="recent-orders-title">
-              <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border">
-                <CardTitle id="recent-orders-title" className="text-lg">
-                  <h2>Terakhir selesai</h2>
-                </CardTitle>
-                <Link
-                  route="customer.orders.index"
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
-                >
-                  Lihat riwayat
-                </Link>
-              </CardHeader>
-              <CardContent className="p-0">
-                <ul className="divide-y divide-border">
-                  {recentOrders.map((order) => (
-                    <li key={order.id} className="flex items-center gap-4 px-6 py-3.5">
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:grid sm:grid-cols-[110px_120px_minmax(0,1fr)] sm:items-center sm:gap-4">
-                        <span className="text-xs text-muted-foreground sm:text-sm">
-                          {formatCreatedDateId(order.createdAt)}
-                          <span className="sm:hidden"> · {order.number}</span>
-                        </span>
-                        <Link
-                          route="customer.orders.show"
-                          routeParams={{ id: order.id }}
-                          className="font-mono text-sm font-semibold text-foreground hover:underline max-sm:hidden"
-                        >
-                          {order.number}
-                        </Link>
-                        <span className="truncate text-sm font-medium sm:font-normal">
-                          {itemsSummaryText(order.items)}
-                        </span>
-                      </div>
-                      <Link
-                        href={`/pesan?ulang=${order.id}`}
-                        aria-label={`Pesan lagi seperti ${order.number}`}
-                        className={buttonVariants({
-                          variant: 'outline',
-                          size: 'sm',
-                          className: 'min-h-11 shrink-0 gap-1.5 px-3',
-                        })}
-                      >
-                        <IconRefresh aria-hidden="true" className="size-4" />
-                        Pesan lagi
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+            <section className="flex flex-col gap-3">
+              <SectionTitle>Terakhir selesai</SectionTitle>
+              <ul className="divide-y divide-border rounded-3xl bg-card px-5">
+                {recentOrders.map((order) => (
+                  <li key={order.id} className="flex items-center gap-3.5 py-3.5">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="font-mono text-sm leading-snug font-semibold">
+                        {order.number}
+                      </span>
+                      <span className="text-sm leading-snug text-muted-foreground">
+                        {order.completedAt && `Selesai ${formatDayMonthId(order.completedAt)} · `}
+                        {itemsSummaryText(order.items)}
+                      </span>
+                    </span>
+                    <Link
+                      route="customer.orders.receipt"
+                      routeParams={{ id: order.id }}
+                      aria-label={`Struk ${order.number}`}
+                      className="inline-flex min-h-11 min-w-11 items-center justify-end text-base font-semibold text-primary hover:underline"
+                    >
+                      Struk
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
 
-        <aside className="hidden flex-col gap-4 lg:flex">
-          <QuickOrderPanel primaryAddress={primaryAddress} />
-          <Card role="region" aria-labelledby="saved-addresses-title">
-            <CardHeader className="flex flex-row items-center justify-between gap-3">
-              <CardTitle id="saved-addresses-title" className="text-lg">
-                <h2>Alamat tersimpan</h2>
-              </CardTitle>
-              <Link
-                route="customer.addresses.index"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
-              >
-                Atur
-              </Link>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {addressLabels.length > 0
-                  ? addressLabels.join(' · ')
-                  : 'Belum ada alamat tersimpan.'}
-              </p>
-            </CardContent>
-          </Card>
-        </aside>
+        <div className={SIDE_COLUMN}>
+          <OrderBand {...band} className="max-lg:hidden" />
+          <SavedAddresses addresses={addresses} />
+        </div>
       </div>
     </div>
   )

@@ -8,9 +8,11 @@ import { OrderAddressKind } from '#enums/order_address_kind_enum'
 import { OrderStatus } from '#enums/order_status_enum'
 import { Role } from '#enums/role_enum'
 import { ZONE } from '#helpers/opening_hours'
+import Bill from '#models/bill'
 import CustomerAddress from '#models/customer_address'
 import Order from '#models/order'
 import OrderAddress from '#models/order_address'
+import OrderEvent from '#models/order_event'
 import OrderItem from '#models/order_item'
 import PickupSlot from '#models/pickup_slot'
 import User from '#models/user'
@@ -43,6 +45,10 @@ function createAddress(user: User, label: string, inArea = true, isPrimary = tru
     city: inArea ? 'Kota Bandung' : 'Kabupaten Bandung',
     isPrimary,
   })
+}
+
+function createOrder(user: User, status: OrderStatus, requestKey: string) {
+  return Order.create({ userId: user.id, status, requestKey })
 }
 
 async function firstOpenDateAndSlot() {
@@ -244,3 +250,72 @@ test.group(
     })
   }
 )
+
+test.group('Customer home /beranda (CUST-1)', (group) => {
+  group.each.setup(async () => {
+    await testUtils.db().seed()
+    return testUtils.db().wrapInGlobalTransaction()
+  })
+
+  test("home lists every active order with its current bill, the completion date and the full addresses, never another customer's (CUST-1)", async ({
+    client,
+    assert,
+  }) => {
+    const customer = await createUser('6281200000605')
+    const other = await createUser('6281200000606')
+    const staff = await createUser('6281200000607', Role.STAFF)
+    const home = await createAddress(customer, 'Rumah')
+    const office = await createAddress(customer, 'Kantor', true, false)
+    await createAddress(other, 'Kos')
+
+    const billed = await createOrder(customer, OrderStatus.AWAITING_PAYMENT, 'home-billed')
+    const waiting = await createOrder(customer, OrderStatus.AWAITING_PICKUP, 'home-waiting')
+    const done = await createOrder(customer, OrderStatus.COMPLETED, 'home-done')
+    const othersActive = await createOrder(other, OrderStatus.AWAITING_PAYMENT, 'home-other-1')
+    await createOrder(other, OrderStatus.COMPLETED, 'home-other-2')
+
+    // A replaced bill must not win from the current one.
+    const bill = { orderId: billed.id, createdById: staff.id }
+    await Bill.create({ ...bill, total: 50_000, replacedAt: DateTime.now() })
+    await Bill.create({ ...bill, total: 200_000 })
+    await Bill.create({ orderId: othersActive.id, createdById: staff.id, total: 99_000 })
+
+    const completedAt = DateTime.fromISO('2027-03-02T15:00:00', { zone: ZONE })
+    await OrderEvent.create({ orderId: done.id, status: OrderStatus.IN_DELIVERY })
+    await OrderEvent.create({
+      orderId: done.id,
+      status: OrderStatus.COMPLETED,
+      createdAt: completedAt,
+    })
+
+    const response = await client.get('/beranda').withInertia().loginAs(customer)
+    response.assertStatus(200)
+    const { activeOrders, recentOrders, addresses } = response.inertiaProps
+
+    assert.sameDeepMembers(
+      activeOrders.map((order: { id: number; billTotal: number | null }) => [
+        order.id,
+        order.billTotal,
+      ]),
+      [
+        [billed.id, 200_000],
+        [waiting.id, null],
+      ]
+    )
+    assert.deepEqual(
+      recentOrders.map((order: { id: number }) => order.id),
+      [done.id]
+    )
+    assert.equal(DateTime.fromISO(recentOrders[0].completedAt).toMillis(), completedAt.toMillis())
+    assert.sameDeepMembers(
+      addresses.map((address: { id: number; addressText: string }) => [
+        address.id,
+        address.addressText,
+      ]),
+      [
+        [home.id, home.addressText],
+        [office.id, office.addressText],
+      ]
+    )
+  })
+})

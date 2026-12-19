@@ -64,6 +64,8 @@ export default class Order extends OrderSchema {
     const query = this.query()
       .where('user_id', userId)
       .preload('items')
+      .preload('bills', (bills) => bills.whereNull('replaced_at'))
+      .preload('events', (events) => events.where('status', OrderStatus.COMPLETED))
       .orderBy('created_at', 'desc')
       .orderBy('id', 'desc')
 

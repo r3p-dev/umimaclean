@@ -62,15 +62,12 @@ export default class OrdersController {
     const activeOrders = await Order.forCustomerList(user.id, 'aktif', '').exec()
     const recentOrders = await Order.forCustomerList(user.id, 'selesai', '').limit(3)
     const addresses = await this.addressService.listAddresses(user)
-    const primaryAddress = addresses.find((address) => address.isPrimary) ?? null
 
     return inertia.render('customer/dashboard', {
       totalOrders: counts.semua,
-      activeOrder: activeOrders[0] ? OrderSummaryTransformer.transform(activeOrders[0]) : null,
-      activeOrderCount: counts.aktif,
+      activeOrders: OrderSummaryTransformer.transform(activeOrders),
       recentOrders: OrderSummaryTransformer.transform(recentOrders),
-      primaryAddress: primaryAddress ? AddressTransformer.transform(primaryAddress) : null,
-      addressLabels: addresses.map((address) => address.label),
+      addresses: AddressTransformer.transform(addresses),
     })
   }
 

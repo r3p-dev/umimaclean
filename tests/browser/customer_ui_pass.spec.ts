@@ -16,6 +16,7 @@ import OrderItem from '#models/order_item'
 import PickupSlot from '#models/pickup_slot'
 import User from '#models/user'
 import { saveScreenshot } from '../helpers/screenshots.js'
+import { billOrder } from './journeys/journey_helpers.js'
 
 const VIEWPORTS = [
   { name: '360', width: 360, height: 780 },
@@ -124,8 +125,9 @@ test.group('Customer UI pass: /beranda states and /profil', (group) => {
 
     // Returning customer with 2 active orders and 1 completed order.
     const returning = await User.findByOrFail('phone', normalizePhone('082111223344'))
-    await createOrder(returning, OrderStatus.AWAITING_PICKUP, 'ui-pass-active-1')
-    await createOrder(returning, OrderStatus.IN_CLEANING, 'ui-pass-active-2')
+    const billed = await createOrder(returning, OrderStatus.IN_INSPECTION, 'ui-pass-active-1')
+    await billOrder(billed, await User.findByOrFail('role', Role.STAFF), 200_000)
+    await createOrder(returning, OrderStatus.COURIER_EN_ROUTE, 'ui-pass-active-2')
     await createOrder(returning, OrderStatus.COMPLETED, 'ui-pass-done-1')
 
     await browserContext.clearCookies()
@@ -133,7 +135,9 @@ test.group('Customer UI pass: /beranda states and /profil', (group) => {
 
     await page.goto('/beranda')
     await page.getByRole('heading', { name: 'Pesanan aktif' }).waitFor()
-    await page.getByRole('link', { name: 'Lihat semua pesanan (2)' }).waitFor()
+    await page.getByText('Rp200.000').waitFor()
+    await page.getByRole('link', { name: 'Bayar' }).waitFor()
+    await page.getByRole('link', { name: /Kurir menuju lokasi/ }).waitFor()
     await page.getByRole('heading', { name: 'Terakhir selesai' }).waitFor()
 
     if (recordEvidence) {
