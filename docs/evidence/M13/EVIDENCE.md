@@ -999,4 +999,98 @@ The guest, help, edit and empty-list captures came from a temporary spec that wa
 
 - Staff and the owner keep the password form on `/ubah` until their own redesign. The shared cards already have the new look there. The sentences "Nomor saat ini …" and "Setelah diganti, perangkat lain harus masuk lagi." are not on the board and are gone for every role.
 - On a phone, `/profil` marks "Data diri" with `aria-current` for screen readers although only the menu is shown; it has no visible highlight there.
-- **Tests delete the development upload folder (existing problem, not changed here).** `.env` sets `UPLOAD_DIR=storage/uploads`, `.env.test` does not override it, and several specs remove `ProofPhotoService.storageRoot()` after each test. `storage/uploads` is gone on this machine. The development database has one photo row, from the seeder, which never had a file. `stop6-captures`, `stop6-axe` and `stop6-check` ran with `UPLOAD_DIR=tmp/test-uploads`. Proposed fix: that line in `.env.test`.
+- **Tests delete the development upload folder (existing problem, not changed here).** `.env` sets `UPLOAD_DIR=storage/uploads`, `.env.test` does not override it, and several specs remove `ProofPhotoService.storageRoot()` after each test. `storage/uploads` is gone on this machine. The development database has one photo row, from the seeder, which never had a file. `stop6-captures`, `stop6-axe` and `stop6-check` ran with `UPLOAD_DIR=tmp/test-uploads`. Fixed in Stop 6 fix1.
+
+## Stop 6 fix1: page width, password page, legal layout, test uploads
+
+Date: 2026-12-19. Decision: D151.
+
+| Criterion (req ID) | Status | Command | Excerpt (≤20 lines) |
+| --- | --- | --- | --- |
+| The seven customer pages have the same left edge, right edge and top padding at 1440 and 390 px, with real scrollbars | PASS | `EVIDENCE_MILESTONE=M13 node scripts/evidence_run.ts M13 stop6-fix1-width -- node ace test browser --files tests/browser/zz_width.spec.ts` (temporary spec, deleted) | see below |
+| Password page per role: opens for its role, guest redirected, wrong role 403; phone and password flows; no `aria-current` on a phone's `/profil`; legal pages per role with no item marked and no axe violations (CUST-12, CUST-13, STAFF-16, OWN-13, ACC-4, ACC-5, ACC-6) | PASS | `node scripts/evidence_run.ts M13 stop6-fix1-pages -- sh -c '…'` (eight specs, then the legal test of `look.spec.ts`) | see below |
+| axe on every page, the three new ones included | PASS | `node scripts/evidence_run.ts M13 stop6-fix1-axe -- node ace test browser --files tests/browser/journeys/every_page_axe.spec.ts` | see below |
+| Full check and knip | PASS | `node scripts/evidence_run.ts M13 stop6-fix1-check -- sh -c 'npm run check && npm run knip'` | see below |
+| Tests leave `storage/uploads` alone | PASS | a marker file placed there before `stop6-fix1-pages`, which includes the photo spec, was still there after it | — |
+
+`stop6-fix1-width`: `left` is the x of the first visible heading, `contentRight` the right edge of the page column, `right` the furthest block. The owner had already confirmed the cause, so there is no "before" measurement.
+
+```text
+1440 /beranda         {"left":156.5,"right":1268.5,"contentRight":1268.5,"top":40,"scrollbar":0,"long":false}
+1440 /pesan           {"left":156.5,"right":1268.5,"contentRight":1268.5,"top":40,"scrollbar":15,"long":true}
+1440 /pesanan         {"left":156.5,"right":1268.5,"contentRight":1268.5,"top":40,"scrollbar":0,"long":false}
+1440 /pesanan/1       {"left":156.5,"right":1268.5,"contentRight":1268.5,"top":40,"scrollbar":15,"long":true}
+1440 /profil          {"left":156.5,"right":1268.5,"contentRight":1268.5,"top":40,"scrollbar":0,"long":false}
+1440 /profil/alamat   {"left":156.5,"right":1268.5,"contentRight":1268.5,"top":40,"scrollbar":0,"long":false}
+1440 /profil/ubah     {"left":156.5,"right":1268.5,"contentRight":1268.5,"top":40,"scrollbar":0,"long":false}
+390 /beranda         {"left":20,"right":355,"contentRight":355,"top":20,"scrollbar":15,"long":true}
+390 /pesan           {"left":20,"right":375,"contentRight":355,"top":20,"scrollbar":15,"long":true}
+390 /pesanan         {"left":20,"right":375,"contentRight":355,"top":20,"scrollbar":0,"long":false}
+390 /pesanan/1       {"left":20,"right":355,"contentRight":355,"top":20,"scrollbar":15,"long":true}
+390 /profil          {"left":20,"right":355,"contentRight":355,"top":20,"scrollbar":0,"long":false}
+390 /profil/alamat   {"left":20,"right":355,"contentRight":355,"top":20,"scrollbar":0,"long":false}
+390 /profil/ubah     {"left":20,"right":355,"contentRight":355,"top":20,"scrollbar":0,"long":false}
+```
+
+At 390 px, `right` is 375 on `/pesan` and `/pesanan`: the sticky action bar and the filter row run to the screen edge on purpose.
+
+`stop6-fix1-pages`:
+
+```text
+Tests  50 passed (50)
+Tests  1 passed (1)
+```
+
+`stop6-fix1-axe`:
+
+```text
+Tests  5 passed (5)
+```
+
+`stop6-fix1-check`:
+
+```text
+ok   lint (44s)
+ok   typecheck (16s)
+ok   test (817s)
+```
+
+### Screens (Stop 6 fix1)
+
+All in `tmp/evidence/M13/screenshots/`, prefix `m13-stop6-fix1-`. On short pages the captures show the reserved scrollbar strip at the right edge.
+
+- `/beranda`, 1440 and 390: greeting, one active order, saved addresses (`lebar-beranda-{1440,390}.png`)
+- `/pesan`, 1440 and 390: the order form, same edges as Beranda (`lebar-pesan-{1440,390}.png`)
+- `/pesanan`, 1440 and 390: the list with one order, same edges (`lebar-pesanan-{1440,390}.png`)
+- `/pesanan/:id`, 1440 and 390: an order being washed, same edges (`lebar-pesanan-detail-{1440,390}.png`)
+- `/profil`, 1440 and 390: panel with "Kata sandi / Ganti kata sandi akun"; on the phone the menu only (`lebar-profil-{1440,390}.png`)
+- `/profil/alamat`, 1440 and 390: three addresses (`lebar-profil-alamat-{1440,390}.png`)
+- `/profil/ubah`, 1440 and 390: name and number (`lebar-profil-ubah-{1440,390}.png`)
+- `/profil/nomor`, 360 and 1440: only the phone form; "Data diri" current in the panel, "‹ Data diri" on the phone (`profil-nomor-{360,1440}.png`)
+- `/profil/kata-sandi`, 360 and 1440: only the password form, no card title (`profil-kata-sandi-{360,1440}.png`)
+- `/syarat` and `/privasi` as a guest, 360 and 1440: public header and footer, as before (`{syarat,privasi}-tamu-{360,1440}.png`)
+- `/syarat` and `/privasi` as a customer, 360 and 1440: customer header, tab bar on the phone, nothing marked (`{syarat,privasi}-pelanggan-{360,1440}.png`)
+- `/staf/profil/ubah`, 360: "Data diri" and the new "Kata sandi" row (`staf-ubah-360.png`)
+- `/staf/profil/kata-sandi`, 360: the password form under "Kata sandi" (`staf-kata-sandi-360.png`)
+
+### How it works
+
+- **Password page:** `GET /staf/profil/kata-sandi` → role middleware → `AccountSecurityController.editPassword` picks the page from the route's area → the form sends `PUT /akun/kata-sandi` → back to the same page with a toast.
+- **Legal page:** `/syarat` → the shared `user` prop → `LegalLayout` picks the layout by role.
+
+### Code tour
+
+1. `inertia/css/app.css`, `inertia/lib/ui/page_container.ts`: reserved scrollbar space and the shared container
+2. `start/routes.ts`, `app/controllers/account_security_controller.ts`: the three new routes
+3. `inertia/pages/customer/profile/{phone,password}.tsx`, `inertia/pages/{staff,admin}/profile_{password,edit}.tsx`
+4. `inertia/components/organisms/{profile_forms,account_security}.tsx`: forms without headings or error bags; the "Kata sandi" row
+5. `inertia/components/templates/legal_layout.tsx` and the three layouts with an optional `active`
+6. `inertia/lib/ui/use_is_desktop.ts`: shared by the account layout and the map
+
+### Known limitations (Stop 6 fix1)
+
+- The updated boards `AkunPanel.dc.html` and `CustProfil.dc.html` were not in the design folder, so the pages follow the owner's text and still have to be compared with them.
+- Where a browser shows a classic scrollbar, a short page has an empty strip at the right edge in the page colour, also beside the white header.
+- Staff and owner legal pages were tested but not captured.
+- The log shows a React hydration message for the year in the public footer: the test server's clock is in 2027 and the browser's is not. Earlier logs (`stop3-fix1-axe`) have it too.
+- `CustomerLayout`'s header keeps its own copy of the width; it is not a page container.
